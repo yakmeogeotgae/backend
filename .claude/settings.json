@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh pr merge:*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push * *:main)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(git commit -n *)",
+      "Bash(git push * --no-verify*)",
+      "Bash(git push * *:main *)",
+      "Bash(git push * refs/heads/main)",
+      "Bash(git push * refs/heads/main *)",
+      "Bash(git push * *:refs/heads/main)",
+      "Bash(git push * *:refs/heads/main *)",
+      "Bash(git push * develop)",
+      "Bash(git push * develop *)",
+      "Bash(git push * *:develop)",
+      "Bash(git push * *:develop *)",
+      "Bash(git push * refs/heads/develop)",
+      "Bash(git push * refs/heads/develop *)",
+      "Bash(git push * *:refs/heads/develop)",
+      "Bash(git push * *:refs/heads/develop *)",
+      "Bash(git push * +*)",
+      "Bash(git push)",
+      "Bash(git push origin)",
+      "Bash(git commit -n)",
+      "Bash(git commit * -n)",
+      "Bash(git commit * -n *)"
+    ]
+  }
+}

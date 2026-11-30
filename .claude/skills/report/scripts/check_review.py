@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""review-data.js를 검사하고, 통과하면 같은 폴더에 코드 리뷰 화면(code-review.html)을 만든다.
+
+사용(저장소 최상위에서): python3 check_review.py [.review/review-data.js]
+검사: 문법, 필수 항목, 지적 수, 결정과 지적의 연결, 옮긴 코드가 실제 파일과 같은지,
+spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응답과 같은지, 적힌 테스트 이름이 테스트 파일에 있는지.
+리뷰할 때의 spec(.review/spec-reviewed.md)과 비교해, 그 뒤에 추가했거나 바꾼 수용 기준은 '확인 못 함'만 허용한다.
+테스트가 수용 기준을 제대로 검증하는지, 통과하는지는 확인하지 않는다.
+종료 코드: 0 통과, 1 문제 있음.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+REQUIRED = ["title", "verdict", "summary", "decisions", "reviewerCounts", "findings",
+            "notSeen", "acceptance", "decidedByAI", "checks", "commits", "onApprove"]
+HANDLINGS = ["정해 주세요", "반영함", "반영 안 함"]
+SCREEN = Path(__file__).resolve().parent.parent / "assets" / "code-review.html"
+
+
+def check(data, root=Path(".")):
+    problems = [f"빠진 항목: {key}" for key in REQUIRED if data.get(key) is None]
+    findings = data.get("findings") or []
+    counts = data.get("reviewerCounts") or {}
+    for severity, key in (("차단", "block"), ("권고", "advice")):
+        shown = sum(1 for f in findings if f.get("severity") == severity)
+        if counts.get(key) != shown:
+            problems.append(f"{severity} 수가 다름: 리뷰어 {counts.get(key)}, 화면 {shown}")
+
+    asked = {q.get("finding") for q in data.get("decisions") or []}
+    for finding in findings:
+        name = finding.get("id")
+        if finding.get("severity") not in ("차단", "권고"):
+            problems.append(f"{name}: severity는 차단 또는 권고")
+        if finding.get("handling") not in HANDLINGS:
+            problems.append(f"{name}: handling은 {', '.join(HANDLINGS)} 중 하나")
+        if finding.get("handling") == "정해 주세요" and name not in asked:
+            problems.append(f"{name}: '정해 주세요'인데 decisions에 없음")
+        problems += check_excerpt(name, finding.get("code"), root)
+    return problems + check_acceptance(data, root)
+
+
+SKIP_DIRS = {".git", ".claude", ".review", ".explain", "docs", "node_modules", "build", "dist", "target", "out"}
+VERDICTS = ("확인함", "확인 못 함")
+
+
+def acceptance_rows(markdown):
+    """`## 수용 기준` 절의 표에서 {번호: 칸 목록}을 읽는다."""
+    section = re.search(r"^## 수용 기준[^\n]*\n(.*?)(?=^## |\Z)", markdown, re.M | re.S)
+    rows = {}
+    for line in (section.group(1).splitlines() if section else []):
+        if not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells[0] not in ("번호", "") and not set(cells[0]) <= set("-: "):
+            rows[cells[0]] = cells
+    return rows
+
+
+def test_sources(root):
+    """경로에 test나 spec이 들어간 파일의 내용. 문서와 빌드 결과는 뺀다."""
+    sources = []
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for file in files:
+            path = Path(folder, file)
+            if re.search(r"test|spec", str(path.relative_to(root)), re.I) and path.stat().st_size < 1_000_000:
+                sources.append(path.read_text(encoding="utf-8", errors="replace"))
+    return sources
+
+
+def title_line(markdown):
+    return next((line.strip() for line in markdown.splitlines() if line.startswith("# ")), "")
+
+
+def reviewed_rows(data, root):
+    """리뷰어 응답들의 수용 기준 표를 합친다. 뒤의 응답(추가 리뷰)이 앞의 것을 덮는다."""
+    rows, problems = {}, []
+    for name in data.get("reviewFiles") or [".review/review.md"]:
+        response = root / name
+        if response.is_file():
+            rows.update(acceptance_rows(response.read_text(encoding="utf-8")))
+        else:
+            problems.append(f"리뷰어 응답이 없음: {name}")
+    return (None if problems else rows), problems
+
+
+def check_acceptance(data, root):
+    items = data.get("acceptance") or []
+    if "spec" not in data:
+        return ["빠진 항목: spec (spec이 없는 티켓은 null)"]
+    if data["spec"] is None:
+        return ["spec이 null이면 acceptance는 빈 배열"] if items else []
+    spec = root / data["spec"]
+    if not spec.is_file():
+        return [f"spec 파일이 없음: {data['spec']}"]
+
+    spec_text = spec.read_text(encoding="utf-8")
+    current = acceptance_rows(spec_text)
+    expected = list(current)
+    listed = [str(a.get("id")) for a in items]
+    problems = [] if expected else ["spec에서 수용 기준 표를 찾지 못함"]
+    problems += [f"spec의 수용 기준이 빠짐: {i}" for i in expected if i not in listed]
+    problems += [f"spec에 없는 수용 기준: {i}" for i in listed if expected and i not in expected]
+    problems += [f"수용 기준이 두 번 있음: {i}" for i in sorted(set(listed)) if listed.count(i) > 1]
+
+    reviewed, missing = reviewed_rows(data, root)
+    problems += missing
+
+    snapshot = root / ".review" / "spec-reviewed.md"
+    at_review = None
+    if snapshot.is_file():
+        snapshot_text = snapshot.read_text(encoding="utf-8")
+        if title_line(snapshot_text) == title_line(spec_text):
+            at_review = acceptance_rows(snapshot_text)
+        else:
+            problems.append("리뷰할 때의 spec이 다른 문서임: .review/spec-reviewed.md")
+
+    sources = test_sources(root)
+    for item in items:
+        name, verdict, tests = item.get("id"), item.get("verdict"), item.get("tests") or []
+        added = item.get("addedAfterReview") or []
+        if verdict not in VERDICTS:
+            problems.append(f"{name}: verdict는 {' 또는 '.join(VERDICTS)}")
+        if verdict == "확인함" and not tests:
+            problems.append(f"{name}: 확인함인데 테스트가 없음")
+        if verdict == "확인 못 함" and not item.get("reason"):
+            problems.append(f"{name}: 확인 못 함의 이유(reason)가 필요함")
+        # 마지막 리뷰 뒤에 추가했거나 바꾼 기준은 리뷰어가 보지 못한 것이다.
+        unseen = at_review is not None and name in current and current[name] != at_review.get(name)
+        if unseen:
+            if verdict != "확인 못 함" or tests:
+                problems.append(f"{name}: 리뷰 뒤에 추가했거나 바꾼 기준은 verdict가 '확인 못 함'이고 tests가 비어야 함. 테스트는 addedAfterReview에 적는다")
+        elif reviewed is not None:
+            row = reviewed.get(name)
+            if row is None or len(row) < 3:
+                hint = "" if at_review is not None else " (리뷰 뒤에 추가한 기준이면 .review/spec-reviewed.md가 필요함)"
+                problems.append(f"{name}: 리뷰어 응답의 수용 기준 표에 없음{hint}")
+            else:
+                if not row[2].startswith(str(verdict)):
+                    problems.append(f"{name}: 판정이 리뷰어 응답과 다름 (리뷰어: {row[2]})")
+                if set(re.findall(r"`([^`]+)`", row[1])) != set(tests):
+                    problems.append(f"{name}: 테스트가 리뷰어 응답과 다름. 리뷰 뒤에 추가한 것은 addedAfterReview에 적는다")
+        for test in tests + added:
+            pattern = re.compile(r"(?<!\w)" + re.escape(test) + r"(?!\w)")
+            if not any(pattern.search(text) for text in sources):
+                problems.append(f"{name}: 테스트 파일에서 찾지 못함: {test}")
+    return problems
+
+
+def check_excerpt(name, code, root):
+    if not code:
+        return []
+    path = root / code.get("file", "")
+    if not path.is_file():
+        return [f"{name}: 코드의 파일이 없음 (저장소 최상위부터의 경로를 적는다): {code.get('file')}"]
+    start, lines = code.get("start"), code.get("lines") or []
+    if not isinstance(start, int) or start < 1 or not lines:
+        return [f"{name}: code.start와 code.lines가 필요함"]
+    actual = path.read_text(encoding="utf-8", errors="replace").splitlines()[start - 1:start - 1 + len(lines)]
+    for offset, line in enumerate(lines):
+        if offset >= len(actual) or actual[offset].rstrip() != line.rstrip():
+            return [f"{name}: 옮긴 코드가 파일과 다름: {code['file']}:{start + offset}"]
+    outside = [n for n in code.get("mark") or [] if not start <= n < start + len(lines)]
+    return [f"{name}: 표시할 줄이 옮긴 범위 밖: {outside}"] if outside else []
+
+
+def main(argv):
+    path = Path(argv[0] if argv else ".review/review-data.js")
+    if not path.is_file():
+        print(f"파일이 없습니다: {path}", file=sys.stderr)
+        return 1
+    body = re.sub(r"^\s*window\.REVIEW\s*=\s*|;\s*$", "", path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(body)
+    except json.JSONDecodeError as error:
+        print(f"문법 오류: {error.lineno}번째 줄 {error.colno}번째 칸: {error.msg}", file=sys.stderr)
+        return 1
+    problems = check(data)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems:
+        print("화면을 만들지 않았습니다.", file=sys.stderr)
+        return 1
+    screen = path.parent / "code-review.html"
+    shutil.copyfile(SCREEN, screen)
+    print(f"통과. 화면: {screen.resolve()}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

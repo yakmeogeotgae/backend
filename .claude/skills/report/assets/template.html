@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root { color-scheme: light dark;
+  --bg: #f6f7f9; --panel: #ffffff; --panel2: #f0f2f6; --line: #e1e4ea; --ink: #232936; --dim: #646d7e; --accent: #3d56d9; --accent-soft: #e9edfd;
+  --bad: #c2362d; --bad-soft: #fdecea; --warn: #935d00; --warn-soft: #fcf0d4; --ok: #157347; --ok-soft: #e2f4ea;
+  --code: #f8f9fb; --hit: #fff0bf; --add: #e0f3e7; --del: #fbe4e2; }
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0e1016; --panel: #171a23; --panel2: #1e222d; --line: #2a2f3d; --ink: #e6e8ef; --dim: #98a0b3; --accent: #8b98ff; --accent-soft: #20254a;
+  --bad: #ff8078; --bad-soft: #3a1d20; --warn: #f0ba52; --warn-soft: #362a12; --ok: #52d69a; --ok-soft: #12332a;
+  --code: #11131a; --hit: #3f3413; --add: #12302480; --del: #4a1f2280; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 13px/1.6 -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; }
+h1 { font-size: 19px; line-height: 1.4; margin: 0 0 10px; letter-spacing: -.01em; }
+h2 { display: flex; align-items: center; gap: 7px; font-size: 14.5px; margin: 26px 0 8px; }
+h2::before { content: ""; width: 3px; height: 14px; border-radius: 3px; background: var(--accent); }
+h3 { font-size: 13.5px; margin: 0; }
+p { margin: 3px 0; }
+ul, ol { padding-left: 18px; margin: 3px 0; } li { margin: 1px 0; }
+a { color: var(--accent); }
+code { font: .9em ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace; background: var(--panel2); border-radius: 4px; padding: 1px 5px; word-break: normal; }
+.crumb { color: var(--accent); font-size: 12px; font-weight: 700; margin: 0 0 2px; }
+.table { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+tbody tr:last-child td { border-bottom: 0; }
+th { background: var(--panel2); font-size: 11.5px; color: var(--dim); }
+.page { max-width: 780px; margin: 0 auto; padding: 20px 18px 60px; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; margin: 6px 0; overflow-x: auto; font-size: 12px; line-height: 1.6; }
+pre code { background: none; padding: 0; }
+blockquote { margin: 6px 0; padding: 6px 12px; border-radius: 6px; background: var(--accent-soft); }
+.badges { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; margin-bottom: 8px; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+.badge, .mark { font-weight: 700; }
+/* 요약은 양식 표: 왼쪽이 항목 이름, 오른쪽이 내용 */
+.summary .card { display: grid; grid-template-columns: 128px minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); border-top: 0; }
+.summary .card:first-of-type { border-top: 1px solid var(--line); border-radius: 8px 8px 0 0; }
+.summary .card:last-of-type { border-radius: 0 0 8px 8px; }
+.summary .card > h2 { grid-column: 1; grid-row: 1 / span 30; display: block; margin: 0; padding: 8px 12px; background: var(--panel2); color: var(--dim); font-size: 11.5px; }
+.summary .card > h2::before { content: none; }
+.summary .card > :not(h2) { grid-column: 2; margin: 6px 12px; }
+.summary .card.attention > h2 { color: var(--warn); }
+.card.attention h2 { color: var(--warn); }
+details.card summary { cursor: pointer; } details.card summary h2 { display: inline-flex; }
+.item { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 8px 0; color: inherit; }
+.item.bad { color: inherit; border-left-color: var(--bad); } .item.warn { color: inherit; border-left-color: var(--warn); }
+.labels { margin: 4px 0; }
+.summary .short-first td:first-child { white-space: nowrap; font-weight: 700; color: var(--accent); }
+/* 문서: 일반 마크다운 모양 */
+.doc h1 { font-size: 18px; margin: 4px 0 8px; }
+.doc h2 { display: block; font-size: 15px; border-bottom: 1px solid var(--line); padding-bottom: 4px; margin: 22px 0 8px; }
+.doc h2::before { content: none; }
+.doc h3 { font-size: 13.5px; margin: 16px 0 4px; }
+.doc p { margin: 5px 0; }
+.doc blockquote { margin: 6px 0; padding: 0 0 0 12px; border-left: 3px solid var(--line); border-radius: 0; background: none; color: var(--dim); }
+.doc .table { background: none; border: 0; border-radius: 0; }
+.doc table { width: auto; font-size: 13px; }
+.doc th, .doc td, .doc tbody tr:last-child td { border: 1px solid var(--line); padding: 4px 10px; }
+.doc th { background: none; color: var(--ink); font-size: 13px; }
+.doc .short-first td:first-child { white-space: nowrap; }
+.doc .mark { color: inherit; background: none; font-weight: inherit; padding: 0; margin: 0; font-size: inherit; }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 26px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: inherit; padding: 6px 12px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+.panel { padding-top: 14px; }
+.js .panel:not(.active) { display: none; }
+pre.diff { font: 11.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre.diff span { display: block; white-space: pre-wrap; }
+pre.diff .add { background: var(--add); } pre.diff .del { background: var(--del); }
+pre.diff .hunk { color: var(--accent); } pre.diff .file { font-weight: 700; margin-top: 10px; }
+@media print { .tabs { display: none; } .js .panel:not(.active) { display: block; } }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>{{TITLE}}</h1>
+<div class="badges">{{BADGES}}</div>
+{{SUMMARY}}
+<div class="tabs" role="tablist">{{TABS}}</div>
+{{PANELS}}
+</div>
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.tabs button');
+  if (!buttons.length) { var t = document.querySelector('.tabs'); if (t) t.remove(); return; }
+  document.documentElement.classList.add('js');
+  function show(n) {
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('active', p.dataset.panel === n); });
+    buttons.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === n)); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab); }); });
+  show(buttons[0].dataset.tab);
+})();
+</script>
+</body>
+</html>

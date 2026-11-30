@@ -1,0 +1,331 @@
+<!doctype html>
+<!--
+  코드 리뷰 화면 템플릿. 이 파일은 고치지 않는다. check_review.py가 검사를 통과하면 .review/code-review.html을 만든다.
+  내용은 같은 폴더의 review-data.js에 쓴다. 형식: ../references/code-review-data.md (순서: ../references/review-view.md)
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코드 리뷰</title>
+<style>
+:root { color-scheme: light dark;
+  --bg: #f6f7f9; --panel: #ffffff; --panel2: #f0f2f6; --line: #e1e4ea; --ink: #232936; --dim: #646d7e; --accent: #3d56d9; --accent-soft: #e9edfd;
+  --bad: #c2362d; --bad-soft: #fdecea; --warn: #935d00; --warn-soft: #fcf0d4; --ok: #157347; --ok-soft: #e2f4ea;
+  --code: #f8f9fb; --hit: #fff0bf; --add: #e0f3e7; --del: #fbe4e2; }
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0e1016; --panel: #171a23; --panel2: #1e222d; --line: #2a2f3d; --ink: #e6e8ef; --dim: #98a0b3; --accent: #8b98ff; --accent-soft: #20254a;
+  --bad: #ff8078; --bad-soft: #3a1d20; --warn: #f0ba52; --warn-soft: #362a12; --ok: #52d69a; --ok-soft: #12332a;
+  --code: #11131a; --hit: #3f3413; --add: #12302480; --del: #4a1f2280; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 13px/1.6 -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; }
+h1 { font-size: 19px; line-height: 1.4; margin: 0 0 10px; letter-spacing: -.01em; }
+h2 { display: flex; align-items: center; gap: 7px; font-size: 14.5px; margin: 26px 0 8px; }
+h2::before { content: ""; width: 3px; height: 14px; border-radius: 3px; background: var(--accent); }
+h3 { font-size: 13.5px; margin: 0; }
+p { margin: 3px 0; }
+ul, ol { padding-left: 18px; margin: 3px 0; } li { margin: 1px 0; }
+a { color: var(--accent); }
+code { font: .9em ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace; background: var(--panel2); border-radius: 4px; padding: 1px 5px; word-break: normal; }
+.crumb { color: var(--accent); font-size: 12px; font-weight: 700; margin: 0 0 2px; }
+.table { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+tbody tr:last-child td { border-bottom: 0; }
+th { background: var(--panel2); font-size: 11.5px; color: var(--dim); }
+.tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 2px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: inherit; padding: 7px 12px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+.layout { display: grid; grid-template-columns: 190px minmax(0, 760px); gap: 32px; justify-content: center; padding: 20px 18px 60px; }
+aside { position: sticky; top: 54px; align-self: start; max-height: calc(100vh - 70px); overflow: auto; font-size: 12.5px; }
+aside a { display: flex; gap: 6px; padding: 4px 8px; border-radius: 6px; color: var(--dim); text-decoration: none; line-height: 1.5; }
+aside a:hover { background: var(--panel2); color: var(--ink); }
+aside a.sub { padding-left: 18px; }
+aside .no { font-weight: 800; flex: none; } aside .no.bad { color: var(--bad); } aside .no.warn { color: var(--warn); }
+main { min-width: 0; }
+iframe { display: block; width: 100%; height: calc(100vh - 40px); border: 0; }
+[hidden] { display: none !important; }
+.dim { color: var(--dim); font-size: 12.5px; }
+
+/* 맨 위의 양식 표 */
+.props { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.prop { display: grid; grid-template-columns: 92px minmax(0, 1fr); }
+.prop + .prop { border-top: 1px solid var(--line); }
+.prop > b { background: var(--panel2); color: var(--dim); font-size: 11.5px; padding: 8px 12px; }
+.prop > div { padding: 6px 12px; }
+
+.badge { display: inline-block; border-radius: 5px; padding: 0 7px; margin-right: 6px; font-size: 11.5px; font-weight: 700; line-height: 1.75; background: var(--panel2); color: var(--dim); white-space: nowrap; }
+.badge.bad { background: var(--bad-soft); color: var(--bad); } .badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.ok { background: var(--ok-soft); color: var(--ok); } .badge.ask { background: var(--accent-soft); color: var(--accent); }
+
+/* 지적 수준은 왼쪽 선과 배지 색으로 구분한다 */
+.item { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; padding: 10px 14px 11px; margin: 8px 0; }
+.item.bad { border-left-color: var(--bad); } .item.warn { border-left-color: var(--warn); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-bottom: 4px; }
+.head .num { font-weight: 800; color: var(--accent); }
+.head .badge { margin: 0; }
+.head h3 { flex: 1 1 260px; }
+.sub-title { color: var(--dim); font-size: 12px; margin: 0 0 4px; }
+dl { display: grid; grid-template-columns: 2.8em minmax(0, 1fr); gap: 0 8px; margin: 3px 0; }
+dt { color: var(--dim); } dd { margin: 0; }
+.options { list-style: none; padding: 0; margin: 8px 0 0; border: 1px solid var(--line); border-radius: 6px; }
+.options li { display: flex; gap: 8px; margin: 0; padding: 5px 10px; }
+.options li + li { border-top: 1px solid var(--line); }
+.options .key { font-weight: 800; flex: none; }
+
+.code { background: var(--code); border: 1px solid var(--line); border-radius: 6px; margin: 8px 0 2px; overflow: hidden; }
+.file { padding: 3px 10px; border-bottom: 1px solid var(--line); font: 11.5px ui-monospace, "SF Mono", Menlo, monospace; color: var(--dim); }
+.rows { padding: 3px 0; font: 11.5px/1.65 ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace; }
+.row { display: grid; grid-template-columns: 38px minmax(0, 1fr); }
+.row .n { text-align: right; padding-right: 10px; color: var(--dim); opacity: .7; user-select: none; }
+.row .t { white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; padding-right: 10px; }
+.row.hit { background: var(--hit); } .row.add { background: var(--add); } .row.del { background: var(--del); }
+.callout { padding: 1px 10px 3px 38px; font: 12px/1.55 -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--warn); }
+details > summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-top: 3px; }
+
+td:first-child { white-space: nowrap; font-weight: 700; color: var(--accent); }
+td.unseen { color: var(--warn); font-weight: 700; }
+.approve { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 8px; padding: 9px 14px; font-weight: 700; margin-top: 8px; }
+.problem { background: var(--bad-soft); border: 1px solid var(--bad); border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; color: var(--bad); font-weight: 700; white-space: pre-wrap; }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } aside { display: none; } }
+@media print { .tabs, aside, iframe { display: none; } .layout { display: block; } }
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist">
+  <button type="button" data-tab="main" aria-selected="true">리뷰</button>
+  <button type="button" data-tab="raw" aria-selected="false">응답 원문</button>
+</nav>
+<div class="layout" id="layout"><aside id="nav"></aside><main id="main"></main></div>
+<iframe id="raw" title="리뷰어 응답 원문" hidden></iframe>
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.tabs button');
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var raw = button.dataset.tab === 'raw', frame = document.getElementById('raw');
+      if (raw && !frame.getAttribute('src')) frame.src = 'review.html';
+      frame.hidden = !raw;
+      document.getElementById('layout').hidden = raw;
+      buttons.forEach(function (b) { b.setAttribute('aria-selected', String(b === button)); });
+      window.scrollTo(0, 0);
+    });
+  });
+})();
+</script>
+<script>window.addEventListener('error', function (e) { window.REVIEW_ERROR = (e.message || '') + (e.lineno ? ' (' + e.lineno + '번째 줄)' : ''); });</script>
+<script src="review-data.js"></script>
+<script>
+(function () {
+  var main = document.getElementById('main'), nav = document.getElementById('nav');
+
+  // 데이터는 모두 textContent로 넣는다. 백틱 사이의 글만 code로 보여 준다.
+  function rich(node, text) {
+    String(text == null ? '' : text).split(/(`[^`]+`)/).forEach(function (part) {
+      if (!part) return;
+      if (part.length > 2 && part[0] === '`' && part[part.length - 1] === '`') el('code', node, part.slice(1, -1), null, true);
+      else node.appendChild(document.createTextNode(part));
+    });
+    return node;
+  }
+  function el(tag, parent, text, cls, raw) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) { if (raw) n.textContent = text; else rich(n, text); }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function arr(v) { return Array.isArray(v) ? v : []; }
+  function unseen(v) { return String(v).indexOf('확인 못 함') === 0; }
+  function fail(message) { el('div', main, message, 'problem', true); }
+  function navLink(text, target, number, kind) {
+    var a = el('a', nav, null, number ? 'sub' : ''); a.href = '#' + target;
+    if (number) el('span', a, '#' + number, 'no ' + (kind || ''), true);
+    el('span', a, text);
+  }
+  function heading(id, text) { el('h2', main, text).id = id; navLink(text, id); }
+  function list(items) {
+    if (!items.length) { el('p', main, '없음', 'dim'); return; }
+    var ul = el('ul', main);
+    items.forEach(function (i) { el('li', ul, i); });
+  }
+  function table(heads, rows) {
+    if (!rows.length) { el('p', main, '없음', 'dim'); return; }
+    var t = el('table', el('div', main, null, 'table')), hr = el('tr', el('thead', t));
+    heads.forEach(function (h) { el('th', hr, h); });
+    var body = el('tbody', t);
+    rows.forEach(function (cells) {
+      var tr = el('tr', body);
+      cells.forEach(function (c) { el('td', tr, c, unseen(c) ? 'unseen' : ''); });
+    });
+  }
+  function code(parent, file, rows, note) {
+    var box = el('div', parent, null, 'code');
+    el('div', box, file, 'file', true);
+    var area = el('div', box, null, 'rows'), lastHit = null;
+    rows.forEach(function (r) {
+      var row = el('div', area, null, 'row ' + r.cls);
+      el('span', row, r.no, 'n', true);
+      el('span', row, r.text, 't', true);
+      if (r.cls === 'hit') lastHit = row;
+    });
+    // 설명은 해당 줄 바로 아래에 둔다.
+    if (note) area.insertBefore(el('div', null, note, 'callout'), lastHit ? lastHit.nextSibling : null);
+  }
+  function codes(parent, f) {
+    if (f.code) {
+      var marks = arr(f.code.mark);
+      code(parent, f.code.file, arr(f.code.lines).map(function (t, i) {
+        var no = f.code.start + i;
+        return { no: String(no), text: t, cls: marks.indexOf(no) >= 0 ? 'hit' : '' };
+      }), f.code.note);
+    }
+    if (f.change) {
+      el('p', parent, f.change.label, 'dim');
+      code(parent, f.change.file, arr(f.change.lines).map(function (t) {
+        var sign = t.charAt(0);
+        return { no: sign === '+' || sign === '-' ? sign : '', text: t.slice(1), cls: sign === '+' ? 'add' : sign === '-' ? 'del' : '' };
+      }));
+    }
+  }
+  function pairs(parent, rows) {
+    var dl = el('dl', parent);
+    rows.forEach(function (p) { if (p[1]) { el('dt', dl, p[0]); el('dd', dl, p[1]); } });
+  }
+  function item(number, severity, handling, title, source) {
+    var kind = severity === '차단' ? 'bad' : severity === '권고' ? 'warn' : '';
+    var box = el('article', main, null, 'item ' + kind);
+    if (number) { box.id = 'f-' + number; navLink(source || title, box.id, number, kind); }
+    var head = el('div', box, null, 'head');
+    if (number) el('span', head, '#' + number, 'num', true);
+    if (severity) el('span', head, severity, 'badge ' + kind);
+    if (handling) el('span', head, handling, 'badge ' + (handling === '반영함' ? 'ok' : handling === '정해 주세요' ? 'ask' : ''));
+    el('h3', head, title);
+    if (source) el('p', box, source, 'sub-title');
+    return box;
+  }
+
+  var d = window.REVIEW;
+  if (!d) {
+    fail('review-data.js를 읽지 못했어요. 파일이 같은 폴더에 있고 문법이 맞는지 확인하세요.\n' + (window.REVIEW_ERROR || ''));
+    return;
+  }
+  var required = ['title', 'verdict', 'summary', 'decisions', 'reviewerCounts', 'findings', 'notSeen', 'acceptance', 'decidedByAI', 'checks', 'commits', 'onApprove'];
+  var missing = required.filter(function (k) { return d[k] == null; });
+  if (missing.length) fail('빠진 항목이 있어요: ' + missing.join(', '));
+
+  var findings = arr(d.findings), decisions = arr(d.decisions), acceptance = arr(d.acceptance), checks = arr(d.checks);
+  var shown = { '차단': 0, '권고': 0 };
+  findings.forEach(function (f) { shown[f.severity] = (shown[f.severity] || 0) + 1; });
+  var counts = d.reviewerCounts;
+  if (counts && (shown['차단'] !== counts.block || shown['권고'] !== counts.advice)) {
+    fail('리뷰어의 지적 수와 화면의 지적 수가 달라요. 리뷰어: 차단 ' + counts.block + ', 권고 ' + counts.advice + ' / 화면: 차단 ' + shown['차단'] + ', 권고 ' + shown['권고']);
+  }
+
+  // 번호는 리뷰어가 보고한 순서다.
+  function numberOf(f) { return findings.indexOf(f) + 1; }
+
+  document.title = d.title + ' · 코드 리뷰';
+  el('p', main, '코드 리뷰', 'crumb');
+  el('h1', main, d.title);
+  var props = el('div', main, null, 'props');
+  function prop(label) {
+    var row = el('div', props, null, 'prop');
+    el('b', row, label);
+    return el('div', row);
+  }
+  var cell = prop('상태');
+  el('span', cell, decisions.length ? '결정 필요' : '승인 대기', 'badge ' + (decisions.length ? 'warn' : 'ok'));
+  rich(cell, d.verdict);
+  cell = prop('바뀐 동작');
+  arr(d.summary).forEach(function (line) { el('p', cell, line); });
+  cell = prop('지적');
+  el('span', cell, '차단 ' + shown['차단'], 'badge ' + (shown['차단'] ? 'bad' : ''));
+  el('span', cell, '권고 ' + shown['권고'], 'badge ' + (shown['권고'] ? 'warn' : ''));
+  var done = ['반영함', '반영 안 함'].map(function (h) { return h + ' ' + findings.filter(function (f) { return f.handling === h; }).length; });
+  el('span', cell, done.join(' · '), 'dim');
+  cell = prop('정해 주세요');
+  if (!decisions.length) rich(cell, '없음');
+  decisions.forEach(function (q) {
+    var f = findings.filter(function (x) { return x.id === q.finding; })[0], line = el('p', cell);
+    var a = el('a', line, (f ? '#' + numberOf(f) + ' ' : '') + q.question); a.href = f ? '#f-' + numberOf(f) : '#decide';
+  });
+  cell = prop('수용 기준');
+  var missed = acceptance.filter(function (a) { return a.verdict !== '확인함'; });
+  if (!acceptance.length) rich(cell, '해당 없음');
+  else el('span', cell, '리뷰어 확인 ' + (acceptance.length - missed.length) + ' / ' + acceptance.length, 'badge ' + (missed.length ? 'warn' : 'ok'));
+  if (missed.length) el('span', cell, '확인 못 함: ' + missed.map(function (a) { return a.id; }).join(', '), 'dim');
+  var later = acceptance.filter(function (a) { return arr(a.addedAfterReview).length; });
+  if (later.length) el('p', cell, '리뷰 후 테스트 추가, 리뷰어 미확인: ' + later.map(function (a) { return a.id; }).join(', '), 'dim');
+  cell = prop('검사');
+  checks.forEach(function (c) { el('p', cell, c.command + ': ' + c.result); });
+
+  // 결정은 관련 지적과 합쳐 한 번만 보여 준다.
+  var used = [];
+  heading('decide', '정해 주세요');
+  if (!decisions.length) el('p', main, '없음', 'dim');
+  decisions.forEach(function (q) {
+    var f = findings.filter(function (x) { return x.id === q.finding && used.indexOf(x) < 0; })[0];
+    if (f) used.push(f);
+    var box = item(f && numberOf(f), f && f.severity, null, q.question, f && f.title);
+    pairs(box, [['상황', q.situation], ['근거', f && f.basis]]);
+    var options = el('ul', box, null, 'options');
+    arr(q.options).forEach(function (o) {
+      var li = el('li', options);
+      el('span', li, o.key, 'key');
+      var body = el('span', li);
+      if (o.recommended) el('span', body, '추천', 'badge ok');
+      rich(body, o.text);
+    });
+    if (f) codes(box, f);
+  });
+
+  var rest = findings.filter(function (f) { return used.indexOf(f) < 0; });
+  heading('findings', used.length ? '그 밖의 지적' : '지적');
+  if (!rest.length) el('p', main, '없음', 'dim');
+  rest.forEach(function (f) {
+    var box = item(numberOf(f), f.severity, f.handling, f.title);
+    pairs(box, [['문제', f.problem], ['처리', f.reason]]);
+    if (f.code || f.change) {
+      var holder = el('details', box);
+      el('summary', holder, '코드 보기');
+      codes(holder, f);
+    }
+  });
+
+  heading('unseen', '확인하지 못한 것');
+  list(arr(d.notSeen).concat(arr(d.unverified), arr(d.objections).map(function (o) { return 'ADR 이의: ' + o; })));
+
+  heading('acceptance', '수용 기준');
+  el('p', main, '판정과 테스트는 리뷰어의 응답이에요. 번호와 상황은 spec에서 가져왔어요.', 'dim');
+  function quoted(names) { return arr(names).map(function (n) { return '`' + n + '`'; }).join(', '); }
+  table(['번호', '상황 → 결과', '확인하는 테스트', '리뷰어 판정'], acceptance.map(function (a) {
+    var later = arr(a.addedAfterReview).length ? (arr(a.tests).length ? ' · ' : '') + '리뷰 후 추가(리뷰어 미확인): ' + quoted(a.addedAfterReview) : '';
+    return [a.id, a.behavior, quoted(a.tests) + later, a.verdict === '확인함' ? '확인함' : '확인 못 함: ' + (a.reason || '')];
+  }));
+
+  heading('decided', 'AI가 정한 것');
+  list(arr(d.decidedByAI));
+  if (d.specChange && d.specChange !== '없음') el('p', main, '기획 변경: ' + d.specChange, 'warn-text');
+
+  heading('approve', '커밋 계획과 승인');
+  table(['#', '커밋', '파일'], arr(d.commits).map(function (c, i) { return [String(i + 1), c.title, c.files]; }));
+  el('p', main, d.onApprove, 'approve');
+  // 앞의 세 선택지는 항상 보인다. 리뷰 뒤에 바뀐 것이 있으면 추가 리뷰를 고를 수 있다.
+  var changedAfterReview = typeof d.changedAfterReview === 'boolean' ? d.changedAfterReview
+    : findings.some(function (f) { return f.handling === '반영함'; }) || acceptance.some(function (a) { return arr(a.addedAfterReview).length; });
+  el('p', main, '터미널에 다음 중 하나를 입력하세요.', 'dim');
+  var choices = [
+    ['/explain-diff', '(선택) 이 변경의 설명과 퀴즈를 봅니다. 본 뒤에 돌아와 승인합니다.'],
+    ['승인', '커밋을 정리하고 push한 뒤 PR을 만듭니다.' + (decisions.length ? ' "정해 주세요"를 함께 정해 주세요.' : '')],
+    ['고칠 점', '말하면 고친 뒤 다시 보고합니다.']
+  ];
+  if (changedAfterReview) choices.push(['추가분 리뷰해', '리뷰 뒤에 바뀐 부분만 다시 리뷰하고 보고합니다.']);
+  table(['입력', '하는 일'], choices);
+
+})();
+</script>
+</body>
+</html>
