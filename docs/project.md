@@ -5,16 +5,16 @@
 - AI는 답을 받은 값을 이 파일에 **반드시** 채워야 한다.
 
 ## 기획
-- 위치:
-- 읽는 법:
-- 참조 방식: (예: 정책 번호와 이름, 페이지 제목과 링크)
+- 위치: `../wiki` (https://github.com/yakmeogeotgae/wiki)
+- 읽는 법: 로컬 파일. `status: 확정`인 문서만 근거로 쓴다. 정책서(`policy/`)와 기능 명세(`features/`)가 다르면 정책서를 따른다.
+- 참조 방식: 파일과 정책 번호, 이름 (예: `policy/dose.md` DOSE-5 놓침의 기준)
 
 ## 티켓
-- 도구: (예: 이슈 트래커 이름, 에픽과 티켓에 해당하는 것)
-- 조회·등록 방법:
-- PR과 연결하는 방법:
-- 완료 처리 방법: (예: PR이 병합되면 자동, AI가 상태를 바꿈)
-- 라벨:
+- 도구: GitHub Issues (`yakmeogeotgae/backend`). 에픽은 `epic` 라벨의 상위 이슈, 티켓은 그 하위 이슈다. 마일스톤은 에픽에 쓰지 않는다.
+- 조회·등록 방법: `gh issue list`, `gh issue view`. 에픽은 `gh issue create --label epic`, 티켓은 `gh issue create --parent {에픽 번호} --label ticket`. 양식은 `.github/ISSUE_TEMPLATE/task.md`다.
+- PR과 연결하는 방법: PR 본문의 `Closes #{티켓 번호}`
+- 완료 처리 방법: 티켓은 PR이 병합되면 자동. 에픽은 하위 티켓이 모두 끝난 뒤 닫는다.
+- 라벨: `epic`, `ticket`
 
 ## 명령
 - 빌드:
@@ -27,9 +27,9 @@
 - 브랜치 이름: `종류/번호-요약` (예: `feat/12-kakao-login`)
 - 커밋·PR 제목: `종류: 요약 (#번호)` (예: `feat: 카카오 로그인 추가 (#12)`. 요약은 명사형)
 - 종류: feat, fix, chore, docs, refactor, test, style, perf, ci, build, revert
-- 병합 방식:
+- 병합 방식: Squash
 - 병합 전 리뷰: 본인 외 1명 (혼자 하면 본인)
-- 리뷰어 지정:
+- 리뷰어 지정: 없음 (혼자 작업)
 - PR을 Draft로 만들기: 아니오
 
 ## 협업
