@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- 4칸 공백, 120자(.editorconfig와 같다). record 컴포넌트는 항상 한 줄에 하나씩, 메서드 매개변수와 호출 인자는 120자를 넘을 때만 한 줄에 하나씩. 적지 않은 값은 Eclipse의 기본값이다. -->
+<!-- 4칸 공백, 120자(.editorconfig와 같다). record 컴포넌트는 항상 한 줄에 하나씩, record 어노테이션도 한 줄에 하나씩, 메서드 매개변수와 호출 인자는 120자를 넘을 때만 한 줄에 하나씩. 적지 않은 값은 Eclipse의 기본값이다. -->
 <profiles version="23">
   <profile kind="CodeFormatterProfile" name="yakmeogeotgae" version="23">
     <setting id="org.eclipse.jdt.core.formatter.tabulation.char" value="space"/>
@@ -29,6 +29,9 @@
     <setting id="org.eclipse.jdt.core.formatter.number_of_empty_lines_to_preserve" value="1"/>
     <setting id="org.eclipse.jdt.core.formatter.blank_lines_after_last_class_body_declaration" value="1"/>
     <setting id="org.eclipse.jdt.core.formatter.alignment_for_record_components" value="49"/>
+    <!-- 아래 두 줄은 같이 있어야 한다. 하나만 적으면 record의 어노테이션은 나뉘지 않는다. -->
+    <setting id="org.eclipse.jdt.core.formatter.insert_new_line_after_annotation_on_field" value="insert"/>
+    <setting id="org.eclipse.jdt.core.formatter.insert_new_line_after_annotation_on_record_parameter" value="insert"/>
     <setting id="org.eclipse.jdt.core.formatter.alignment_for_enum_constants" value="49"/>
     <setting id="org.eclipse.jdt.core.formatter.parentheses_positions_in_method_delcaration" value="separate_lines_if_wrapped"/>
     <setting id="org.eclipse.jdt.core.formatter.parentheses_positions_in_record_declaration" value="separate_lines_if_wrapped"/>
