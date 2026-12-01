@@ -17,6 +17,10 @@ credentials.json
 .explain/
 .review/
 
+# 빌드
+build/
+.gradle/
+
 .DS_Store
 
 # IDE

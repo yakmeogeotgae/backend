@@ -1,0 +1,9 @@
+# 접속 정보는 환경 변수(SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD)로 받는다.
+# Flyway가 스키마를 만들고 JPA는 검증만 한다.
+spring:
+  application:
+    name: yakmeogeotgae
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
