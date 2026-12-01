@@ -3,7 +3,17 @@
 spring:
   application:
     name: yakmeogeotgae
+  web:
+    resources:
+      # 정적 파일을 제공하지 않는다. 켜 두면 API 문서를 꺼도 라이브러리의 문서 화면 파일이 /webjars에서 열린다.
+      add-mappings: false
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+# API 문서는 기본으로 닫는다. 볼 곳에서만 API_DOCS_ENABLED=true로 켠다.
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
