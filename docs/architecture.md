@@ -8,6 +8,8 @@
 | 언어 | Java 25 |
 | 프레임워크 | Spring Boot 4.1.3 |
 | 빌드 | Gradle |
+| 포맷 | Spotless와 Eclipse 포매터 |
+| 보일러플레이트 | Lombok |
 | 영속성 | Spring Data JPA |
 | DB | PostgreSQL 18 |
 | 스키마 변경 | Flyway |
@@ -15,13 +17,13 @@
 
 선택한 이유는 ADR-0001에 있다.
 
-정하지 않은 것: 포매터, API 문서 도구, 보일러플레이트를 줄이는 도구(Lombok 등). 첫 티켓에서 정한다.
+정하지 않은 것: API 문서 도구.
 
 ## 구조
 서버는 하나의 애플리케이션이다. 패키지를 도메인으로 먼저 나누고, 도메인 안을 계층으로 나눈다(ADR-0002).
 
 ```
-{루트 패키지}
+com.yakmeogeotgae/
 ├── shared/            모든 도메인이 쓰는 코드
 └── {도메인}/
     ├── presentation/      요청과 응답 (dto/)
@@ -31,9 +33,9 @@
     └── infrastructure/    DB와 외부 시스템 통신
 ```
 
-- 루트 패키지는 정하지 않았다.
 - 도메인은 `auth`, `member`, `family`, `pet`, `medication`, `notification`이다.
 - JPA 엔티티가 도메인 모델이다. 도메인 계층에 리포지토리 인터페이스를 두지 않는다(ADR-0002).
+- 모든 엔티티는 삭제 상태를 가진 `BaseEntity`를 상속한다(ADR-0008).
 
 ## 의존 방향
 
