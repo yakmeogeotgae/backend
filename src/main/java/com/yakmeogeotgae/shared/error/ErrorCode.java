@@ -1,0 +1,35 @@
+package com.yakmeogeotgae.shared.error;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.http.HttpStatus;
+
+/**
+ * 서버의 모든 오류 코드. 응답의 {@code code}는 {@link #name()}이다. 기능의 오류 코드는 {@code <기능>_<사유>}로 이름 짓고 기능별로 묶어
+ * 아래에 더한다. 앱이 코드로 분기하므로 이름은 바꾸지 않는다.
+ */
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+
+    // @formatter:off
+    // DEFAULT
+    DEFAULT_MALFORMED_REQUEST      (HttpStatus.BAD_REQUEST, "요청 형식이 올바르지 않습니다.", LogLevel.INFO),
+    DEFAULT_VALIDATION_FAILED      (HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.", LogLevel.INFO),
+    DEFAULT_UNAUTHENTICATED        (HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.", LogLevel.WARN),
+    DEFAULT_FORBIDDEN              (HttpStatus.FORBIDDEN, "권한이 없습니다.", LogLevel.WARN),
+    DEFAULT_NOT_FOUND              (HttpStatus.NOT_FOUND, "요청한 리소스를 찾을 수 없습니다.", LogLevel.INFO),
+    DEFAULT_METHOD_NOT_ALLOWED     (HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 요청 방식입니다.", LogLevel.INFO),
+    DEFAULT_CONFLICT               (HttpStatus.CONFLICT, "요청이 현재 상태와 충돌합니다.", LogLevel.INFO),
+    DEFAULT_UNSUPPORTED_MEDIA_TYPE (HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 본문 형식입니다.", LogLevel.INFO),
+    DEFAULT_INTERNAL_ERROR         (HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", LogLevel.ERROR),
+
+    // @formatter:on
+    ;
+
+    private final HttpStatus status;
+    private final String message;
+    private final LogLevel logLevel;
+
+}
