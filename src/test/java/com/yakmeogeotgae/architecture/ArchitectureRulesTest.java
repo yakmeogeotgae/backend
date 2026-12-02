@@ -8,6 +8,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.yakmeogeotgae.shared.Covers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** 구조 검사의 규칙이 어기는 코드에서 실패하는지 확인한다. 예시 코드는 {@code archfixture} 패키지에 있다. */
@@ -82,6 +83,74 @@ class ArchitectureRulesTest {
         assertThatThrownBy(() -> ArchitectureRules.noCyclesBetweenPackages(root).check(classesIn(root)))
             .isInstanceOf(AssertionError.class)
             .hasMessageContaining("Cycle detected");
+    }
+
+    @Covers("AC-1")
+    @Test
+    void 응용_계층의_클래스가_TransactionTemplate을_참조하면_트랜잭션_검사가_실패한다() {
+        String root = "archfixture.txtemplate";
+
+        assertThatThrownBy(() -> ArchitectureRules.applicationUsesNoTransactionTemplate(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Violator");
+    }
+
+    @Covers("AC-2")
+    @ParameterizedTest
+    @CsvSource({"command,NewOrderCommand", "usecase,OrderUseCase"})
+    void 응용_계층의_클래스_이름이_Command나_UseCase로_끝나면_이름_검사가_실패한다(String violation, String className) {
+        String root = "archfixture.naming." + violation;
+
+        assertThatThrownBy(() -> ArchitectureRules.applicationNamesHaveNoCommandOrUseCase(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining(className);
+    }
+
+    @Covers("AC-3")
+    @Test
+    void 응용_계층의_dto_패키지에_record가_아닌_클래스가_있으면_DTO_검사가_실패한다() {
+        String root = "archfixture.dtorecord";
+
+        assertThatThrownBy(() -> ArchitectureRules.applicationDtoIsRecord(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Violator");
+    }
+
+    @Covers("AC-4")
+    @ParameterizedTest
+    @ValueSource(strings = {"requestdomain", "requestdomainnested"})
+    void 요청_DTO가_도메인_계층을_참조하면_요청_DTO_검사가_실패한다(String violation) {
+        String root = "archfixture." + violation;
+
+        assertThatThrownBy(() -> ArchitectureRules.requestDtoDependsOnNoDomain(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("OrderCreateRequest");
+    }
+
+    @Covers("AC-5")
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "publicbuilder", "nested", "instancebuilder"})
+    void DTO_record에_private_builder가_없으면_빌더_검사가_실패한다(String violation) {
+        String root = "archfixture.builder." + violation;
+
+        assertThatThrownBy(() -> ArchitectureRules.dtoRecordHasPrivateBuilder(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("private static builder()");
+    }
+
+    @Covers("AC-6")
+    @Test
+    void 컨벤션을_지키는_코드는_컨벤션_검사를_모두_통과한다() {
+        String root = "archfixture.allowed";
+        JavaClasses classes = classesIn(root);
+
+        assertThatCode(() -> {
+            ArchitectureRules.applicationUsesNoTransactionTemplate(root).check(classes);
+            ArchitectureRules.applicationNamesHaveNoCommandOrUseCase(root).check(classes);
+            ArchitectureRules.applicationDtoIsRecord(root).check(classes);
+            ArchitectureRules.requestDtoDependsOnNoDomain(root).check(classes);
+            ArchitectureRules.dtoRecordHasPrivateBuilder(root).check(classes);
+        }).doesNotThrowAnyException();
     }
 
     private static JavaClasses classesIn(String root) {

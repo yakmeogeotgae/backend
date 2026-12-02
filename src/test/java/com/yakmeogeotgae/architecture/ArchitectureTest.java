@@ -22,6 +22,23 @@ class ArchitectureTest {
         .applicationCallsNoApplication(ROOT);
 
     @ArchTest
+    static final ArchRule 응용_계층은_TransactionTemplate을_쓰지_않는다 = ArchitectureRules
+        .applicationUsesNoTransactionTemplate(ROOT);
+
+    @ArchTest
+    static final ArchRule 응용_계층의_클래스_이름은_Command나_UseCase로_끝나지_않는다 = ArchitectureRules
+        .applicationNamesHaveNoCommandOrUseCase(ROOT);
+
+    @ArchTest
+    static final ArchRule 응용_계층의_DTO는_record다 = ArchitectureRules.applicationDtoIsRecord(ROOT);
+
+    @ArchTest
+    static final ArchRule 요청_DTO는_도메인_계층을_참조하지_않는다 = ArchitectureRules.requestDtoDependsOnNoDomain(ROOT);
+
+    @ArchTest
+    static final ArchRule DTO_record는_private_builder를_가진다 = ArchitectureRules.dtoRecordHasPrivateBuilder(ROOT);
+
+    @ArchTest
     static final ArchRule 도메인_사이에_순환이_없다 = ArchitectureRules.noCyclesBetweenDomains(ROOT);
 
     @ArchTest

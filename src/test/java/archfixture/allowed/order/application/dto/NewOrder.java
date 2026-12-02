@@ -1,7 +1,13 @@
 package archfixture.allowed.order.application.dto;
 
-public class NewOrder {
+import lombok.AccessLevel;
+import lombok.Builder;
 
-    NewOrderLine field0;
+@Builder(access = AccessLevel.PRIVATE)
+public record NewOrder(NewOrderLine line) {
+
+    public static NewOrder from(NewOrderLine line) {
+        return NewOrder.builder().line(line).build();
+    }
 
 }
