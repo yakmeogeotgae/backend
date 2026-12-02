@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class TokenHasherTest {
 
-    @Covers("AC-18")
+    @Covers("15:AC-18")
     @Test
     void 토큰의_해시는_SHA_256의_소문자_16진수_64자다() {
         // SHA-256("abc")의 표준 시험값(FIPS 180-2)

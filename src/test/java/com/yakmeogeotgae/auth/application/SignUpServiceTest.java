@@ -68,7 +68,7 @@ class SignUpServiceTest {
         KAKAO.reset();
     }
 
-    @Covers({"AC-1", "AC-2", "R-MEMBER-1"})
+    @Covers({"15:AC-1", "15:AC-2", "R-MEMBER-1"})
     @Test
     void 가입하면_회원과_소셜_계정과_기기_로그인이_하나씩_저장되고_토큰과_회원이_돌아온다() {
         KAKAO.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
@@ -93,7 +93,7 @@ class SignUpServiceTest {
         assertThat(KAKAO.receivedAuthorizations()).containsExactly("Bearer kakao-token-1");
     }
 
-    @Covers("AC-16")
+    @Covers("15:AC-16")
     @Test
     void 액세스_토큰은_가입한_회원과_저장된_기기_로그인을_가리킨다() {
         SignUpResult result = signUp("kakao-token-1", "콩이 누나", "ICON_1");
@@ -104,7 +104,7 @@ class SignUpServiceTest {
         assertThat(claims.get("did", String.class)).isEqualTo(deviceLogin.getId().toString());
     }
 
-    @Covers("AC-18")
+    @Covers("15:AC-18")
     @Test
     void 기기_로그인에는_리프레시_토큰의_해시만_저장한다() {
         SignUpResult result = signUp("kakao-token-1", "콩이 누나", "ICON_1");
@@ -114,7 +114,7 @@ class SignUpServiceTest {
         assertThat(stored).isNotEqualTo(result.tokens().refreshToken());
     }
 
-    @Covers("AC-5")
+    @Covers("15:AC-5")
     @Test
     void 다른_회원과_같은_닉네임으로도_가입한다() {
         KAKAO.respond(200, FakeKakaoServer.tokenInfo(1001L, 12345L));
@@ -126,7 +126,7 @@ class SignUpServiceTest {
         assertThat(memberRepository.count()).isEqualTo(2);
     }
 
-    @Covers({"AC-10", "R-MEMBER-1"})
+    @Covers({"15:AC-10", "R-MEMBER-1"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "KAKAO|ㅋㅋ|ICON_1|true|true|true",
@@ -156,7 +156,7 @@ class SignUpServiceTest {
         assertNothingSaved();
     }
 
-    @Covers({"AC-11", "AC-12", "AC-13", "R-MEMBER-1"})
+    @Covers({"15:AC-11", "15:AC-12", "15:AC-13", "R-MEMBER-1"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "401|{}|DEFAULT_UNAUTHENTICATED",
@@ -171,7 +171,7 @@ class SignUpServiceTest {
         assertNothingSaved();
     }
 
-    @Covers({"AC-14", "R-AUTH-1"})
+    @Covers({"15:AC-14", "R-AUTH-1"})
     @Test
     void 이미_가입한_카카오_계정으로_가입하면_거절하고_기존_회원은_바뀌지_않는다() {
         signUp("kakao-token-1", "콩이 누나", "ICON_1");
@@ -187,7 +187,7 @@ class SignUpServiceTest {
         assertThat(deviceLoginRepository.count()).isEqualTo(1);
     }
 
-    @Covers({"AC-15", "R-AUTH-1"})
+    @Covers({"15:AC-15", "R-AUTH-1"})
     @Test
     void 같은_카카오_계정의_가입이_동시에_오면_정확히_하나만_성공하고_나머지는_이미_가입했다고_거절한다() throws Exception {
         int requests = 8;

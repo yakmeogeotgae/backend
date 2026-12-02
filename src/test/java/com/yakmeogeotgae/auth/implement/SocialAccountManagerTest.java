@@ -26,7 +26,7 @@ class SocialAccountManagerTest {
     private final SocialAccountRepository socialAccountRepository;
     private final MemberRepository memberRepository;
 
-    @Covers({"AC-14", "AC-15", "R-AUTH-1"})
+    @Covers({"15:AC-14", "15:AC-15", "R-AUTH-1"})
     @Test
     void 이미_저장된_소셜_계정을_다른_회원에게_저장하려_하면_이미_가입한_회원이라고_거절하고_기존_계정은_남는다() {
         Long memberId = saveMember();

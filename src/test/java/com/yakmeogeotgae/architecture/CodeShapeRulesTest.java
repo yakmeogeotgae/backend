@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** 코드 모양 규칙(엔티티, 값 객체, 컨트롤러, DTO, Reader)이 어기는 코드에서 실패하는지 확인한다. 예시 코드는 {@code archfixture} 패키지에 있다. */
 class CodeShapeRulesTest {
 
-    @Covers("AC-1")
+    @Covers("24:AC-1")
     @Test
     void 엔티티에_매개변수_있는_생성자가_있으면_엔티티_생성자_검사가_실패한다() {
         String root = "archfixture.entityctor.parameterized";
@@ -24,7 +24,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("has a constructor with parameters");
     }
 
-    @Covers("AC-2")
+    @Covers("24:AC-2")
     @Test
     void 엔티티의_기본_생성자가_protected가_아니면_기본_생성자_검사가_실패한다() {
         String root = "archfixture.entityctor.publicdefault";
@@ -34,7 +34,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("does not have a protected no-args constructor");
     }
 
-    @Covers("AC-3")
+    @Covers("24:AC-3")
     @Test
     void Embeddable_클래스가_record가_아니면_값_객체_검사가_실패한다() {
         String root = "archfixture.embeddable";
@@ -44,7 +44,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("Violator");
     }
 
-    @Covers("AC-4")
+    @Covers("24:AC-4")
     @Test
     void 컨트롤러가_Swagger_어노테이션을_쓰면_컨트롤러_검사가_실패한다() {
         String root = "archfixture.controllerswagger.parameterlevel";
@@ -54,7 +54,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("OrderController");
     }
 
-    @Covers("AC-5")
+    @Covers("24:AC-5")
     @Test
     void 컨트롤러가_짝인_ControllerDocs를_상속하지_않으면_Docs_짝_검사가_실패한다() {
         String root = "archfixture.controllerdocs.wrongdocs";
@@ -64,7 +64,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("does not extend OrderControllerDocs");
     }
 
-    @Covers("AC-6")
+    @Covers("24:AC-6")
     @ParameterizedTest
     @ValueSource(strings = {"name", "parameter"})
     void 컨트롤러의_요청_매핑_메서드가_Docs에_없으면_Docs_메서드_검사가_실패한다(String violation) {
@@ -75,7 +75,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("is not declared in");
     }
 
-    @Covers("AC-7")
+    @Covers("24:AC-7")
     @Test
     void ControllerDocs에_Tag가_없으면_Docs_Tag_검사가_실패한다() {
         String root = "archfixture.docsannotation.notag";
@@ -85,7 +85,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("OrderControllerDocs");
     }
 
-    @Covers("AC-7")
+    @Covers("24:AC-7")
     @Test
     void ControllerDocs의_추상_메서드에_Operation이_없으면_Docs_Operation_검사가_실패한다() {
         String root = "archfixture.docsannotation.nooperation";
@@ -95,7 +95,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("OrderControllerDocs.create");
     }
 
-    @Covers("AC-8")
+    @Covers("24:AC-8")
     @ParameterizedTest
     @CsvSource({"request,quantity", "nested,phone"})
     void DTO_record의_컴포넌트에_Schema가_없으면_Schema_검사가_실패한다(String violation, String field) {
@@ -106,7 +106,7 @@ class CodeShapeRulesTest {
             .hasMessageContaining("." + field);
     }
 
-    @Covers("AC-9")
+    @Covers("24:AC-9")
     @Test
     void Reader의_공개_메서드가_find_exists_count로_시작하지_않으면_Reader_검사가_실패한다() {
         String root = "archfixture.reader";
@@ -119,7 +119,7 @@ class CodeShapeRulesTest {
             .hasMessageNotContaining("OrderReader.count");
     }
 
-    @Covers("AC-10")
+    @Covers("24:AC-10")
     @Test
     void 엔티티와_값_객체와_컨트롤러와_DTO와_Reader가_규칙을_지키면_코드_모양_검사를_모두_통과한다() {
         String root = "archfixture.allowed";

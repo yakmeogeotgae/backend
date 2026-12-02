@@ -20,7 +20,7 @@ class ArchitectureRulesTest {
             .doesNotThrowAnyException();
     }
 
-    @Covers("AC-3")
+    @Covers("9:AC-3")
     @ParameterizedTest
     @ValueSource(strings = {
         "applicationtopresentation",
@@ -35,7 +35,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining("Violator");
     }
 
-    @Covers("AC-3")
+    @Covers("9:AC-3")
     @ParameterizedTest
     @ValueSource(strings = {"presentation", "application", "implement", "infrastructure"})
     void 도메인_계층이_다른_계층을_참조하면_도메인_검사가_실패한다(String layer) {
@@ -46,7 +46,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining("Violator");
     }
 
-    @Covers("AC-3")
+    @Covers("9:AC-3")
     @ParameterizedTest
     @ValueSource(strings = {"samedomain", "otherdomain", "fromdto"})
     void 응용_계층의_클래스가_다른_응용_계층의_클래스를_부르면_호출_검사가_실패한다(String violation) {
@@ -65,7 +65,7 @@ class ArchitectureRulesTest {
         ).doesNotThrowAnyException();
     }
 
-    @Covers("AC-3")
+    @Covers("9:AC-3")
     @Test
     void 도메인_사이에_순환이_있으면_순환_검사가_실패한다() {
         String root = "archfixture.cycle.domains";
@@ -75,7 +75,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining("Cycle detected");
     }
 
-    @Covers("AC-3")
+    @Covers("9:AC-3")
     @Test
     void 도메인_안의_패키지_사이에_순환이_있으면_순환_검사가_실패한다() {
         String root = "archfixture.cycle.packages";
@@ -85,7 +85,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining("Cycle detected");
     }
 
-    @Covers("AC-1")
+    @Covers("22:AC-1")
     @Test
     void 응용_계층의_클래스가_TransactionTemplate을_참조하면_트랜잭션_검사가_실패한다() {
         String root = "archfixture.txtemplate";
@@ -95,7 +95,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining("Violator");
     }
 
-    @Covers("AC-2")
+    @Covers("22:AC-2")
     @ParameterizedTest
     @CsvSource({"command,NewOrderCommand", "usecase,OrderUseCase"})
     void 응용_계층의_클래스_이름이_Command나_UseCase로_끝나면_이름_검사가_실패한다(String violation, String className) {
@@ -106,7 +106,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining(className);
     }
 
-    @Covers("AC-3")
+    @Covers("22:AC-3")
     @Test
     void 응용_계층의_dto_패키지에_record가_아닌_클래스가_있으면_DTO_검사가_실패한다() {
         String root = "archfixture.dtorecord";
@@ -116,7 +116,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining("Violator");
     }
 
-    @Covers("AC-4")
+    @Covers("22:AC-4")
     @ParameterizedTest
     @ValueSource(strings = {"requestdomain", "requestdomainnested"})
     void 요청_DTO가_도메인_계층을_참조하면_요청_DTO_검사가_실패한다(String violation) {
@@ -127,7 +127,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining("OrderCreateRequest");
     }
 
-    @Covers("AC-5")
+    @Covers("22:AC-5")
     @ParameterizedTest
     @ValueSource(strings = {"missing", "publicbuilder", "nested", "instancebuilder"})
     void DTO_record에_private_builder가_없으면_빌더_검사가_실패한다(String violation) {
@@ -138,7 +138,7 @@ class ArchitectureRulesTest {
             .hasMessageContaining("private static builder()");
     }
 
-    @Covers("AC-6")
+    @Covers("22:AC-6")
     @Test
     void 컨벤션을_지키는_코드는_컨벤션_검사를_모두_통과한다() {
         String root = "archfixture.allowed";

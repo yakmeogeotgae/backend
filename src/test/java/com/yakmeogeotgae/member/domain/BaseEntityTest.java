@@ -23,7 +23,7 @@ class BaseEntityTest {
         this.transactionTemplate = transactionTemplate;
     }
 
-    @Covers("AC-10")
+    @Covers("9:AC-10")
     @Test
     void 새_엔티티를_저장하면_식별자와_시각이_채워지고_삭제되지_않은_상태다() {
         // DB의 시각은 마이크로초까지라 범위도 같은 단위로 맞춘다.
@@ -40,7 +40,7 @@ class BaseEntityTest {
         assertThat(saved.getDeletedAt()).isNull();
     }
 
-    @Covers("AC-11")
+    @Covers("9:AC-11")
     @Test
     void 저장한_엔티티를_삭제하면_행은_남고_삭제_상태와_삭제한_시각이_남는다() {
         Long id = save(member());

@@ -40,7 +40,7 @@ class OutsideDatabaseSettingsTest {
         System.clearProperty("spring.jpa.hibernate.ddl-auto");
     }
 
-    @Covers("AC-5")
+    @Covers("9:AC-5")
     @Test
     void 테스트_전용이_아닌_DB_설정은_테스트의_DB를_바꾸지_못한다() throws SQLException {
         try (Connection connection = dataSource.getConnection()) {

@@ -13,13 +13,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class SocialProviderTest {
 
-    @Covers("AC-8")
+    @Covers("15:AC-8")
     @Test
     void 카카오는_지원하는_제공자다() {
         assertThat(SocialProvider.from("KAKAO")).isEqualTo(SocialProvider.KAKAO);
     }
 
-    @Covers("AC-8")
+    @Covers("15:AC-8")
     @ParameterizedTest
     @ValueSource(strings = {"APPLE", "kakao", "", " KAKAO"})
     void 카카오가_아닌_제공자는_거절한다(String code) {

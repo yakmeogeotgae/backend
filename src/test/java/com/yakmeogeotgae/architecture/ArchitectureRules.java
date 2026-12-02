@@ -15,12 +15,16 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.yakmeogeotgae.shared.Covers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
@@ -30,6 +34,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 final class ArchitectureRules {
 
     private static final List<String> QUERY_VERBS = List.of("find", "exists", "count");
+    private static final Pattern COVERS_CRITERION = Pattern.compile("(\\d+):(AC-\\d+)");
+    private static final Pattern COVERS_RULE = Pattern.compile("R-[A-Z]+-\\d+");
 
     private ArchitectureRules() {
     }
@@ -229,6 +235,67 @@ final class ArchitectureRules {
             .arePublic()
             .should(startWithQueryVerb())
             .allowEmptyShould(true);
+    }
+
+    /** 테스트의 {@code @Covers} 값이 존재하는 spec의 수용 기준이나 도메인의 규칙 ID를 가리키는지 본다. 클래스와 메서드에 적은 값을 모두 본다. */
+    static ArchRule coversValuesMatchSpecs(String root, Path specDir, Path domainDir) {
+        return classes().that()
+            .resideInAPackage(root + "..")
+            .should(haveCoversThatMatchDocs(new SpecIds(specDir, domainDir)))
+            .allowEmptyShould(true);
+    }
+
+    private static ArchCondition<JavaClass> haveCoversThatMatchDocs(SpecIds ids) {
+        return new ArchCondition<>("have @Covers values that point to an existing criterion or rule") {
+
+            @Override
+            public void check(JavaClass javaClass, ConditionEvents events) {
+                javaClass.tryGetAnnotationOfType(Covers.class)
+                    .ifPresent(covers -> reportInvalid(javaClass.getName(), covers, ids, events));
+
+                for (JavaMethod method : javaClass.getMethods()) {
+                    method.tryGetAnnotationOfType(Covers.class)
+                        .ifPresent(covers -> reportInvalid(method.getFullName(), covers, ids, events));
+                }
+            }
+
+        };
+    }
+
+    private static void reportInvalid(String owner, Covers covers, SpecIds ids, ConditionEvents events) {
+        for (String value : covers.value()) {
+            String problem = problemOf(value, ids);
+
+            if (problem != null) {
+                events.add(
+                    SimpleConditionEvent.violated(
+                        covers,
+                        owner + " has @Covers value '" + value + "' that " + problem
+                    )
+                );
+            }
+        }
+    }
+
+    private static String problemOf(String value, SpecIds ids) {
+        Matcher criterion = COVERS_CRITERION.matcher(value);
+
+        if (criterion.matches()) {
+            String ticket = criterion.group(1);
+
+            if (!ids.hasSpec(ticket)) {
+                return "points to ticket " + ticket + " that has no spec file";
+            }
+
+            return ids.hasCriterion(ticket, criterion.group(2))
+                ? null
+                : "points to a criterion that is not in the spec of ticket " + ticket;
+        }
+        if (COVERS_RULE.matcher(value).matches()) {
+            return ids.hasRule(value) ? null : "is not a rule ID defined in the domain docs";
+        }
+
+        return "is not in the form 'ticket:AC-n' or 'R-...'";
     }
 
     static ArchRule noCyclesBetweenDomains(String root) {
