@@ -4,6 +4,8 @@
 사용(저장소 최상위에서): python3 check_review.py [.review/review-data.js]
 검사: 문법, 필수 항목, 지적 수, 결정과 지적의 연결, 옮긴 코드가 실제 파일과 같은지,
 spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응답과 같은지, 적힌 테스트 이름이 테스트 파일에 있는지.
+문서 티켓(.review/diff.patch가 바꾼 파일에 테스트 파일이 없는 티켓)은 테스트 이름 대신 `경로:줄`, `경로:시작-끝` 형식의
+파일 위치를 근거로 쓸 수 있다. 검사는 파일이 저장소 안에 있는지, 줄이 파일 안인지만 본다.
 리뷰할 때의 spec(.review/spec-reviewed.md)과 비교해, 그 뒤에 추가했거나 바꾼 수용 기준은 '확인 못 함'만 허용한다.
 테스트가 수용 기준을 제대로 검증하는지, 통과하는지는 확인하지 않는다.
 종료 코드: 0 통과, 1 문제 있음.
@@ -60,16 +62,48 @@ def acceptance_rows(markdown):
     return rows
 
 
+def is_test_path(relative):
+    """경로에 test나 spec이 들어간 파일이다. 문서와 빌드 결과의 폴더 아래는 뺀다."""
+    relative = Path(relative)
+    return not any(part in SKIP_DIRS for part in relative.parts[:-1]) and bool(re.search(r"test|spec", str(relative), re.I))
+
+
 def test_sources(root):
-    """경로에 test나 spec이 들어간 파일의 내용. 문서와 빌드 결과는 뺀다."""
+    """테스트 파일의 내용."""
     sources = []
     for folder, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         for file in files:
             path = Path(folder, file)
-            if re.search(r"test|spec", str(path.relative_to(root)), re.I) and path.stat().st_size < 1_000_000:
+            if is_test_path(path.relative_to(root)) and path.stat().st_size < 1_000_000:
                 sources.append(path.read_text(encoding="utf-8", errors="replace"))
     return sources
+
+
+LOCATION = re.compile(r"^(.+):(\d+)(?:-(\d+))?$")
+
+
+def is_doc_ticket(root):
+    """.review/diff.patch가 바꾼 파일이 있고 그중에 테스트 파일이 없는 티켓이다. diff.patch가 없으면 아니다."""
+    patch = root / ".review" / "diff.patch"
+    if not patch.is_file():
+        return False
+    changed = re.findall(r'^diff --git .+ "?b/(.+?)"?$', patch.read_text(encoding="utf-8", errors="replace"), re.M)
+    return bool(changed) and not any(is_test_path(path) for path in changed)
+
+
+def check_location(name, location, root):
+    """`경로:줄`이나 `경로:시작-끝`의 파일이 저장소 안에 있고 줄이 파일 안인지 본다."""
+    found = LOCATION.match(location)
+    path = (root / found.group(1)).resolve()
+    if not path.is_file() or not path.is_relative_to(root.resolve()):
+        return [f"{name}: 근거의 파일이 없음 (저장소 최상위부터의 경로를 적는다): {location}"]
+    start = int(found.group(2))
+    end = int(found.group(3) or start)
+    total = len(path.read_text(encoding="utf-8", errors="replace").splitlines())
+    if start < 1 or end < start or end > total:
+        return [f"{name}: 근거의 줄이 파일 밖: {location} (파일은 {total}줄)"]
+    return []
 
 
 def title_line(markdown):
@@ -120,6 +154,7 @@ def check_acceptance(data, root):
             problems.append("리뷰할 때의 spec이 다른 문서임: .review/spec-reviewed.md")
 
     sources = test_sources(root)
+    doc_ticket = is_doc_ticket(root)
     for item in items:
         name, verdict, tests = item.get("id"), item.get("verdict"), item.get("tests") or []
         added = item.get("addedAfterReview") or []
@@ -145,6 +180,9 @@ def check_acceptance(data, root):
                 if set(re.findall(r"`([^`]+)`", row[1])) != set(tests):
                     problems.append(f"{name}: 테스트가 리뷰어 응답과 다름. 리뷰 뒤에 추가한 것은 addedAfterReview에 적는다")
         for test in tests + added:
+            if doc_ticket and LOCATION.match(test):
+                problems += check_location(name, test, root)
+                continue
             pattern = re.compile(r"(?<!\w)" + re.escape(test) + r"(?!\w)")
             if not any(pattern.search(text) for text in sources):
                 problems.append(f"{name}: 테스트 파일에서 찾지 못함: {test}")
