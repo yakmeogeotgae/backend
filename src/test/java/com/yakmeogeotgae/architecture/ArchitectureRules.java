@@ -1,23 +1,35 @@
 package com.yakmeogeotgae.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.Entity;
+import java.util.List;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
  * {@code docs/architecture.md}의 의존 방향. 실제 코드와 위반 예시에 같은 규칙을 걸려고 루트 패키지를 인자로 받는다. 아직 클래스가 없는 계층이 있어서 검사할 클래스가 없는 규칙도
  * 통과시킨다.
  */
 final class ArchitectureRules {
+
+    private static final List<String> QUERY_VERBS = List.of("find", "exists", "count");
 
     private ArchitectureRules() {
     }
@@ -117,6 +129,108 @@ final class ArchitectureRules {
             .allowEmptyShould(true);
     }
 
+    static ArchRule entityHasNoParameterizedConstructor(String root) {
+        return classes().that()
+            .resideInAPackage(root + "..")
+            .and()
+            .areAnnotatedWith(Entity.class)
+            .should(haveNoConstructorWithParameters())
+            .allowEmptyShould(true);
+    }
+
+    static ArchRule entityDefaultConstructorIsProtected(String root) {
+        return classes().that()
+            .resideInAPackage(root + "..")
+            .and()
+            .areAnnotatedWith(Entity.class)
+            .should(haveProtectedNoArgsConstructor())
+            .allowEmptyShould(true);
+    }
+
+    static ArchRule embeddableIsRecord(String root) {
+        return classes().that()
+            .resideInAPackage(root + "..")
+            .and()
+            .areAnnotatedWith(Embeddable.class)
+            .should()
+            .beRecords()
+            .allowEmptyShould(true);
+    }
+
+    /** Swagger 어노테이션은 {@code ControllerDocs}에 둔다. 이름이 {@code ControllerDocs}로 끝나는 클래스는 대상이 아니다. */
+    static ArchRule controllerUsesNoSwagger(String root) {
+        return noClasses().that(controller(root))
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("io.swagger.v3.oas.annotations..")
+            .allowEmptyShould(true);
+    }
+
+    /** 컨트롤러 {@code XxxController}는 같은 패키지의 {@code XxxControllerDocs}를 상속한다. */
+    static ArchRule controllerExtendsItsDocs(String root) {
+        return classes().that(controller(root))
+            .should(extendItsDocs())
+            .allowEmptyShould(true);
+    }
+
+    /** 요청 매핑 메서드의 이름과 매개변수 타입이 {@code ControllerDocs}에 있어야, 두 곳의 메서드 이름이 같다. */
+    static ArchRule controllerMappingMethodsAreInDocs(String root) {
+        return methods().that()
+            .areDeclaredInClassesThat(controller(root))
+            .and()
+            .areMetaAnnotatedWith(RequestMapping.class)
+            .should(beDeclaredInDocs())
+            .allowEmptyShould(true);
+    }
+
+    static ArchRule controllerDocsHasTag(String root) {
+        return classes().that(controllerDocs(root))
+            .should()
+            .beAnnotatedWith(Tag.class)
+            .allowEmptyShould(true);
+    }
+
+    static ArchRule controllerDocsMethodsHaveOperation(String root) {
+        return methods().that()
+            .areDeclaredInClassesThat(controllerDocs(root))
+            .and()
+            .haveModifier(JavaModifier.ABSTRACT)
+            .should()
+            .beAnnotatedWith(Operation.class)
+            .allowEmptyShould(true);
+    }
+
+    /** 요청 DTO, 응답 DTO, 중첩 record의 필드마다 설명과 예시를 단다. */
+    static ArchRule dtoRecordComponentsHaveSchema(String root) {
+        return fields().that()
+            .areDeclaredInClassesThat(
+                DescribedPredicate.and(
+                    JavaClass.Predicates.resideInAPackage(root + "..presentation..dto.."),
+                    JavaClass.Predicates.RECORDS
+                )
+            )
+            .and()
+            .areNotStatic()
+            .should()
+            .beAnnotatedWith(Schema.class)
+            .allowEmptyShould(true);
+    }
+
+    /** 구현 계층 {@code Reader}의 공개 메서드는 {@code find}(찾기), {@code exists}(있는지), {@code count}(개수)로 시작한다. */
+    static ArchRule readerMethodsStartWithQueryVerb(String root) {
+        return methods().that()
+            .areDeclaredInClassesThat(
+                DescribedPredicate.and(
+                    JavaClass.Predicates.resideInAPackage(root + "..implement.."),
+                    JavaClass.Predicates.simpleNameEndingWith("Reader")
+                )
+            )
+            .and()
+            .arePublic()
+            .should(startWithQueryVerb())
+            .allowEmptyShould(true);
+    }
+
     static ArchRule noCyclesBetweenDomains(String root) {
         return slices().matching(root + ".(*)..")
             .should()
@@ -157,6 +271,75 @@ final class ArchitectureRules {
         };
     }
 
+    private static DescribedPredicate<JavaClass> controller(String root) {
+        return DescribedPredicate.describe(
+            "are controllers",
+            javaClass -> javaClass.getPackageName().startsWith(root)
+                && javaClass.getPackageName().contains(".presentation")
+                && javaClass.getSimpleName().endsWith("Controller")
+        );
+    }
+
+    private static ArchCondition<JavaClass> extendItsDocs() {
+        return new ArchCondition<>("extend its ControllerDocs") {
+
+            @Override
+            public void check(JavaClass controller, ConditionEvents events) {
+                String docs = controller.getName() + "Docs";
+                boolean extendsDocs = controller.getRawSuperclass()
+                    .map(JavaClass::getName)
+                    .filter(docs::equals)
+                    .isPresent();
+
+                if (!extendsDocs) {
+                    events.add(
+                        SimpleConditionEvent.violated(
+                            controller,
+                            controller.getName() + " does not extend " + controller.getSimpleName() + "Docs"
+                        )
+                    );
+                }
+            }
+
+        };
+    }
+
+    private static ArchCondition<JavaMethod> beDeclaredInDocs() {
+        return new ArchCondition<>("be declared in its ControllerDocs") {
+
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                String[] parameterTypes = method.getRawParameterTypes()
+                    .stream()
+                    .map(JavaClass::getName)
+                    .toArray(String[]::new);
+                boolean declared = method.getOwner()
+                    .getRawSuperclass()
+                    .flatMap(docs -> docs.tryGetMethod(method.getName(), parameterTypes))
+                    .isPresent();
+
+                if (!declared) {
+                    events.add(
+                        SimpleConditionEvent.violated(
+                            method,
+                            method.getFullName() + " is not declared in " + method.getOwner().getSimpleName() + "Docs"
+                        )
+                    );
+                }
+            }
+
+        };
+    }
+
+    private static DescribedPredicate<JavaClass> controllerDocs(String root) {
+        return DescribedPredicate.describe(
+            "are controller docs",
+            javaClass -> javaClass.getPackageName().startsWith(root)
+                && javaClass.getPackageName().contains(".presentation")
+                && javaClass.getSimpleName().endsWith("ControllerDocs")
+        );
+    }
+
     private static DescribedPredicate<JavaClass> requestDto() {
         return DescribedPredicate
             .describe("are request DTOs", javaClass -> outermost(javaClass).getSimpleName().endsWith("Request"));
@@ -181,6 +364,70 @@ final class ArchitectureRules {
                         SimpleConditionEvent.violated(
                             javaClass,
                             javaClass.getName() + " does not have a private static builder()"
+                        )
+                    );
+                }
+            }
+
+        };
+    }
+
+    private static ArchCondition<JavaClass> haveNoConstructorWithParameters() {
+        return new ArchCondition<>("have no constructor with parameters") {
+
+            @Override
+            public void check(JavaClass javaClass, ConditionEvents events) {
+                javaClass.getConstructors()
+                    .stream()
+                    .filter(constructor -> !constructor.getRawParameterTypes().isEmpty())
+                    .forEach(
+                        constructor -> events.add(
+                            SimpleConditionEvent
+                                .violated(javaClass, javaClass.getName() + " has a constructor with parameters")
+                        )
+                    );
+            }
+
+        };
+    }
+
+    private static ArchCondition<JavaClass> haveProtectedNoArgsConstructor() {
+        return new ArchCondition<>("have a protected no-args constructor") {
+
+            @Override
+            public void check(JavaClass javaClass, ConditionEvents events) {
+                boolean found = javaClass.getConstructors()
+                    .stream()
+                    .anyMatch(
+                        constructor -> constructor.getRawParameterTypes().isEmpty()
+                            && constructor.getModifiers().contains(JavaModifier.PROTECTED)
+                    );
+
+                if (!found) {
+                    events.add(
+                        SimpleConditionEvent.violated(
+                            javaClass,
+                            javaClass.getName() + " does not have a protected no-args constructor"
+                        )
+                    );
+                }
+            }
+
+        };
+    }
+
+    private static ArchCondition<JavaMethod> startWithQueryVerb() {
+        return new ArchCondition<>("start with find, exists or count") {
+
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                boolean query = QUERY_VERBS.stream().anyMatch(method.getName()::startsWith);
+
+                if (!query) {
+                    events.add(
+                        SimpleConditionEvent.violated(
+                            method,
+                            method.getFullName() + " does not start with find, exists or count"
                         )
                     );
                 }
