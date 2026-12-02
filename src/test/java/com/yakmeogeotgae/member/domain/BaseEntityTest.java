@@ -11,7 +11,7 @@ import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** {@code BaseEntity}의 동작을 가장 단순한 엔티티인 회원으로 확인한다. 회원이 같은 패키지의 테스트에만 생성자를 열어서 이 패키지에 둔다. */
+/** {@code BaseEntity}의 동작을 회원으로 확인한다. */
 @IntegrationTest
 class BaseEntityTest {
 
@@ -29,7 +29,7 @@ class BaseEntityTest {
         // DB의 시각은 마이크로초까지라 범위도 같은 단위로 맞춘다.
         LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
 
-        Long id = save(new Member());
+        Long id = save(member());
 
         LocalDateTime after = LocalDateTime.now().plus(1, ChronoUnit.MICROS);
         Member saved = find(id);
@@ -43,7 +43,7 @@ class BaseEntityTest {
     @Covers("AC-11")
     @Test
     void 저장한_엔티티를_삭제하면_행은_남고_삭제_상태와_삭제한_시각이_남는다() {
-        Long id = save(new Member());
+        Long id = save(member());
         LocalDateTime deletedAt = LocalDateTime.of(2026, 12, 1, 9, 30, 15);
 
         transactionTemplate.executeWithoutResult(status -> entityManager.find(Member.class, id).delete(deletedAt));
@@ -52,6 +52,10 @@ class BaseEntityTest {
         assertThat(deleted).isNotNull();
         assertThat(deleted.getStatus()).isEqualTo(EntityStatus.DELETED);
         assertThat(deleted.getDeletedAt()).isEqualTo(deletedAt);
+    }
+
+    private Member member() {
+        return Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_1, new SignUpConsent(true, true, true));
     }
 
     private Long save(Member member) {

@@ -23,8 +23,8 @@ class DatabaseCleanerTest {
     @Test
     void 테스트가_저장한_데이터는_DB에_남는다() {
         jdbcTemplate.update("""
-            INSERT INTO member (created_at, updated_at, status)
-            VALUES (current_timestamp, current_timestamp, 'ACTIVE')
+            INSERT INTO member (created_at, updated_at, status, nickname, profile_icon)
+            VALUES (current_timestamp, current_timestamp, 'ACTIVE', '콩이 누나', 'ICON_1')
             """);
 
         assertThat(memberCount()).isEqualTo(1);
