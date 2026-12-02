@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class MemberTest {
 
-    @Covers({"AC-1", "R-MEMBER-1"})
+    @Covers({"15:AC-1", "R-MEMBER-1"})
     @Test
     void 가입_동의를_마치고_닉네임과_아이콘을_정하면_회원이_된다() {
         Member member = Member.signUp(

@@ -23,7 +23,7 @@ class NicknameFormatValidatorTest {
                 : null
     );
 
-    @Covers({"AC-3", "AC-4"})
+    @Covers({"15:AC-3", "15:AC-4"})
     @ParameterizedTest
     @ValueSource(strings = {
         "누", "누나", "  콩이   누나  ", "Mom2", "콩이 누나 2호",

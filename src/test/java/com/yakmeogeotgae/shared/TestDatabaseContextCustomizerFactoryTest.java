@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class TestDatabaseContextCustomizerFactoryTest {
 
-    @Covers("AC-5")
+    @Covers("9:AC-5")
     @Test
     void 테스트_전용_DB_주소가_없으면_앱의_DB_접속_정보가_있어도_H2를_쓴다() {
         Map<String, String> environmentVariables = Map.of(
@@ -32,7 +32,7 @@ class TestDatabaseContextCustomizerFactoryTest {
         );
     }
 
-    @Covers("AC-6")
+    @Covers("9:AC-6")
     @Test
     void 테스트_전용_DB_주소가_있으면_그_DB에서_Flyway의_스키마를_검증한다() {
         Map<String, String> environmentVariables = Map.of(

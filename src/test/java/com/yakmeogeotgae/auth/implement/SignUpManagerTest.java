@@ -31,7 +31,7 @@ class SignUpManagerTest {
     @MockitoSpyBean
     private DeviceLoginManager deviceLoginManager;
 
-    @Covers("AC-1")
+    @Covers("15:AC-1")
     @Test
     void 기기_로그인을_저장하지_못하면_회원과_소셜_계정도_남지_않는다() {
         Member newMember = memberManager.newMember("콩이 누나", "ICON_1", true, true, true);

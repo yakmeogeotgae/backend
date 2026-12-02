@@ -17,7 +17,7 @@ class MemberSignUpRequestTest {
 
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
-    @Covers("AC-8")
+    @Covers("15:AC-8")
     @ParameterizedTest
     @EnumSource(SocialProvider.class)
     void 도메인이_지원하는_제공자는_모두_받는다(SocialProvider provider) {
@@ -26,7 +26,7 @@ class MemberSignUpRequestTest {
         assertThat(violatedFields(request)).doesNotContain("provider");
     }
 
-    @Covers("AC-7")
+    @Covers("15:AC-7")
     @ParameterizedTest
     @EnumSource(ProfileIcon.class)
     void 도메인이_준비한_아이콘은_모두_받는다(ProfileIcon icon) {

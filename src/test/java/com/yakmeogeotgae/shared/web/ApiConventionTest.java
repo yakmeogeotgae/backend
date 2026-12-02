@@ -35,14 +35,14 @@ class ApiConventionTest {
         this.mvcTester = mvcTester;
     }
 
-    @Covers("AC-12")
+    @Covers("10:AC-12")
     @Test
     void 컨트롤러의_경로는_v1을_붙여야_열린다() {
         mvcTester.get().uri("/v1/samples").assertThat().hasStatus(HttpStatus.OK);
         mvcTester.get().uri("/samples").assertThat().hasStatus(HttpStatus.NOT_FOUND);
     }
 
-    @Covers("AC-13")
+    @Covers("10:AC-13")
     @Test
     void 응답의_값이_없는_필드는_내보내지_않는다() {
         mvcTester.get().uri("/v1/samples").assertThat().bodyJson().isEqualTo("""
@@ -54,7 +54,7 @@ class ApiConventionTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("AC-13")
+    @Covers("10:AC-13")
     @Test
     void 오류의_부가_정보에서도_값이_없는_필드는_내보내지_않는다() {
         mvcTester.get().uri("/v1/samples/no-reason").assertThat().bodyJson().isEqualTo("""
@@ -71,7 +71,7 @@ class ApiConventionTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("AC-13")
+    @Covers("10:AC-13")
     @Test
     void 응답의_Map에서도_값이_없는_항목은_내보내지_않는다() {
         mvcTester.get().uri("/v1/samples/map").assertThat().bodyJson().isEqualTo("""
@@ -79,7 +79,7 @@ class ApiConventionTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("AC-13")
+    @Covers("10:AC-13")
     @Test
     void 오류의_부가_정보에_담은_Map에서도_값이_없는_항목은_내보내지_않는다() {
         mvcTester.get().uri("/v1/samples/error-map").assertThat().bodyJson().isEqualTo("""
@@ -96,7 +96,7 @@ class ApiConventionTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("AC-14")
+    @Covers("10:AC-14")
     @ParameterizedTest
     @CsvSource({
         "2026-11-21T08:00:00.999999999, 2026-11-21T08:00:00",
@@ -112,7 +112,7 @@ class ApiConventionTest {
             .isEqualTo(expected);
     }
 
-    @Covers("AC-15")
+    @Covers("10:AC-15")
     @Test
     void 오프셋이_없는_본문의_시각은_적힌_그대로_받는다() {
         mvcTester.post()
@@ -128,7 +128,7 @@ class ApiConventionTest {
             .isEqualTo("2026-11-21T08:30:15");
     }
 
-    @Covers("AC-16")
+    @Covers("10:AC-16")
     @ParameterizedTest
     @ValueSource(strings = {"2026-11-21T08:00:00Z", "2026-11-21T08:00:00+09:00", "2026-11-21T08:00:00+00:00"})
     void 오프셋이_붙은_본문의_시각은_거절된다(String time) {

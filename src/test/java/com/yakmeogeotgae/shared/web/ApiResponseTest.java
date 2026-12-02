@@ -23,7 +23,7 @@ class ApiResponseTest {
         this.mvcTester = mvcTester;
     }
 
-    @Covers("AC-1")
+    @Covers("10:AC-1")
     @Test
     void 성공하면_결과의_값이_틀에_담겨_응답된다() {
         mvcTester.get().uri("/v1/samples/value").assertThat().hasStatus(HttpStatus.OK).bodyJson().isEqualTo("""
@@ -31,7 +31,7 @@ class ApiResponseTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("AC-1")
+    @Covers("10:AC-1")
     @Test
     void 결과의_값이_없이_성공하면_data는_null이다() {
         mvcTester.get().uri("/v1/samples/empty").assertThat().hasStatus(HttpStatus.OK).bodyJson().isEqualTo("""
@@ -39,7 +39,7 @@ class ApiResponseTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("AC-2")
+    @Covers("10:AC-2")
     @Test
     void 공통_예외를_던지면_오류_코드의_상태와_틀로_응답된다() {
         mvcTester.get().uri("/v1/samples/conflict").assertThat().hasStatus(HttpStatus.CONFLICT).bodyJson().isEqualTo("""
@@ -56,7 +56,7 @@ class ApiResponseTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("AC-4")
+    @Covers("10:AC-4")
     @Test
     void 필드와_사유를_담은_검증_실패를_던지면_그_목록이_응답된다() {
         mvcTester.get()

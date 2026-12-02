@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 @IntegrationTest
 class TimeZoneTest {
 
-    @Covers("AC-17")
+    @Covers("10:AC-17")
     @Test
     void 실행_환경의_시간대가_달라도_서버의_현재_시각은_한국_시간이다() {
         ZoneId seoul = ZoneId.of("Asia/Seoul");

@@ -34,7 +34,7 @@ class KakaoClientTest {
         kakao.close();
     }
 
-    @Covers("AC-1")
+    @Covers("15:AC-1")
     @Test
     void 유효한_카카오_토큰이면_카카오_회원_ID를_돌려주고_토큰은_헤더로만_보낸다() {
         kakao.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
@@ -45,7 +45,7 @@ class KakaoClientTest {
         assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer kakao-token-1");
     }
 
-    @Covers("AC-11")
+    @Covers("15:AC-11")
     @Test
     void 카카오가_토큰이_유효하지_않다고_답하면_로그인이_필요하다고_거절한다() {
         kakao.respond(401, "{\"msg\":\"this access token does not exist\",\"code\":-401}");
@@ -53,7 +53,7 @@ class KakaoClientTest {
         assertRejectedWith(ErrorCode.DEFAULT_UNAUTHENTICATED, Duration.ofSeconds(3));
     }
 
-    @Covers("AC-12")
+    @Covers("15:AC-12")
     @Test
     void 카카오가_알려_준_앱_ID가_이_앱의_ID와_다르면_로그인이_필요하다고_거절한다() {
         kakao.respond(200, FakeKakaoServer.tokenInfo(98765L, 99999L));
@@ -61,7 +61,7 @@ class KakaoClientTest {
         assertRejectedWith(ErrorCode.DEFAULT_UNAUTHENTICATED, Duration.ofSeconds(3));
     }
 
-    @Covers("AC-13")
+    @Covers("15:AC-13")
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "500|{\"msg\":\"internal\",\"code\":-1}",
@@ -78,7 +78,7 @@ class KakaoClientTest {
         assertRejectedWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofSeconds(3));
     }
 
-    @Covers("AC-22")
+    @Covers("15:AC-22")
     @ParameterizedTest
     @ValueSource(strings = {"SECRET-한글-TOKEN", "SECRET with space", "SECRET\nline", "SECRET\ttab", "SECRET\u0000nul",
         " SECRET", "SECRET\u007Fdel"})
@@ -91,7 +91,7 @@ class KakaoClientTest {
         assertThat(kakao.receivedAuthorizations()).isEmpty();
     }
 
-    @Covers("AC-22")
+    @Covers("15:AC-22")
     @Test
     void 보이는_ASCII_문자만_든_카카오_토큰은_카카오에_묻는다() {
         assertThat(client(Duration.ofSeconds(3)).verify("aB3-_x.Y~z+/=9")).isEqualTo("1001");
@@ -99,7 +99,7 @@ class KakaoClientTest {
         assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer aB3-_x.Y~z+/=9", "Bearer !abc~");
     }
 
-    @Covers("AC-13")
+    @Covers("15:AC-13")
     @Test
     void 카카오에_연결하지_못하면_소셜_로그인을_쓸_수_없다고_거절한다() {
         kakao.close();
@@ -107,7 +107,7 @@ class KakaoClientTest {
         assertRejectedWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofSeconds(3));
     }
 
-    @Covers("AC-13")
+    @Covers("15:AC-13")
     @Test
     void 카카오가_제한_시간_안에_답하지_않으면_소셜_로그인을_쓸_수_없다고_거절한다() {
         kakao.hang();
@@ -115,7 +115,7 @@ class KakaoClientTest {
         assertRejectedWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofMillis(300));
     }
 
-    @Covers("AC-13")
+    @Covers("15:AC-13")
     @Test
     void 카카오의_응답_제한_시간은_설정이_없으면_3초다() {
         new ApplicationContextRunner().withUserConfiguration(BindingConfiguration.class)

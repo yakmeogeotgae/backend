@@ -62,7 +62,7 @@ class GlobalExceptionHandlerLogTest {
         handlerLogger.detachAppender(handlerLogs);
     }
 
-    @Covers("AC-10")
+    @Covers("10:AC-10")
     @ParameterizedTest
     @CsvSource({"DEFAULT_CONFLICT, INFO", "DEFAULT_FORBIDDEN, WARN", "DEFAULT_INTERNAL_ERROR, ERROR"})
     void 공통_예외는_오류_코드의_로그_수준으로_한_번_남는다(ErrorCode errorCode, String level) {
@@ -74,7 +74,7 @@ class GlobalExceptionHandlerLogTest {
         });
     }
 
-    @Covers("AC-10")
+    @Covers("10:AC-10")
     @Test
     void 처리하지_못한_예외는_원인과_함께_오류_수준으로_한_번_남는다() {
         mvcTester.get().uri("/v1/samples/crash").exchange();
@@ -85,7 +85,7 @@ class GlobalExceptionHandlerLogTest {
         });
     }
 
-    @Covers("AC-10")
+    @Covers("10:AC-10")
     @Test
     void 표준_예외의_서버_오류는_원인과_함께_오류_수준으로_한_번_남는다() {
         mvcTester.get().uri("/v1/samples/status/{status}?memo={memo}", 503, "원인").exchange();
@@ -96,7 +96,7 @@ class GlobalExceptionHandlerLogTest {
         });
     }
 
-    @Covers({"AC-10", "AC-11"})
+    @Covers({"10:AC-10", "10:AC-11"})
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
         본문 검증 실패          | POST | /v1/samples                               | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED

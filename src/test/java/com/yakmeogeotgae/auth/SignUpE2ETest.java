@@ -57,7 +57,7 @@ class SignUpE2ETest {
         KAKAO.reset();
     }
 
-    @Covers({"AC-1", "AC-18"})
+    @Covers({"15:AC-1", "15:AC-18"})
     @Test
     void 카카오로_가입하면_회원이_생기고_서버_토큰으로_저장된_기기_로그인을_가리킨다() {
         KAKAO.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
@@ -71,7 +71,7 @@ class SignUpE2ETest {
         assertThat(deviceLogin.getRefreshTokenHash()).isEqualTo(TokenHasher.hash(string(body, "\"refreshToken\":\"")));
     }
 
-    @Covers("AC-19")
+    @Covers("15:AC-19")
     @Test
     void 카카오_토큰은_어디에도_저장하지_않는다() {
         signUp(request("콩이 누나", "ICON_1", true), 201);
@@ -93,7 +93,7 @@ class SignUpE2ETest {
         }
     }
 
-    @Covers("AC-19")
+    @Covers("15:AC-19")
     @Test
     void 가입의_성공과_거절은_카카오_토큰과_서버_토큰의_원문을_로그에_남기지_않는다(CapturedOutput output) {
         String body = signUp(request("콩이 누나", "ICON_1", true), 201);
@@ -115,7 +115,7 @@ class SignUpE2ETest {
             .doesNotContain(refreshToken);
     }
 
-    @Covers("AC-22")
+    @Covers("15:AC-22")
     @Test
     void 헤더에_쓸_수_없는_문자가_든_카카오_토큰은_거절하고_로그에_원문을_남기지_않는다(CapturedOutput output) {
         String token = "SECRET-한글-TOKEN-0002";

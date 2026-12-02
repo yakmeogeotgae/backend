@@ -46,7 +46,7 @@ class GlobalExceptionHandlerTest {
         this.mvcTester = mvcTester;
     }
 
-    @Covers("AC-3")
+    @Covers("10:AC-3")
     @ParameterizedTest
     @CsvSource({"/v1/samples", "/v1/samples/with-parameter-rule?size=1"})
     void 요청_본문이_검증에_실패하면_실패한_필드마다_사유가_응답된다(String uri) {
@@ -68,7 +68,7 @@ class GlobalExceptionHandlerTest {
             );
     }
 
-    @Covers("AC-3")
+    @Covers("10:AC-3")
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
         클래스 단위 제약                       | /v1/samples/range                            | {"from": 2, "to": 1}
@@ -98,7 +98,7 @@ class GlobalExceptionHandlerTest {
                 """, JsonCompareMode.STRICT);
     }
 
-    @Covers("AC-5")
+    @Covers("10:AC-5")
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
         깨진 JSON          | POST | /v1/samples                  | {"name":
@@ -119,7 +119,7 @@ class GlobalExceptionHandlerTest {
             .isEqualTo(errorBody(400, "DEFAULT_MALFORMED_REQUEST", "요청 형식이 올바르지 않습니다."), JsonCompareMode.STRICT);
     }
 
-    @Covers({"AC-6", "AC-7", "AC-9"})
+    @Covers({"10:AC-6", "10:AC-7", "10:AC-9"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
         404 | DEFAULT_NOT_FOUND              | 요청한 리소스를 찾을 수 없습니다.
@@ -137,7 +137,7 @@ class GlobalExceptionHandlerTest {
             .isEqualTo(errorBody(status, code, message), JsonCompareMode.STRICT);
     }
 
-    @Covers({"AC-8", "AC-9"})
+    @Covers({"10:AC-8", "10:AC-9"})
     @Test
     void 처리하지_못한_예외는_내부_정보_없이_서버_오류로_응답된다() {
         mvcTester.get()

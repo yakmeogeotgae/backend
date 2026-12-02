@@ -30,7 +30,7 @@ class TokenIssuerTest {
         Clock.fixed(ISSUED_AT, ZoneId.of("Asia/Seoul"))
     );
 
-    @Covers("AC-16")
+    @Covers("15:AC-16")
     @Test
     void 액세스_토큰은_서버의_HS256_서명이고_회원_ID와_기기_로그인_ID를_담는다() {
         String token = tokenIssuer.issueAccessToken(7L, 11L);
@@ -42,7 +42,7 @@ class TokenIssuerTest {
         assertThat(parsed.getPayload().get("type", String.class)).isEqualTo("access");
     }
 
-    @Covers("AC-16")
+    @Covers("15:AC-16")
     @Test
     void 액세스_토큰은_발급한_지_1시간이_지나기_직전까지_쓰고_직후에는_만료된다() {
         String token = tokenIssuer.issueAccessToken(7L, 11L);
@@ -53,7 +53,7 @@ class TokenIssuerTest {
             .isInstanceOf(ExpiredJwtException.class);
     }
 
-    @Covers("AC-17")
+    @Covers("15:AC-17")
     @Test
     void 리프레시_토큰은_서버의_HS256_서명이고_회원_ID를_담는다() {
         String token = tokenIssuer.issueRefreshToken(7L);
@@ -64,7 +64,7 @@ class TokenIssuerTest {
         assertThat(parsed.getPayload().get("did")).isNull();
     }
 
-    @Covers("AC-17")
+    @Covers("15:AC-17")
     @Test
     void 리프레시_토큰은_발급한_지_14일이_지나기_직전까지_쓰고_직후에는_만료된다() {
         String token = tokenIssuer.issueRefreshToken(7L);
@@ -75,7 +75,7 @@ class TokenIssuerTest {
             .isInstanceOf(ExpiredJwtException.class);
     }
 
-    @Covers("AC-17")
+    @Covers("15:AC-17")
     @Test
     void 액세스_토큰과_리프레시_토큰은_종류가_달라_서로_대신_쓰지_못한다() {
         String access = tokenIssuer.issueAccessToken(7L, 11L);
@@ -85,7 +85,7 @@ class TokenIssuerTest {
         assertThat(parseAt(refresh, ISSUED_AT).getPayload().get("type")).isEqualTo("refresh");
     }
 
-    @Covers("AC-17")
+    @Covers("15:AC-17")
     @Test
     void 같은_회원에게_같은_시각에_리프레시_토큰을_두_번_발급해도_서로_다르다() {
         assertThat(tokenIssuer.issueRefreshToken(7L)).isNotEqualTo(tokenIssuer.issueRefreshToken(7L));

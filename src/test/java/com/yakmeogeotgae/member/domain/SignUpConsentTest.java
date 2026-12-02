@@ -14,13 +14,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class SignUpConsentTest {
 
-    @Covers({"AC-6", "R-MEMBER-1"})
+    @Covers({"15:AC-6", "R-MEMBER-1"})
     @Test
     void 약관과_개인정보_수집에_동의하고_만_14세_이상을_확인하면_가입_동의가_된다() {
         assertThatCode(() -> new SignUpConsent(true, true, true)).doesNotThrowAnyException();
     }
 
-    @Covers({"AC-6", "R-MEMBER-1"})
+    @Covers({"15:AC-6", "R-MEMBER-1"})
     @ParameterizedTest
     @CsvSource({
         "false, true,  true,  termsAgreed",

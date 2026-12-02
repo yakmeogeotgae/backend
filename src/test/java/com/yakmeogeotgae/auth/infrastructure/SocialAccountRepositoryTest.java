@@ -23,7 +23,7 @@ class SocialAccountRepositoryTest {
     private final SocialAccountRepository socialAccountRepository;
     private final MemberRepository memberRepository;
 
-    @Covers({"AC-21", "R-AUTH-1"})
+    @Covers({"15:AC-21", "R-AUTH-1"})
     @Test
     void 같은_회원에게_소셜_계정을_둘_저장하면_거절한다() {
         Long memberId = saveMember();
@@ -34,7 +34,7 @@ class SocialAccountRepositoryTest {
         ).isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    @Covers({"AC-21", "R-AUTH-1"})
+    @Covers({"15:AC-21", "R-AUTH-1"})
     @Test
     void 같은_제공자_회원_ID의_소셜_계정을_다른_회원에게_저장하면_거절한다() {
         Long memberId = saveMember();
@@ -46,7 +46,7 @@ class SocialAccountRepositoryTest {
         ).isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    @Covers({"AC-21", "R-AUTH-1"})
+    @Covers({"15:AC-21", "R-AUTH-1"})
     @Test
     void 다른_회원의_다른_제공자_회원_ID의_소셜_계정은_함께_저장된다() {
         socialAccountRepository.saveAndFlush(SocialAccount.of(saveMember(), SocialProvider.KAKAO, "1001"));

@@ -18,7 +18,7 @@ class ApiDocsTest {
             .build();
     }
 
-    @Covers("AC-18")
+    @Covers("10:AC-18")
     @ParameterizedTest
     @ValueSource(strings = {
         "/v3/api-docs", "/swagger-ui.html", "/swagger-ui/index.html", "/webjars/swagger-ui/index.html"})

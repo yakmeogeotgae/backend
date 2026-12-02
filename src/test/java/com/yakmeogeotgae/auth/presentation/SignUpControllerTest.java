@@ -52,7 +52,7 @@ class SignUpControllerTest {
     @MockitoBean
     private SignUpService signUpService;
 
-    @Covers("AC-1")
+    @Covers("15:AC-1")
     @Test
     void 가입하면_서버_토큰_두_개와_회원이_돌아온다() {
         given(signUpService.signUp(CONSENT, SOCIAL, PROFILE))
@@ -78,7 +78,7 @@ class SignUpControllerTest {
                 """, JsonCompareMode.STRICT);
     }
 
-    @Covers({"AC-3", "AC-4", "AC-6", "AC-7", "AC-8"})
+    @Covers({"15:AC-3", "15:AC-4", "15:AC-6", "15:AC-7", "15:AC-8"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "nickname|\"콩이🐶\"",

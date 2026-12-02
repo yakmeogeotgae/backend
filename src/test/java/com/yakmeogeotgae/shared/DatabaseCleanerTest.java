@@ -30,7 +30,7 @@ class DatabaseCleanerTest {
         assertThat(memberCount()).isEqualTo(1);
     }
 
-    @Covers("AC-9")
+    @Covers("9:AC-9")
     @Order(2)
     @Test
     void 앞의_테스트가_남긴_데이터는_다음_테스트가_시작할_때_없다() {

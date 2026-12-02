@@ -15,20 +15,20 @@ class JwtPropertiesTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withUserConfiguration(BindingConfiguration.class);
 
-    @Covers("AC-20")
+    @Covers("15:AC-20")
     @Test
     void 서명_비밀_값이_32바이트_이상이면_앱이_시작한다() {
         runner.withPropertyValues("jwt.secret=" + "a".repeat(32))
             .run(context -> assertThat(context).hasNotFailed());
     }
 
-    @Covers("AC-20")
+    @Covers("15:AC-20")
     @Test
     void 서명_비밀_값이_없으면_앱이_시작하지_못한다() {
         runner.run(context -> assertThat(context).hasFailed());
     }
 
-    @Covers("AC-20")
+    @Covers("15:AC-20")
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
     void 서명_비밀_값이_비었거나_32바이트보다_짧으면_앱이_시작하지_못한다(String secret) {
