@@ -11,6 +11,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+# 서버 토큰의 서명 비밀 값. 환경 변수 JWT_SECRET으로만 받고, 없거나 32바이트보다 짧으면 앱이 시작하지 못한다.
+jwt:
+  secret: ${JWT_SECRET:}
 # API 문서는 기본으로 닫는다. 볼 곳에서만 API_DOCS_ENABLED=true로 켠다.
 springdoc:
   api-docs:

@@ -25,6 +25,12 @@ public enum ErrorCode {
     DEFAULT_UNSUPPORTED_MEDIA_TYPE (HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 본문 형식입니다.", LogLevel.INFO),
     DEFAULT_INTERNAL_ERROR         (HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", LogLevel.ERROR),
 
+    // AUTH
+    AUTH_PROVIDER_UNAVAILABLE      (HttpStatus.SERVICE_UNAVAILABLE, "소셜 로그인을 잠시 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.", LogLevel.WARN),
+
+    // MEMBER
+    MEMBER_ALREADY_SIGNED_UP       (HttpStatus.CONFLICT, "이미 가입한 회원입니다.", LogLevel.INFO),
+
     // @formatter:on
     ;
 

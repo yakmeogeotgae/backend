@@ -158,7 +158,7 @@ given은 준비, when은 실행, then은 검증이다. when은 보통 한 줄이
 | 추가 테스트 종류 | 구조 검사, 표현 계층 테스트, 마이그레이션 확인 |
 | 테스트 DB (로컬, CI) | 로컬은 H2(PostgreSQL 모드), CI는 PostgreSQL 18 (ADR-0004) |
 | 현재 시각의 처리 | 코드의 규칙은 `docs/conventions.md`의 "현재 시각", 테스트의 방법은 아래 "현재 시각" |
-| 동시성 테스트의 도구와 확인 환경 | 정하지 않았다. 동시성 테스트가 처음 필요한 티켓에서 정한다 |
+| 동시성 테스트의 도구와 확인 환경 | `ExecutorService`와 `CountDownLatch`로 요청을 동시에 시작한다. 로컬 H2와 CI의 PostgreSQL에서 모두 확인한다 |
 | 기준이 되는 테스트 코드 | 아직 없다. 그때까지 `docs/conventions.md`의 참고 저장소의 `src/test`를 참고한다 |
 
 ### 추가 테스트 종류
