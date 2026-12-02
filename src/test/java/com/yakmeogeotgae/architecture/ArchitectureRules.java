@@ -1,11 +1,13 @@
 package com.yakmeogeotgae.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
@@ -63,6 +65,58 @@ final class ArchitectureRules {
             .allowEmptyShould(true);
     }
 
+    static ArchRule applicationUsesNoTransactionTemplate(String root) {
+        return noClasses().that()
+            .resideInAPackage(root + "..application..")
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("org.springframework.transaction.support.TransactionTemplate")
+            .allowEmptyShould(true);
+    }
+
+    static ArchRule applicationNamesHaveNoCommandOrUseCase(String root) {
+        return noClasses().that()
+            .resideInAPackage(root + "..application..")
+            .should()
+            .haveSimpleNameEndingWith("Command")
+            .orShould()
+            .haveSimpleNameEndingWith("UseCase")
+            .allowEmptyShould(true);
+    }
+
+    /** 중첩 클래스는 뺀다. Lombok의 빌더가 중첩 클래스로 생긴다. */
+    static ArchRule applicationDtoIsRecord(String root) {
+        return classes().that()
+            .resideInAPackage(root + "..application..dto..")
+            .and()
+            .areTopLevelClasses()
+            .should()
+            .beRecords()
+            .allowEmptyShould(true);
+    }
+
+    /** 중첩 클래스는 바깥 클래스의 이름으로 요청 DTO인지 가린다. */
+    static ArchRule requestDtoDependsOnNoDomain(String root) {
+        return noClasses().that()
+            .resideInAPackage(root + "..presentation..")
+            .and(requestDto())
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage(root + "..domain..")
+            .allowEmptyShould(true);
+    }
+
+    /** 요청 DTO는 뺀다. 빌더를 실제로 쓰는지는 검사하지 못한다. */
+    static ArchRule dtoRecordHasPrivateBuilder(String root) {
+        return classes().that()
+            .areRecords()
+            .and()
+            .resideInAnyPackage(root + "..application..dto..", root + "..presentation..dto..")
+            .and(DescribedPredicate.not(requestDto()))
+            .should(havePrivateStaticBuilder())
+            .allowEmptyShould(true);
+    }
+
     static ArchRule noCyclesBetweenDomains(String root) {
         return slices().matching(root + ".(*)..")
             .should()
@@ -98,6 +152,38 @@ final class ArchitectureRules {
                         dependency -> events
                             .add(SimpleConditionEvent.satisfied(dependency, dependency.getDescription()))
                     );
+            }
+
+        };
+    }
+
+    private static DescribedPredicate<JavaClass> requestDto() {
+        return DescribedPredicate
+            .describe("are request DTOs", javaClass -> outermost(javaClass).getSimpleName().endsWith("Request"));
+    }
+
+    private static ArchCondition<JavaClass> havePrivateStaticBuilder() {
+        return new ArchCondition<>("have a private static builder()") {
+
+            @Override
+            public void check(JavaClass javaClass, ConditionEvents events) {
+                boolean found = javaClass.getMethods()
+                    .stream()
+                    .anyMatch(
+                        method -> method.getName().equals("builder")
+                            && method.getRawParameterTypes().isEmpty()
+                            && method.getModifiers().contains(JavaModifier.STATIC)
+                            && method.getModifiers().contains(JavaModifier.PRIVATE)
+                    );
+
+                if (!found) {
+                    events.add(
+                        SimpleConditionEvent.violated(
+                            javaClass,
+                            javaClass.getName() + " does not have a private static builder()"
+                        )
+                    );
+                }
             }
 
         };
