@@ -3,7 +3,7 @@ package com.yakmeogeotgae.auth.presentation.dto;
 import com.yakmeogeotgae.auth.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.auth.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.auth.application.dto.NewSocialAccount;
-import com.yakmeogeotgae.auth.presentation.validation.NicknameFormat;
+import com.yakmeogeotgae.member.presentation.validation.NicknameFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
