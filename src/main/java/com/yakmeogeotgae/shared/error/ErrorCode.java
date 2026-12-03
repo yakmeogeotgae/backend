@@ -30,6 +30,7 @@ public enum ErrorCode {
 
     // MEMBER
     MEMBER_ALREADY_SIGNED_UP       (HttpStatus.CONFLICT, "이미 가입한 회원입니다.", LogLevel.INFO),
+    MEMBER_NOT_SIGNED_UP           (HttpStatus.NOT_FOUND, "가입하지 않은 계정입니다.", LogLevel.INFO),
 
     // @formatter:on
     ;
