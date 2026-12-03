@@ -6,11 +6,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.yakmeogeotgae.auth.application.AuthService;
 import com.yakmeogeotgae.auth.application.dto.LoginCredential;
+import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -37,7 +40,7 @@ class AuthControllerTest {
     @Covers("21:AC-1")
     @Test
     void 로그인하면_서버_토큰_두_개가_돌아온다() {
-        given(authService.login(LoginCredential.of("KAKAO", "kakao-token-1")))
+        given(authService.login(LoginCredential.of(SocialProvider.KAKAO, "kakao-token-1")))
             .willReturn(TokenResponse.of("access-1", "refresh-1"));
 
         mvcTester.post()
@@ -56,10 +59,11 @@ class AuthControllerTest {
                 """, JsonCompareMode.STRICT);
     }
 
-    @Covers({"21:AC-4", "21:AC-6"})
-    @Test
-    void 지원하지_않는_제공자면_서비스를_부르지_않고_필드와_사유를_돌려준다() {
-        String body = REQUEST.replace("\"KAKAO\"", "\"APPLE\"");
+    @Covers({"21:AC-6", "19:AC-9"})
+    @ParameterizedTest
+    @ValueSource(strings = {"\"GOOGLE\"", "\"kakao\"", "\"apple\"", "1"})
+    void 지원하지_않는_제공자면_서비스를_부르지_않고_필드와_사유를_돌려준다(String provider) {
+        String body = REQUEST.replace("\"KAKAO\"", provider);
 
         MvcTestResult result = mvcTester.post()
             .uri("/v1/auth/login")

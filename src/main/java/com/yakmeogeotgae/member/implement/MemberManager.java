@@ -19,14 +19,14 @@ public class MemberManager {
     /** 값의 규칙을 확인해 저장하지 않은 회원을 만든다. 소셜 서버를 부르기 전에 거절하려고 저장과 나눴다. */
     public Member newMember(
         String nickname,
-        String profileIcon,
+        ProfileIcon profileIcon,
         boolean termsAgreed,
         boolean privacyAgreed,
         boolean ageConfirmed
     ) {
         return Member.signUp(
             new Nickname(nickname),
-            ProfileIcon.from(profileIcon),
+            profileIcon,
             new SignUpConsent(termsAgreed, privacyAgreed, ageConfirmed)
         );
     }
@@ -35,15 +35,14 @@ public class MemberManager {
         return memberRepository.save(member);
     }
 
-    /** 값 객체를 모두 만든 다음에 바꿔서, 하나라도 규칙에 어긋나면 아무것도 바뀌지 않는다. */
+    /** 닉네임을 만든 다음에 바꿔서, 닉네임이 규칙에 어긋나면 아무것도 바뀌지 않는다. 아이콘은 요청에서 enum으로 받는다. */
     @Transactional
-    public Member update(Long memberId, String nickname, String profileIcon) {
+    public Member update(Long memberId, String nickname, ProfileIcon profileIcon) {
         Member member = memberReader.find(memberId);
         Nickname newNickname = new Nickname(nickname);
-        ProfileIcon newProfileIcon = ProfileIcon.from(profileIcon);
 
         member.changeNickname(newNickname);
-        member.changeProfileIcon(newProfileIcon);
+        member.changeProfileIcon(profileIcon);
 
         return member;
     }

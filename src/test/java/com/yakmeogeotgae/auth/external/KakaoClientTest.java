@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.auth.infrastructure;
+package com.yakmeogeotgae.auth.external;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

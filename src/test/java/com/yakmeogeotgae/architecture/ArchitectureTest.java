@@ -15,6 +15,10 @@ class ArchitectureTest {
     static final ArchRule 계층의_의존은_한_방향으로만_흐른다 = ArchitectureRules.layers(ROOT);
 
     @ArchTest
+    static final ArchRule 외부_연동_계층은_구현_계층의_인터페이스만_참조한다 = ArchitectureRules
+        .externalUsesImplementInterfacesOnly(ROOT);
+
+    @ArchTest
     static final ArchRule 도메인_계층은_다른_계층을_참조하지_않는다 = ArchitectureRules.domainDependsOnNoLayer(ROOT);
 
     @ArchTest
@@ -33,7 +37,7 @@ class ArchitectureTest {
     static final ArchRule 응용_계층의_DTO는_record다 = ArchitectureRules.applicationDtoIsRecord(ROOT);
 
     @ArchTest
-    static final ArchRule 요청_DTO는_도메인_계층을_참조하지_않는다 = ArchitectureRules.requestDtoDependsOnNoDomain(ROOT);
+    static final ArchRule 요청_DTO는_도메인_계층의_enum만_참조한다 = ArchitectureRules.requestDtoDependsOnDomainEnumOnly(ROOT);
 
     @ArchTest
     static final ArchRule DTO_record는_private_builder를_가진다 = ArchitectureRules.dtoRecordHasPrivateBuilder(ROOT);

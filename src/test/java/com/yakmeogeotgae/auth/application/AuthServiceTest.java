@@ -3,6 +3,7 @@ package com.yakmeogeotgae.auth.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.yakmeogeotgae.auth.FakeAppleServer;
 import com.yakmeogeotgae.auth.FakeKakaoServer;
 import com.yakmeogeotgae.auth.application.dto.LoginCredential;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
@@ -44,6 +45,8 @@ import org.springframework.test.context.DynamicPropertySource;
 class AuthServiceTest {
 
     private static final FakeKakaoServer KAKAO = new FakeKakaoServer();
+    private static final FakeAppleServer APPLE = new FakeAppleServer();
+    private static final String APPLE_MEMBER_ID = "001234.apple-member.0001";
     private static final String KAKAO_MEMBER_ID = "98765";
 
     private final AuthService authService;
@@ -55,16 +58,19 @@ class AuthServiceTest {
     @DynamicPropertySource
     static void kakaoProperties(DynamicPropertyRegistry registry) {
         registry.add("kakao.api-base-url", KAKAO::baseUrl);
+        registry.add("apple.api-base-url", APPLE::baseUrl);
     }
 
     @AfterAll
     static void stopKakao() {
         KAKAO.close();
+        APPLE.close();
     }
 
     @BeforeEach
     void resetKakao() {
         KAKAO.reset();
+        APPLE.reset();
         KAKAO.respond(200, FakeKakaoServer.tokenInfo(Long.parseLong(KAKAO_MEMBER_ID), 12345L));
     }
 
@@ -209,17 +215,69 @@ class AuthServiceTest {
         }
     }
 
+    @Covers("19:AC-2")
+    @Test
+    void 가입한_Apple_계정으로_로그인하면_그_회원의_리프레시_토큰이_하나_생긴다() {
+        Long memberId = signedUpMember(SocialProvider.APPLE, APPLE_MEMBER_ID);
+
+        TokenResponse tokens = authService.login(appleCredential(APPLE.idToken(APPLE_MEMBER_ID)));
+
+        assertThat(memberRepository.count()).isEqualTo(1);
+        assertThat(socialAccountRepository.count()).isEqualTo(1);
+        assertThat(refreshTokenRepository.findAll()).singleElement().satisfies(refreshToken -> {
+            assertThat(refreshToken.getMemberId()).isEqualTo(memberId);
+            assertThat(refreshToken.getRefreshTokenHash()).isEqualTo(TokenHasher.hash(tokens.refreshToken()));
+        });
+    }
+
+    @Covers({"19:AC-3", "R-AUTH-1"})
+    @Test
+    void 카카오와_Apple로_각각_가입한_사람은_로그인한_계정의_회원으로_들어간다() {
+        Long kakaoMemberId = signedUpMember();
+        Long appleMemberId = signedUpMember(SocialProvider.APPLE, APPLE_MEMBER_ID);
+
+        TokenResponse apple = authService.login(appleCredential(APPLE.idToken(APPLE_MEMBER_ID)));
+        TokenResponse kakao = login("kakao-token-1");
+
+        assertThat(parse(apple.accessToken()).getSubject()).isEqualTo(appleMemberId.toString());
+        assertThat(parse(kakao.accessToken()).getSubject()).isEqualTo(kakaoMemberId.toString());
+    }
+
+    @Covers({"19:AC-4", "19:AC-6"})
+    @ParameterizedTest
+    @CsvSource({"https://evil.example.com, 200, DEFAULT_UNAUTHENTICATED",
+        "https://appleid.apple.com, 500, AUTH_PROVIDER_UNAVAILABLE"})
+    void Apple_ID_토큰의_확인이_실패하면_리프레시_토큰이_생기지_않는다(String issuer, int keysStatus, ErrorCode expected) {
+        signedUpMember(SocialProvider.APPLE, APPLE_MEMBER_ID);
+        String idToken = APPLE.idToken(builder -> builder.issuer(issuer));
+        if (keysStatus != 200) {
+            APPLE.respond(keysStatus, "{}");
+        }
+
+        assertThatThrownBy(() -> authService.login(appleCredential(idToken)))
+            .isInstanceOfSatisfying(CustomException.class, e -> assertThat(e.getErrorCode()).isEqualTo(expected));
+        assertThat(refreshTokenRepository.count()).isZero();
+    }
+
     private Long signedUpMember() {
+        return signedUpMember(SocialProvider.KAKAO, KAKAO_MEMBER_ID);
+    }
+
+    private Long signedUpMember(SocialProvider provider, String providerMemberId) {
         Long memberId = memberRepository.saveAndFlush(
             MemberFixture.member().create()
         ).getId();
-        socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, KAKAO_MEMBER_ID));
+        socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, provider, providerMemberId));
 
         return memberId;
     }
 
+    private static LoginCredential appleCredential(String idToken) {
+        return LoginCredential.of(SocialProvider.APPLE, idToken);
+    }
+
     private TokenResponse login(String providerToken) {
-        return authService.login(LoginCredential.of("KAKAO", providerToken));
+        return authService.login(LoginCredential.of(SocialProvider.KAKAO, providerToken));
     }
 
     private Claims parse(String token) {

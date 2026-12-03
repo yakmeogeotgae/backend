@@ -1,10 +1,10 @@
 package com.yakmeogeotgae.member.presentation.dto;
 
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
+import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.presentation.validation.NicknameFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 
 /** 바꾸지 않는 값도 함께 두 값을 모두 받는다. */
 public record MemberUpdateRequest(
@@ -14,9 +14,8 @@ public record MemberUpdateRequest(
     String nickname,
 
     @NotNull(message = "profileIcon은 필수입니다.")
-    @Pattern(regexp = "ICON_[1-3]", message = "준비된 아이콘 중에서 골라야 합니다.")
     @Schema(description = "프로필 아이콘 코드", example = "ICON_2")
-    String profileIcon
+    ProfileIcon profileIcon
 ) {
 
     public UpdateMemberProfile toUpdateMemberProfile() {

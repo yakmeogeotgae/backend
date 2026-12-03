@@ -111,7 +111,7 @@ class LoginE2ETest {
         // 가입하지 않은 계정(404), 입력 거절(400), 카카오의 거절(401), 카카오의 장애(503)
         KAKAO.respond(200, FakeKakaoServer.tokenInfo(11111L, 12345L));
         post("/v1/auth/login", loginRequest(KAKAO_TOKEN), 404);
-        post("/v1/auth/login", loginRequest(KAKAO_TOKEN).replace("KAKAO\"", "APPLE\""), 400);
+        post("/v1/auth/login", loginRequest(KAKAO_TOKEN).replace("KAKAO\"", "GOOGLE\""), 400);
         KAKAO.respond(401, "{\"msg\":\"invalid\",\"code\":-401}");
         post("/v1/auth/login", loginRequest(KAKAO_TOKEN), 401);
         KAKAO.respond(500, "{}");

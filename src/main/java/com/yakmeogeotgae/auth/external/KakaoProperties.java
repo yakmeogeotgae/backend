@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.auth.infrastructure;
+package com.yakmeogeotgae.auth.external;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
