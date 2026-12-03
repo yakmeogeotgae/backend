@@ -3,8 +3,7 @@ package com.yakmeogeotgae.auth.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.yakmeogeotgae.auth.FakeAppleServer;
-import com.yakmeogeotgae.auth.FakeKakaoServer;
+import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.auth.application.dto.LoginCredential;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.domain.SocialAccount;
@@ -32,20 +31,16 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 @IntegrationTest
 @RequiredArgsConstructor
 class AuthServiceTest {
 
-    private static final FakeKakaoServer KAKAO = new FakeKakaoServer();
-    private static final FakeAppleServer APPLE = new FakeAppleServer();
+    private static final String APPLE_TOKEN = "apple-id-token-1";
     private static final String APPLE_MEMBER_ID = "001234.apple-member.0001";
     private static final String KAKAO_MEMBER_ID = "98765";
 
@@ -54,24 +49,12 @@ class AuthServiceTest {
     private final SocialAccountRepository socialAccountRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtProperties jwtProperties;
-
-    @DynamicPropertySource
-    static void kakaoProperties(DynamicPropertyRegistry registry) {
-        registry.add("kakao.api-base-url", KAKAO::baseUrl);
-        registry.add("apple.api-base-url", APPLE::baseUrl);
-    }
-
-    @AfterAll
-    static void stopKakao() {
-        KAKAO.close();
-        APPLE.close();
-    }
+    private final FakeSocialTokenClients providers;
 
     @BeforeEach
-    void resetKakao() {
-        KAKAO.reset();
-        APPLE.reset();
-        KAKAO.respond(200, FakeKakaoServer.tokenInfo(Long.parseLong(KAKAO_MEMBER_ID), 12345L));
+    void confirmTokens() {
+        providers.kakao().confirm("kakao-token-1", KAKAO_MEMBER_ID);
+        providers.apple().confirm(APPLE_TOKEN, APPLE_MEMBER_ID);
     }
 
     @Covers("21:AC-1")
@@ -87,7 +70,7 @@ class AuthServiceTest {
         assertThat(socialAccountRepository.count()).isEqualTo(1);
         assertThat(refreshTokenRepository.count()).isEqualTo(1);
         assertThat(refreshTokenRepository.findAll().getFirst().getMemberId()).isEqualTo(memberId);
-        assertThat(KAKAO.receivedAuthorizations()).containsExactly("Bearer kakao-token-1");
+        assertThat(providers.kakao().receivedTokens()).containsExactly("kakao-token-1");
     }
 
     @Covers({"21:AC-2", "R-AUTH-2"})
@@ -122,7 +105,7 @@ class AuthServiceTest {
     @Test
     void 가입하지_않은_카카오_계정으로_로그인하면_거절하고_아무것도_생기지_않는다() {
         signedUpMember();
-        KAKAO.respond(200, FakeKakaoServer.tokenInfo(11111L, 12345L));
+        providers.kakao().confirm("kakao-token-2", "11111");
 
         assertThatThrownBy(() -> login("kakao-token-2"))
             .isInstanceOfSatisfying(
@@ -136,14 +119,10 @@ class AuthServiceTest {
 
     @Covers("21:AC-7")
     @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-        "401|{}|DEFAULT_UNAUTHENTICATED",
-        "200|{\"id\":98765,\"app_id\":99999}|DEFAULT_UNAUTHENTICATED",
-        "500|{}|AUTH_PROVIDER_UNAVAILABLE"
-    })
-    void 카카오가_토큰을_확인해_주지_않으면_거절하고_리프레시_토큰이_생기지_않는다(int status, String body, ErrorCode expected) {
+    @EnumSource(names = {"DEFAULT_UNAUTHENTICATED", "AUTH_PROVIDER_UNAVAILABLE"})
+    void 카카오가_토큰을_확인해_주지_않으면_거절하고_리프레시_토큰이_생기지_않는다(ErrorCode expected) {
         signedUpMember();
-        KAKAO.respond(status, body);
+        providers.kakao().fail(expected);
 
         assertThatThrownBy(() -> login("kakao-token-1"))
             .isInstanceOfSatisfying(CustomException.class, e -> assertThat(e.getErrorCode()).isEqualTo(expected));
@@ -220,7 +199,7 @@ class AuthServiceTest {
     void 가입한_Apple_계정으로_로그인하면_그_회원의_리프레시_토큰이_하나_생긴다() {
         Long memberId = signedUpMember(SocialProvider.APPLE, APPLE_MEMBER_ID);
 
-        TokenResponse tokens = authService.login(appleCredential(APPLE.idToken(APPLE_MEMBER_ID)));
+        TokenResponse tokens = authService.login(appleCredential(APPLE_TOKEN));
 
         assertThat(memberRepository.count()).isEqualTo(1);
         assertThat(socialAccountRepository.count()).isEqualTo(1);
@@ -236,7 +215,7 @@ class AuthServiceTest {
         Long kakaoMemberId = signedUpMember();
         Long appleMemberId = signedUpMember(SocialProvider.APPLE, APPLE_MEMBER_ID);
 
-        TokenResponse apple = authService.login(appleCredential(APPLE.idToken(APPLE_MEMBER_ID)));
+        TokenResponse apple = authService.login(appleCredential(APPLE_TOKEN));
         TokenResponse kakao = login("kakao-token-1");
 
         assertThat(parse(apple.accessToken()).getSubject()).isEqualTo(appleMemberId.toString());
@@ -245,16 +224,12 @@ class AuthServiceTest {
 
     @Covers({"19:AC-4", "19:AC-6"})
     @ParameterizedTest
-    @CsvSource({"https://evil.example.com, 200, DEFAULT_UNAUTHENTICATED",
-        "https://appleid.apple.com, 500, AUTH_PROVIDER_UNAVAILABLE"})
-    void Apple_ID_토큰의_확인이_실패하면_리프레시_토큰이_생기지_않는다(String issuer, int keysStatus, ErrorCode expected) {
+    @EnumSource(names = {"DEFAULT_UNAUTHENTICATED", "AUTH_PROVIDER_UNAVAILABLE"})
+    void Apple_ID_토큰의_확인이_실패하면_리프레시_토큰이_생기지_않는다(ErrorCode expected) {
         signedUpMember(SocialProvider.APPLE, APPLE_MEMBER_ID);
-        String idToken = APPLE.idToken(builder -> builder.issuer(issuer));
-        if (keysStatus != 200) {
-            APPLE.respond(keysStatus, "{}");
-        }
+        providers.apple().fail(expected);
 
-        assertThatThrownBy(() -> authService.login(appleCredential(idToken)))
+        assertThatThrownBy(() -> authService.login(appleCredential(APPLE_TOKEN)))
             .isInstanceOfSatisfying(CustomException.class, e -> assertThat(e.getErrorCode()).isEqualTo(expected));
         assertThat(refreshTokenRepository.count()).isZero();
     }

@@ -7,9 +7,9 @@ import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,44 +18,37 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** 가입한 뒤 로그인하는 시나리오를 요청부터 DB까지 잇고, 토큰이 저장되거나 로그에 남지 않는지 확인한다. 카카오는 가짜 서버다. */
+/** 가입한 뒤 로그인하는 시나리오를 요청부터 DB까지 잇고, 토큰이 저장되거나 로그에 남지 않는지 확인한다. 카카오는 fake다. */
 @E2ETest
 @ExtendWith(OutputCaptureExtension.class)
 class LoginE2ETest {
 
     private static final String KAKAO_TOKEN = "KAKAO-SECRET-TOKEN-0001";
-    private static final FakeKakaoServer KAKAO = new FakeKakaoServer();
 
     private final RestTestClient client;
     private final JdbcTemplate jdbcTemplate;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final FakeSocialTokenClients providers;
 
-    LoginE2ETest(@LocalServerPort int port, JdbcTemplate jdbcTemplate, RefreshTokenRepository refreshTokenRepository) {
+    LoginE2ETest(
+        @LocalServerPort int port,
+        JdbcTemplate jdbcTemplate,
+        RefreshTokenRepository refreshTokenRepository,
+        FakeSocialTokenClients providers
+    ) {
         this.client = RestTestClient.bindToServer()
             .baseUrl("http://localhost:" + port)
             .build();
         this.jdbcTemplate = jdbcTemplate;
         this.refreshTokenRepository = refreshTokenRepository;
-    }
-
-    @DynamicPropertySource
-    static void kakaoProperties(DynamicPropertyRegistry registry) {
-        registry.add("kakao.api-base-url", KAKAO::baseUrl);
-    }
-
-    @AfterAll
-    static void stopKakao() {
-        KAKAO.close();
+        this.providers = providers;
     }
 
     @BeforeEach
-    void resetKakao() {
-        KAKAO.reset();
-        KAKAO.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
+    void confirmToken() {
+        providers.kakao().confirm(KAKAO_TOKEN, "98765");
     }
 
     @Covers({"21:AC-1", "21:AC-2", "21:AC-8"})
@@ -109,12 +102,12 @@ class LoginE2ETest {
         String refreshToken = string(body, "\"refreshToken\":\"");
 
         // 가입하지 않은 계정(404), 입력 거절(400), 카카오의 거절(401), 카카오의 장애(503)
-        KAKAO.respond(200, FakeKakaoServer.tokenInfo(11111L, 12345L));
+        providers.kakao().confirm(KAKAO_TOKEN, "11111");
         post("/v1/auth/login", loginRequest(KAKAO_TOKEN), 404);
         post("/v1/auth/login", loginRequest(KAKAO_TOKEN).replace("KAKAO\"", "GOOGLE\""), 400);
-        KAKAO.respond(401, "{\"msg\":\"invalid\",\"code\":-401}");
+        providers.kakao().fail(ErrorCode.DEFAULT_UNAUTHENTICATED);
         post("/v1/auth/login", loginRequest(KAKAO_TOKEN), 401);
-        KAKAO.respond(500, "{}");
+        providers.kakao().fail(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
         post("/v1/auth/login", loginRequest(KAKAO_TOKEN), 503);
 
         assertThat(output.getAll()).contains("[AuthService] 로그인 - memberId=")

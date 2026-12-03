@@ -2,40 +2,27 @@ package com.yakmeogeotgae.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.yakmeogeotgae.auth.FakeKakaoServer;
+import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** 가입한 회원이 닉네임과 프로필 아이콘을 바꾸고 내 정보에서 확인하는 시나리오다. 카카오는 가짜 서버다. */
+/** 가입한 회원이 닉네임과 프로필 아이콘을 바꾸고 내 정보에서 확인하는 시나리오다. 카카오는 fake다. */
 @E2ETest
 class MemberProfileE2ETest {
 
-    private static final FakeKakaoServer KAKAO = new FakeKakaoServer();
-
     private final RestTestClient client;
+    private final FakeSocialTokenClients providers;
 
-    MemberProfileE2ETest(@LocalServerPort int port) {
+    MemberProfileE2ETest(@LocalServerPort int port, FakeSocialTokenClients providers) {
         this.client = RestTestClient.bindToServer()
             .baseUrl("http://localhost:" + port)
             .build();
-    }
-
-    @DynamicPropertySource
-    static void kakaoProperties(DynamicPropertyRegistry registry) {
-        registry.add("kakao.api-base-url", KAKAO::baseUrl);
-    }
-
-    @AfterAll
-    static void stopKakao() {
-        KAKAO.close();
+        this.providers = providers;
     }
 
     @Covers({"18:AC-1", "18:AC-9"})
@@ -57,7 +44,7 @@ class MemberProfileE2ETest {
     }
 
     private String signUp() {
-        KAKAO.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
+        providers.kakao().confirm("kakao-token-1", "98765");
         String body = client.post()
             .uri("/v1/members")
             .contentType(MediaType.APPLICATION_JSON)
