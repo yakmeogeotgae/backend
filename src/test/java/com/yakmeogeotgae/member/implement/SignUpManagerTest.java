@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.auth.implement;
+package com.yakmeogeotgae.member.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -6,10 +6,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
+import com.yakmeogeotgae.auth.implement.SocialIdentity;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.implement.MemberManager;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;

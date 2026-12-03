@@ -4,8 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
+import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.member.application.MemberService;
+import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
+import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
+import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
+import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.Nickname;
@@ -14,10 +20,17 @@ import com.yakmeogeotgae.member.domain.SignUpConsent;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -34,6 +47,20 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @RequiredArgsConstructor
 class MemberControllerTest {
 
+    private static final String SIGN_UP_REQUEST = """
+        {
+          "provider": "KAKAO",
+          "providerToken": "kakao-token-1",
+          "nickname": "콩이 누나",
+          "profileIcon": "ICON_1",
+          "termsAgreed": true,
+          "privacyAgreed": true,
+          "ageConfirmed": true
+        }
+        """;
+    private static final NewSignUpConsent CONSENT = NewSignUpConsent.of(true, true, true);
+    private static final NewSocialAccount SOCIAL = NewSocialAccount.of("KAKAO", "kakao-token-1");
+    private static final NewMemberProfile PROFILE = NewMemberProfile.of("콩이 누나", "ICON_1");
     private static final String MEMBER_RESPONSE = """
         {
           "result": "SUCCESS",
@@ -44,9 +71,65 @@ class MemberControllerTest {
 
     private final MockMvcTester mvcTester;
     private final TokenIssuer tokenIssuer;
+    private final JwtProperties jwtProperties;
 
     @MockitoBean
     private MemberService memberService;
+
+    @Covers("15:AC-1")
+    @Test
+    void 가입하면_서버_토큰_두_개와_회원이_돌아온다() {
+        given(memberService.signUp(CONSENT, SOCIAL, PROFILE))
+            .willReturn(SignUpResult.of(member(7L), TokenResponse.of("access-1", "refresh-1")));
+
+        mvcTester.post()
+            .uri("/v1/members")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(SIGN_UP_REQUEST)
+            .assertThat()
+            .hasStatus(HttpStatus.CREATED)
+            .bodyJson()
+            .isEqualTo("""
+                {
+                  "result": "SUCCESS",
+                  "data": {
+                    "accessToken": "access-1",
+                    "refreshToken": "refresh-1",
+                    "member": {"id": "7", "nickname": "콩이 누나", "profileIcon": "ICON_1"}
+                  },
+                  "error": null
+                }
+                """, JsonCompareMode.STRICT);
+    }
+
+    @Covers({"15:AC-3", "15:AC-4", "15:AC-6", "15:AC-7", "15:AC-8"})
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "nickname|\"콩이🐶\"",
+        "termsAgreed|false",
+        "privacyAgreed|false",
+        "ageConfirmed|false",
+        "profileIcon|\"ICON_9\"",
+        "provider|\"APPLE\""})
+    void 가입의_값이_규칙에_맞지_않으면_서비스를_부르지_않고_필드와_사유를_돌려준다(String field, String jsonValue) {
+        String body = SIGN_UP_REQUEST.replaceAll("\"" + field + "\": [^,\\n]+", "\"" + field + "\": " + jsonValue);
+
+        MvcTestResult result = mvcTester.post()
+            .uri("/v1/members")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .isLenientlyEqualTo(
+                """
+                    {"error": {"code": "DEFAULT_VALIDATION_FAILED", "data": [{"field": "%s"}]}}
+                    """.formatted(field)
+            );
+        assertThat(result).bodyJson().extractingPath("$.error.data[0].reason").asString().isNotBlank();
+        verifyNoInteractions(memberService);
+    }
 
     @Covers("16:AC-1")
     @Test
@@ -157,6 +240,48 @@ class MemberControllerTest {
 
     private String bearerOf(Long memberId) {
         return "Bearer " + tokenIssuer.issueAccessToken(memberId, 11L);
+    }
+
+    @Covers("16:AC-8")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("공개_경로에_붙는_헤더")
+    void 가입은_토큰이_없거나_유효하지_않아도_인증을_요구하지_않는다(String 상황, Function<JwtProperties, String> authorization) {
+        MockMvcTester.MockMvcRequestBuilder request = mvcTester.post().uri("/v1/members");
+        String header = authorization.apply(jwtProperties);
+
+        if (header != null) {
+            request = request.header(HttpHeaders.AUTHORIZATION, header);
+        }
+
+        assertSignUpReachesController(request);
+    }
+
+    /** 만료된 토큰은 서버와 같은 서명 키로 만들어야 서명이 아니라 만료로 거절된다. 그래서 주입받은 설정으로 만든다. */
+    private static Stream<Arguments> 공개_경로에_붙는_헤더() {
+        Function<JwtProperties, String> none = properties -> null;
+        Function<JwtProperties, String> invalid = properties -> "Bearer not-a-jwt";
+        Function<JwtProperties, String> expired = properties -> {
+            Clock past = Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC);
+
+            return "Bearer " + new TokenIssuer(properties, past).issueAccessToken(7L, 11L);
+        };
+
+        return Stream.of(
+            Arguments.of("Authorization 헤더가 없다", none),
+            Arguments.of("유효하지 않은 토큰이 붙었다", invalid),
+            Arguments.of("만료된 토큰이 붙었다", expired)
+        );
+    }
+
+    /** 본문이 비어 요청 검증이 거절한다. 인증이 먼저 거절하지 않고 컨트롤러까지 온 것을 확인한다. */
+    private void assertSignUpReachesController(MockMvcTester.MockMvcRequestBuilder request) {
+        MvcTestResult result = request.contentType(MediaType.APPLICATION_JSON).content("{}").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .isLenientlyEqualTo("""
+                {"error": {"code": "DEFAULT_VALIDATION_FAILED"}}
+                """);
     }
 
     private Member member(Long id) {

@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.auth.presentation.dto;
+package com.yakmeogeotgae.member.presentation.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

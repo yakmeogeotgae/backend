@@ -1,7 +1,6 @@
-package com.yakmeogeotgae.auth.presentation.dto;
+package com.yakmeogeotgae.member.presentation.dto;
 
-import com.yakmeogeotgae.auth.application.dto.SignUpResult;
-import com.yakmeogeotgae.member.domain.Member;
+import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -24,28 +23,6 @@ public record SignUpResponse(
             .refreshToken(result.tokens().refreshToken())
             .member(MemberResponse.from(result.member()))
             .build();
-    }
-
-    @Builder(access = AccessLevel.PRIVATE)
-    public record MemberResponse(
-        @Schema(description = "회원 id", example = "1")
-        String id,
-
-        @Schema(description = "닉네임", example = "콩이 누나")
-        String nickname,
-
-        @Schema(description = "프로필 아이콘 코드", example = "ICON_1")
-        String profileIcon
-    ) {
-
-        public static MemberResponse from(Member member) {
-            return MemberResponse.builder()
-                .id(member.getId().toString())
-                .nickname(member.getNickname().value())
-                .profileIcon(member.getProfileIcon().name())
-                .build();
-        }
-
     }
 
 }

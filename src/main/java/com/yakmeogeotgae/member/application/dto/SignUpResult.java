@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.auth.application.dto;
+package com.yakmeogeotgae.member.application.dto;
 
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.member.domain.Member;

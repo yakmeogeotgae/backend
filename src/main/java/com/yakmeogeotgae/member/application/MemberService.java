@@ -1,18 +1,47 @@
 package com.yakmeogeotgae.member.application;
 
+import com.yakmeogeotgae.auth.implement.ProviderTokenVerifier;
+import com.yakmeogeotgae.auth.implement.SocialIdentity;
+import com.yakmeogeotgae.auth.implement.TokenResponse;
+import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
+import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
+import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
+import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberManager;
 import com.yakmeogeotgae.member.implement.MemberReader;
+import com.yakmeogeotgae.member.implement.SignUpManager;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+/** 소셜 계정으로 가입을 마치고 서버 토큰을 발급하며, 회원의 정보를 찾고 바꾼다. 소셜 서버를 기다리는 동안에는 트랜잭션을 열지 않는다. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MemberService {
 
+    private final ProviderTokenVerifier providerTokenVerifier;
     private final MemberReader memberReader;
     private final MemberManager memberManager;
+    private final SignUpManager signUpManager;
+
+    public SignUpResult signUp(NewSignUpConsent consent, NewSocialAccount social, NewMemberProfile profile) {
+        Member newMember = memberManager.newMember(
+            profile.nickname(),
+            profile.profileIcon(),
+            consent.termsAgreed(),
+            consent.privacyAgreed(),
+            consent.ageConfirmed()
+        );
+        SocialIdentity identity = providerTokenVerifier.verify(social.provider(), social.providerToken());
+        TokenResponse tokens = signUpManager.signUp(newMember, identity);
+
+        log.info("[MemberService] 가입 - memberId={}, provider={}", newMember.getId(), identity.provider());
+
+        return SignUpResult.of(newMember, tokens);
+    }
 
     public Member findMember(Long memberId) {
         return memberReader.find(memberId);
