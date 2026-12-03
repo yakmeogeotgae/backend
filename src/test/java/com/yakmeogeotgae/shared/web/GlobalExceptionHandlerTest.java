@@ -10,6 +10,7 @@ import jakarta.validation.Payload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -148,6 +149,66 @@ class GlobalExceptionHandlerTest {
             .isEqualTo(errorBody(500, "DEFAULT_INTERNAL_ERROR", "서버 내부 오류가 발생했습니다."), JsonCompareMode.STRICT);
     }
 
+    @Covers({"19:AC-9", "19:AC-10"})
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', textBlock = """
+        없는 상수     | {"name": "콩이", "kind": "UNKNOWN"}
+        소문자        | {"name": "콩이", "kind": "first"}
+        숫자          | {"name": "콩이", "kind": 0}
+        빈 문자열     | {"name": "콩이", "kind": ""}
+        """)
+    void enum_필드에_상수가_아닌_값이_오면_그_필드와_사유로_검증_실패를_응답한다(String description, String body) {
+        mvcTester.post()
+            .uri("/v1/samples/kinds")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .isEqualTo("""
+                {
+                  "result": "ERROR",
+                  "data": null,
+                  "error": {
+                    "status": 400,
+                    "code": "DEFAULT_VALIDATION_FAILED",
+                    "message": "요청 값이 올바르지 않습니다.",
+                    "data": [{"field": "kind", "reason": "허용하지 않는 값입니다."}]
+                  }
+                }
+                """, JsonCompareMode.STRICT);
+    }
+
+    @Covers("19:AC-11")
+    @Test
+    void enum_필드와_다른_필드가_함께_틀리면_enum_필드_하나만_응답한다() {
+        mvcTester.post()
+            .uri("/v1/samples/kinds")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"name": "", "kind": "UNKNOWN"}
+                """)
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .extractingPath("$.error.data")
+            .asArray()
+            .containsExactly(Map.of("field", "kind", "reason", "허용하지 않는 값입니다."));
+    }
+
+    @Covers("19:AC-9")
+    @Test
+    void enum_필드의_상수는_받는다() {
+        mvcTester.post()
+            .uri("/v1/samples/kinds")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"name": "콩이", "kind": "SECOND"}
+                """)
+            .assertThat()
+            .hasStatus(HttpStatus.OK);
+    }
+
     private static String errorBody(int status, String code, String message) {
         return """
             {
@@ -171,6 +232,11 @@ class GlobalExceptionHandlerTest {
             @RequestParam @Positive int size,
             @Valid @RequestBody SampleRequest request
         ) {
+            return ApiResponse.success();
+        }
+
+        @PostMapping("/samples/kinds")
+        ApiResponse<Void> createKind(@Valid @RequestBody SampleKindRequest request) {
             return ApiResponse.success();
         }
 
@@ -222,6 +288,20 @@ class GlobalExceptionHandlerTest {
     record SampleFilter(
         @Positive
         int size
+    ) {
+    }
+
+    enum SampleKind {
+        FIRST,
+        SECOND
+    }
+
+    record SampleKindRequest(
+        @NotBlank(message = "이름은 필수입니다.")
+        String name,
+
+        @NotNull(message = "종류는 필수입니다.")
+        SampleKind kind
     ) {
     }
 

@@ -7,6 +7,7 @@ import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.response.ErrorMessage;
 import com.yakmeogeotgae.shared.response.ResultType;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -14,6 +15,7 @@ import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
@@ -24,10 +26,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 @Slf4j
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final String ENUM_REASON = "허용하지 않는 값입니다.";
 
     @ExceptionHandler(CustomException.class)
     ResponseEntity<ApiResponse<Void>> handleCustomException(CustomException ex) {
@@ -99,6 +105,27 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * 요청 본문의 enum 필드에 상수가 아닌 값이 오면 그 필드 하나로 검증 실패를 응답한다. 본문을 읽지 못해 다른 필드의 검증은 실행되지 않는다. 그 밖의 읽기 실패는 형식
+     * 오류다.
+     */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
+        @NonNull HttpMessageNotReadableException ex,
+        @NonNull HttpHeaders headers,
+        @NonNull HttpStatusCode status,
+        @NonNull WebRequest request
+    ) {
+        if (ex.getCause() instanceof MismatchedInputException cause
+            && cause.getTargetType() != null
+            && cause.getTargetType().isEnum()) {
+            FieldError error = new FieldError("request", fieldOf(cause), ENUM_REASON);
+            return handleBodyViolations(ex, List.of(error), headers, request);
+        }
+
+        return handleExceptionInternal(ex, null, headers, status, request);
+    }
+
+    /**
      * 부모가 만든 표준 예외의 응답(깨진 본문, 타입 불일치, 없는 경로, 지원하지 않는 메서드 등)의 본문을 {@link ApiResponse}로 바꾼다. 상태에 맞는
      * 공통 오류 코드가 없으면 400대는
      * {@code DEFAULT_MALFORMED_REQUEST}, 그 밖은 {@code DEFAULT_INTERNAL_ERROR}의 코드를 붙이고 상태는 그대로 둔다.
@@ -153,6 +180,15 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             errorCode.getStatus(),
             request
         );
+    }
+
+    /** 중첩된 필드는 점으로 잇는다. 목록의 순번은 이름이 없어 뺀다. */
+    private static String fieldOf(MismatchedInputException cause) {
+        return cause.getPath()
+            .stream()
+            .map(JacksonException.Reference::getPropertyName)
+            .filter(name -> name != null)
+            .collect(Collectors.joining("."));
     }
 
     private ErrorCode codeOf(HttpStatusCode status) {
