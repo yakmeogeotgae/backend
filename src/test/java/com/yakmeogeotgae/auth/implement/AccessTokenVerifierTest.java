@@ -39,6 +39,14 @@ class AccessTokenVerifierTest {
         assertThat(verifierAt(ISSUED_AT).verify(token)).isEqualTo(7L);
     }
 
+    @Covers("38:AC-4")
+    @Test
+    void 이름을_바꾸기_전에_발급한_did_클레임의_액세스_토큰도_만료_전이면_그_회원의_ID를_돌려준다() {
+        String token = accessTokenBuilder("7").claim("did", "11").signWith(PROPERTIES.signingKey()).compact();
+
+        assertThat(verifierAt(ISSUED_AT).verify(token)).isEqualTo(7L);
+    }
+
     @Covers("16:AC-5")
     @Test
     void 만료_시각_직전까지는_받는다() {

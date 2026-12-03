@@ -2,9 +2,9 @@ package com.yakmeogeotgae.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.yakmeogeotgae.auth.domain.DeviceLogin;
+import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
-import com.yakmeogeotgae.auth.infrastructure.DeviceLoginRepository;
+import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
 import java.util.List;
@@ -32,14 +32,14 @@ class SignUpE2ETest {
 
     private final RestTestClient client;
     private final JdbcTemplate jdbcTemplate;
-    private final DeviceLoginRepository deviceLoginRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
-    SignUpE2ETest(@LocalServerPort int port, JdbcTemplate jdbcTemplate, DeviceLoginRepository deviceLoginRepository) {
+    SignUpE2ETest(@LocalServerPort int port, JdbcTemplate jdbcTemplate, RefreshTokenRepository refreshTokenRepository) {
         this.client = RestTestClient.bindToServer()
             .baseUrl("http://localhost:" + port)
             .build();
         this.jdbcTemplate = jdbcTemplate;
-        this.deviceLoginRepository = deviceLoginRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     @DynamicPropertySource
@@ -59,7 +59,7 @@ class SignUpE2ETest {
 
     @Covers({"15:AC-1", "15:AC-18"})
     @Test
-    void 카카오로_가입하면_회원이_생기고_서버_토큰으로_저장된_기기_로그인을_가리킨다() {
+    void 카카오로_가입하면_회원이_생기고_서버_토큰으로_저장된_리프레시_토큰을_가리킨다() {
         KAKAO.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
 
         String body = signUp(request("콩이   누나", "ICON_3", true), 201);
@@ -67,8 +67,8 @@ class SignUpE2ETest {
         assertThat(string(body, "\"nickname\":\"")).isEqualTo("콩이 누나");
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM member", Integer.class)).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM social_account", Integer.class)).isEqualTo(1);
-        DeviceLogin deviceLogin = deviceLoginRepository.findAll().getFirst();
-        assertThat(deviceLogin.getRefreshTokenHash()).isEqualTo(TokenHasher.hash(string(body, "\"refreshToken\":\"")));
+        RefreshToken refreshToken = refreshTokenRepository.findAll().getFirst();
+        assertThat(refreshToken.getRefreshTokenHash()).isEqualTo(TokenHasher.hash(string(body, "\"refreshToken\":\"")));
     }
 
     @Covers("15:AC-19")

@@ -12,9 +12,9 @@ public class SignUpManager {
 
     private final MemberManager memberManager;
     private final SocialAccountManager socialAccountManager;
-    private final DeviceLoginManager deviceLoginManager;
+    private final RefreshTokenManager refreshTokenManager;
 
-    /** 회원, 소셜 계정, 기기 로그인을 한 트랜잭션에 저장한다. 하나라도 실패하면 아무것도 남지 않는다. */
+    /** 회원, 소셜 계정, 리프레시 토큰을 한 트랜잭션에 저장한다. 하나라도 실패하면 아무것도 남지 않는다. */
     @Transactional
     public TokenResponse signUp(Member newMember, SocialIdentity identity) {
         socialAccountManager.rejectSignedUp(identity);
@@ -22,7 +22,7 @@ public class SignUpManager {
         Member member = memberManager.append(newMember);
         socialAccountManager.append(member.getId(), identity);
 
-        return deviceLoginManager.start(member.getId());
+        return refreshTokenManager.issue(member.getId());
     }
 
 }

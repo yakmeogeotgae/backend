@@ -30,15 +30,16 @@ class TokenIssuerTest {
         Clock.fixed(ISSUED_AT, ZoneId.of("Asia/Seoul"))
     );
 
-    @Covers("15:AC-16")
+    @Covers({"15:AC-16", "38:AC-3"})
     @Test
-    void 액세스_토큰은_서버의_HS256_서명이고_회원_ID와_기기_로그인_ID를_담는다() {
+    void 액세스_토큰은_서버의_HS256_서명이고_회원_ID와_리프레시_토큰_ID를_담는다() {
         String token = tokenIssuer.issueAccessToken(7L, 11L);
 
         Jws<Claims> parsed = parseAt(token, ISSUED_AT);
         assertThat(parsed.getHeader().getAlgorithm()).isEqualTo("HS256");
         assertThat(parsed.getPayload().getSubject()).isEqualTo("7");
-        assertThat(parsed.getPayload().get("did", String.class)).isEqualTo("11");
+        assertThat(parsed.getPayload().get("rid", String.class)).isEqualTo("11");
+        assertThat(parsed.getPayload().get("did")).isNull();
         assertThat(parsed.getPayload().get("type", String.class)).isEqualTo("access");
     }
 

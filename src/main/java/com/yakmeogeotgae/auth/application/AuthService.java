@@ -1,8 +1,8 @@
 package com.yakmeogeotgae.auth.application;
 
 import com.yakmeogeotgae.auth.application.dto.LoginCredential;
-import com.yakmeogeotgae.auth.implement.DeviceLoginManager;
 import com.yakmeogeotgae.auth.implement.ProviderTokenVerifier;
+import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.SocialAccountManager;
 import com.yakmeogeotgae.auth.implement.SocialIdentity;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
@@ -18,12 +18,12 @@ public class AuthService {
 
     private final ProviderTokenVerifier providerTokenVerifier;
     private final SocialAccountManager socialAccountManager;
-    private final DeviceLoginManager deviceLoginManager;
+    private final RefreshTokenManager refreshTokenManager;
 
     public TokenResponse login(LoginCredential credential) {
         SocialIdentity identity = providerTokenVerifier.verify(credential.provider(), credential.providerToken());
         Long memberId = socialAccountManager.findMemberId(identity);
-        TokenResponse tokens = deviceLoginManager.start(memberId);
+        TokenResponse tokens = refreshTokenManager.issue(memberId);
 
         log.info("[AuthService] 로그인 - memberId={}, provider={}", memberId, identity.provider());
 

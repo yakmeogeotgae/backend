@@ -9,11 +9,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 로그인 한 번으로 시작해 끝날 때까지 이어지는 상태. 리프레시 토큰은 원문이 아닌 해시만 저장한다. */
+/** 기기 하나의 로그인을 잇는 리프레시 토큰. 원문이 아닌 해시만 저장한다. */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-public class DeviceLogin extends BaseEntity {
+public class RefreshToken extends BaseEntity {
 
     @Column(nullable = false)
     private Long memberId;
@@ -21,15 +21,15 @@ public class DeviceLogin extends BaseEntity {
     @Column(nullable = false, unique = true, length = 64)
     private String refreshTokenHash;
 
-    public static DeviceLogin start(Long memberId, String refreshTokenHash) {
+    public static RefreshToken issue(Long memberId, String refreshTokenHash) {
         validate(memberId, refreshTokenHash);
 
-        DeviceLogin deviceLogin = new DeviceLogin();
+        RefreshToken refreshToken = new RefreshToken();
 
-        deviceLogin.memberId = memberId;
-        deviceLogin.refreshTokenHash = refreshTokenHash;
+        refreshToken.memberId = memberId;
+        refreshToken.refreshTokenHash = refreshTokenHash;
 
-        return deviceLogin;
+        return refreshToken;
     }
 
     private static void validate(Long memberId, String refreshTokenHash) {
