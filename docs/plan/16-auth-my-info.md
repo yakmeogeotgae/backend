@@ -23,4 +23,4 @@
   - 필터는 모든 요청이 거치고 응답을 쓰지 않는다. 헤더의 토큰이 유효하면 회원 ID를 인증 정보로 두고, 토큰이 없거나 유효하지 않으면 인증 정보를 두지 않고 다음으로 넘긴다. 실패의 사유는 토큰 없이 로그에 남긴다.
   - `SecurityConfig`가 경로를 막는다. 공개 경로는 `permitAll`, 나머지는 `authenticated`다. 세션은 쓰지 않고 CSRF, 폼 로그인, HTTP Basic은 끈다. 필터는 `UsernamePasswordAuthenticationFilter` 앞에 넣는다.
   - `JsonAuthenticationEntryPoint`가 인증이 필요한 경로의 401을 `ApiResponse` 오류로 쓴다. 401을 쓰는 곳은 여기 하나다.
-- 공개 경로는 `POST /v1/members`와 API 문서의 경로(`/v3/api-docs/**`, `/swagger-ui/**`, `/swagger-ui.html`, `/webjars/**`)다. 나머지는 인증을 요구한다. 서버에 없는 경로도 토큰이 없으면 401이다. 로그인한 회원이면 다르게 보이는 공개 API는 아직 없어서 `@AuthMember`에 선택 옵션을 두지 않는다.
+- 공개 경로는 `POST /v1/members`, `POST /v1/auth/login`(#21)과 API 문서의 경로(`/v3/api-docs/**`, `/swagger-ui/**`, `/swagger-ui.html`, `/webjars/**`)다. 나머지는 인증을 요구한다. 서버에 없는 경로도 토큰이 없으면 401이다. 로그인한 회원이면 다르게 보이는 공개 API는 아직 없어서 `@AuthMember`에 선택 옵션을 두지 않는다.
