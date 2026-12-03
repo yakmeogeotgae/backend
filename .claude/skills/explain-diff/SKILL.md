@@ -20,7 +20,7 @@ The running example in this file: a Zen-garden drawing game whose view changed f
 ## In this harness
 
 - Optional. It is never a condition for creating a PR.
-- For a ticket branch before the PR, explain `git diff $(git merge-base origin/<base branch> HEAD)`.
+- For a ticket branch before the PR, explain `git diff origin/<base branch>...HEAD`.
 - Do not change code while explaining. If the review notes find a new problem, report it and handle it with the review rules in `.claude/skills/work/references/review-and-report.md`. If code changes after approval ②, that approval must be asked again.
 
 ## Workflow

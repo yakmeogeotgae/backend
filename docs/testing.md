@@ -163,16 +163,17 @@ given은 준비, when은 실행, then은 검증이다. when은 보통 한 줄이
 | 항목 | 값 |
 |---|---|
 | 비활성화 표시 | `@Disabled`, 실행 조건 애너테이션(`@DisabledIf…`, `@EnabledIf…` 등), `Assumptions`, Gradle 설정의 테스트 제외 |
-| 추가 테스트 종류 | 구조 검사, 표현 계층 테스트, 마이그레이션 확인 |
+| 추가 테스트 종류 | 구조 검사, 문서 검사, 표현 계층 테스트, 마이그레이션 확인 |
 | 테스트 DB (로컬, CI) | 로컬은 H2(PostgreSQL 모드), CI는 PostgreSQL 18 (ADR-0004) |
 | 현재 시각의 처리 | 코드의 규칙은 `docs/conventions.md`의 "현재 시각", 테스트의 방법은 아래 "현재 시각" |
 | 동시성 테스트의 도구와 확인 환경 | `ExecutorService`와 `CountDownLatch`로 요청을 동시에 시작한다. 로컬 H2와 CI의 PostgreSQL에서 모두 확인한다 |
-| 기준이 되는 테스트 코드 | 아직 없다. 그때까지 `docs/conventions.md`의 참고 저장소의 `src/test`를 참고한다 |
+| 기준이 되는 테스트 코드 | 같은 종류의 테스트가 `src/test`에 있으면 그것이다. 없으면 `docs/conventions.md`의 참고 저장소의 테스트다 |
 
 ### 추가 테스트 종류
 | 종류 | 확인하는 것 |
 |---|---|
-| 구조 검사 | ArchUnit으로 `docs/architecture.md`의 의존 방향과 순환 금지, `docs/conventions.md`의 엔티티, 값 객체, 컨트롤러, DTO, `Reader`의 모양을 확인한다 |
+| 구조 검사 | ArchUnit으로 `docs/architecture.md`의 의존 방향과 순환 금지, `docs/conventions.md`의 엔티티, 값 객체, 컨트롤러, DTO, `Reader`의 모양, `@Covers`의 값을 확인한다 |
+| 문서 검사 | 지금의 사실을 적는 문서가 가리키는 경로, 링크, 절, 규칙 번호, ADR 번호와, 문서의 상태, ADR의 대체 관계를 확인한다 |
 | 표현 계층 테스트 | 컨트롤러, 필터, 직렬화의 HTTP 약속만 확인하는 통합 테스트. 응용 계층은 대역이다 |
 | 마이그레이션 확인 | CI에서 PostgreSQL에 Flyway를 적용하고, 스키마 검증을 켠 앱이 시작하는지 확인한다 |
 
