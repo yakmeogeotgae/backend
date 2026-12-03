@@ -16,9 +16,8 @@ import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.domain.Nickname;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.domain.SignUpConsent;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -367,9 +366,13 @@ class MemberServiceTest {
             );
     }
 
+    // 정보 변경 테스트는 이 처음 프로필에서 무엇이 바뀌었는지, 그대로인지를 확인한다.
     private Member saveMember() {
         return memberRepository.saveAndFlush(
-            Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_1, new SignUpConsent(true, true, true))
+            MemberFixture.member()
+                .nickname("콩이 누나")
+                .profileIcon(ProfileIcon.ICON_1)
+                .create()
         );
     }
 

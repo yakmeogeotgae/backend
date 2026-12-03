@@ -13,10 +13,7 @@ import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
-import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.domain.Nickname;
-import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.domain.SignUpConsent;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -214,7 +211,7 @@ class AuthServiceTest {
 
     private Long signedUpMember() {
         Long memberId = memberRepository.saveAndFlush(
-            Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_1, new SignUpConsent(true, true, true))
+            MemberFixture.member().create()
         ).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, KAKAO_MEMBER_ID));
 

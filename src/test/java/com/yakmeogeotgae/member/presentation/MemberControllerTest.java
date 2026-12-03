@@ -14,9 +14,8 @@ import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.domain.Nickname;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.domain.SignUpConsent;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
@@ -38,7 +37,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -284,11 +282,13 @@ class MemberControllerTest {
                 """);
     }
 
+    // 응답의 닉네임과 프로필 아이콘(MEMBER_RESPONSE 등)과 같은 값이다.
     private Member member(Long id) {
-        Member member = Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_1, new SignUpConsent(true, true, true));
-        ReflectionTestUtils.setField(member, "id", id);
-
-        return member;
+        return MemberFixture.member()
+            .id(id)
+            .nickname("콩이 누나")
+            .profileIcon(ProfileIcon.ICON_1)
+            .create();
     }
 
 }

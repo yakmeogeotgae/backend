@@ -2,6 +2,7 @@ package com.yakmeogeotgae.member.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.shared.Covers;
 import org.junit.jupiter.api.Test;
 
@@ -42,8 +43,12 @@ class MemberTest {
         assertThat(member.getNickname().value()).isEqualTo("콩이 누나");
     }
 
+    // 정보 변경 테스트는 바꾸지 않은 값이 이 값 그대로인지 확인한다.
     private Member member() {
-        return Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_2, new SignUpConsent(true, true, true));
+        return MemberFixture.member()
+            .nickname("콩이 누나")
+            .profileIcon(ProfileIcon.ICON_2)
+            .create();
     }
 
 }
