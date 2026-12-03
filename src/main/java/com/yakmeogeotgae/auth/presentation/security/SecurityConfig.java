@@ -14,7 +14,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
- * 공개한 경로가 아니면 액세스 토큰을 요구한다. 공개 경로는 가입과 API 문서다. 세션은 쓰지 않는다. 필터는 빈으로 등록하지 않고 여기서 만든다. 빈이면 서블릿 컨테이너가
+ * 공개한 경로가 아니면 액세스 토큰을 요구한다. 공개 경로는 가입, 로그인, API 문서다. 세션은 쓰지 않는다. 필터는 빈으로 등록하지 않고 여기서 만든다. 빈이면 서블릿 컨테이너가
  * 보안 필터 체인 밖에서 한 번 더 실행한다.
  */
 @Configuration
@@ -22,6 +22,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 public class SecurityConfig {
 
     private static final String SIGN_UP_PATH = "/v1/members";
+    private static final String LOGIN_PATH = "/v1/auth/login";
     private static final String[] API_DOCS_PATHS = {"/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
         "/webjars/**"};
 
@@ -42,6 +43,7 @@ public class SecurityConfig {
         // 공개 경로 말고는 인증을 요구한다.
         http.authorizeHttpRequests(auth -> {
             auth.requestMatchers(HttpMethod.POST, SIGN_UP_PATH).permitAll();
+            auth.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll();
             auth.requestMatchers(API_DOCS_PATHS).permitAll();
             auth.anyRequest().authenticated();
         });
