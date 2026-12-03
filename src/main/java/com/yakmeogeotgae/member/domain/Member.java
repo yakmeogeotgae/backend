@@ -36,4 +36,12 @@ public class Member extends BaseEntity {
         return member;
     }
 
+    public void changeNickname(Nickname nickname) {
+        this.nickname = requireNonNull(nickname, "nickname");
+    }
+
+    public void changeProfileIcon(ProfileIcon profileIcon) {
+        this.profileIcon = requireNonNull(profileIcon, "profileIcon");
+    }
+
 }

@@ -7,6 +7,7 @@ import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
+import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberManager;
 import com.yakmeogeotgae.member.implement.MemberReader;
@@ -15,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/** 소셜 계정으로 가입을 마치고 서버 토큰을 발급하며, 회원의 정보를 찾는다. 소셜 서버를 기다리는 동안에는 트랜잭션을 열지 않는다. */
+/** 소셜 계정으로 가입을 마치고 서버 토큰을 발급하며, 회원의 정보를 찾고 바꾼다. 소셜 서버를 기다리는 동안에는 트랜잭션을 열지 않는다. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -44,6 +45,10 @@ public class MemberService {
 
     public Member findMember(Long memberId) {
         return memberReader.find(memberId);
+    }
+
+    public Member updateMember(Long memberId, UpdateMemberProfile profile) {
+        return memberManager.update(memberId, profile.nickname(), profile.profileIcon());
     }
 
 }
