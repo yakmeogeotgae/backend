@@ -1,11 +1,16 @@
 package com.yakmeogeotgae.member.presentation;
 
 import com.yakmeogeotgae.member.application.MemberService;
+import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
+import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,6 +25,17 @@ class MemberController extends MemberControllerDocs {
     @GetMapping("/me")
     public ApiResponse<MemberResponse> findMember(@AuthMember Long memberId) {
         return ApiResponse.success(MemberResponse.from(memberService.findMember(memberId)));
+    }
+
+    @Override
+    @PatchMapping("/me")
+    public ApiResponse<MemberResponse> updateMember(
+        @AuthMember Long memberId,
+        @Valid @RequestBody MemberUpdateRequest request
+    ) {
+        Member member = memberService.updateMember(memberId, request.toUpdateMemberProfile());
+
+        return ApiResponse.success(MemberResponse.from(member));
     }
 
 }
