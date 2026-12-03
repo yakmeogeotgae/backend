@@ -3,8 +3,11 @@ package com.yakmeogeotgae.auth.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.yakmeogeotgae.shared.entity.BaseEntity;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,6 +24,9 @@ public class RefreshToken extends BaseEntity {
     @Column(nullable = false, unique = true, length = 64)
     private String refreshTokenHash;
 
+    @Column(unique = true, length = 64)
+    private String previousRefreshTokenHash;
+
     public static RefreshToken issue(Long memberId, String refreshTokenHash) {
         validate(memberId, refreshTokenHash);
 
@@ -30,6 +36,21 @@ public class RefreshToken extends BaseEntity {
         refreshToken.refreshTokenHash = refreshTokenHash;
 
         return refreshToken;
+    }
+
+    /** 새 토큰으로 바꾸고 앞의 것을 직전의 것으로 남긴다. 로그아웃한 로그인은 거절한다. */
+    public void reissue(String refreshTokenHash) {
+        if (isDeleted()) {
+            throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
+        }
+        validate(memberId, refreshTokenHash);
+
+        this.previousRefreshTokenHash = this.refreshTokenHash;
+        this.refreshTokenHash = refreshTokenHash;
+    }
+
+    public void logout(LocalDateTime now) {
+        delete(now);
     }
 
     private static void validate(Long memberId, String refreshTokenHash) {
