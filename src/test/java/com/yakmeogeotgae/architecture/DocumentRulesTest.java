@@ -211,17 +211,18 @@ class DocumentRulesTest {
         assertThat(violations()).isEmpty();
     }
 
-    @Covers("39:AC-10")
+    @Covers({"39:AC-10", "57:AC-6"})
     @ParameterizedTest
     @ValueSource(strings = {
         "docs/spec/1-sample.md",
         "docs/plan/1-sample.md",
         "docs/journal/2026-01-01.md",
+        "docs/troubleshooting/sample.md",
         "docs/adr/0001-old.md",
         ".claude/worktrees/copy/AGENTS.md"})
     void 검사에서_빼는_문서의_어긋남은_통과한다(String path) {
         writeReplacedAdr();
-        write(path, "# 기록\n- 상태: 대체됨 (ADR-0002)\n`docs/missing.md` ADR-0099\n");
+        write(path, "# 기록\n- 상태: 대체됨 (ADR-0002)\n`docs/missing.md` ADR-0099 ADR-0001\n");
 
         assertThat(violations()).isEmpty();
     }

@@ -18,11 +18,12 @@ final class Documents {
 
     private static final List<String> CURRENT = List.of("AGENTS.md", "CLAUDE.md", ".claude", "docs");
 
-    /** 병합한 spec, plan, 일지는 고치지 않는 기록이고, 워크트리는 저장소의 복사본이다. */
+    /** 병합한 spec, plan, 일지, 트러블슈팅 문서는 고치지 않는 기록이고, 워크트리는 저장소의 복사본이다. */
     private static final List<String> NOT_CURRENT = List.of(
         "docs/spec/",
         "docs/plan/",
         "docs/journal/",
+        "docs/troubleshooting/",
         ".claude/worktrees/"
     );
 
