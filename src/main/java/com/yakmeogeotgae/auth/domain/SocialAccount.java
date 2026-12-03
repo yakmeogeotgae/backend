@@ -27,7 +27,7 @@ public class SocialAccount extends BaseEntity {
     @Column(nullable = false, length = 20)
     private SocialProvider provider;
 
-    @Column(nullable = false, length = 50)
+    @Column(nullable = false, length = 255)
     private String providerMemberId;
 
     public static SocialAccount of(Long memberId, SocialProvider provider, String providerMemberId) {

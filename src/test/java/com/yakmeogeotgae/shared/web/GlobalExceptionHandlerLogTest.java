@@ -102,6 +102,7 @@ class GlobalExceptionHandlerLogTest {
         본문 검증 실패          | POST | /v1/samples                               | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED
         본문과 파라미터 검증    | POST | /v1/samples/with-parameter-rule?size=1    | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED
         깨진 JSON               | POST | /v1/samples                               | {"name": 010-1234-5678}               | DEFAULT_MALFORMED_REQUEST
+        enum 필드의 상수가 아님 | POST | /v1/samples                               | {"kind": "010-1234-5678"}           | DEFAULT_VALIDATION_FAILED
         본문의 타입 불일치      | POST | /v1/samples                               | {"count": "010-1234-5678"}            | DEFAULT_MALFORMED_REQUEST
         파라미터 타입 불일치    | GET  | /v1/samples?size=010-1234-5678            | ''                                    | DEFAULT_MALFORMED_REQUEST
         파라미터 검증 실패      | GET  | /v1/samples?size=-1&memo=010-1234-5678    | ''                                    | DEFAULT_MALFORMED_REQUEST
@@ -170,11 +171,17 @@ class GlobalExceptionHandlerLogTest {
 
     }
 
+    enum SampleKind {
+        FIRST
+    }
+
     record SampleRequest(
         @Size(max = 3, message = "이름은 3자 이하여야 합니다.")
         String name,
 
-        int count
+        int count,
+
+        SampleKind kind
     ) {
     }
 

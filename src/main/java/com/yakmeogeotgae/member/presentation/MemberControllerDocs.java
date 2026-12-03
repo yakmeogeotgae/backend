@@ -11,13 +11,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Member", description = "가입과 회원")
 public abstract class MemberControllerDocs {
 
-    @Operation(summary = "카카오로 가입", description = """
-        카카오의 액세스 토큰을 확인하고 회원, 소셜 계정, 리프레시 토큰을 만든 뒤 서버의 토큰과 회원을 돌려준다.
+    @Operation(summary = "소셜 계정으로 가입", description = """
+        카카오의 액세스 토큰이나 Apple의 ID 토큰을 확인하고 회원, 소셜 계정, 리프레시 토큰을 만든 뒤 서버의 토큰과 회원을 돌려준다.
+        카카오와 Apple로 각각 가입하면 서로 다른 회원이다.
 
         - 요청 값이 규칙에 맞지 않으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있다.
-        - 카카오가 토큰을 확인해 주지 않거나 앱 ID가 다르거나 토큰에 쓸 수 없는 문자가 있으면 DEFAULT_UNAUTHENTICATED(401)다.
-        - 이미 가입한 카카오 계정이면 MEMBER_ALREADY_SIGNED_UP(409)다.
-        - 카카오가 3초 안에 답하지 않거나 연결하지 못하거나 오류로 답하면 AUTH_PROVIDER_UNAVAILABLE(503)다.
+        - provider나 profileIcon이 받는 값이 아니면 그 필드 하나만 DEFAULT_VALIDATION_FAILED(400)로 알린다. 다른 필드의 검사 결과는 없다.
+        - 제공자가 토큰을 확인해 주지 않으면 DEFAULT_UNAUTHENTICATED(401)다. 카카오는 토큰이 유효하지 않거나 앱 ID가 다르거나 토큰에 쓸 수 없는 문자가 있을 때,
+          Apple은 서명, 발급자, 대상(앱 ID), 만료를 확인하지 못하거나 sub가 없을 때다.
+        - 이미 가입한 소셜 계정이면 MEMBER_ALREADY_SIGNED_UP(409)다.
+        - 제공자가 3초 안에 답하지 않거나 연결하지 못하거나 오류로 답하거나, Apple의 공개 키 목록을 읽지 못하면 AUTH_PROVIDER_UNAVAILABLE(503)다.
         """)
     public abstract ApiResponse<SignUpResponse> signUp(MemberSignUpRequest request);
 
@@ -34,6 +37,7 @@ public abstract class MemberControllerDocs {
         바꾸지 않는 값도 함께 두 값을 모두 보낸다. 닉네임은 앞뒤 공백을 지우고 연속한 띄어쓰기를 한 칸으로 줄여 저장한다.
 
         - 값이 없거나 `null`이거나 규칙에 맞지 않으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있고, 아무것도 바뀌지 않는다.
+        - profileIcon이 받는 값이 아니면 그 필드 하나만 DEFAULT_VALIDATION_FAILED(400)로 알린다. 다른 필드의 검사 결과는 없다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         - 토큰은 유효한데 그 회원이 없거나 탈퇴했으면 DEFAULT_NOT_FOUND(404)다.
         """)

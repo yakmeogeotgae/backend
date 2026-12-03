@@ -20,12 +20,53 @@ class ArchitectureRulesTest {
             .doesNotThrowAnyException();
     }
 
-    @Covers("9:AC-3")
+    @Covers("19:AC-15")
+    @Test
+    void 외부_연동_계층이_구현_계층의_인터페이스를_구현하고_도메인을_참조하면_계층_검사를_통과한다() {
+        String root = "archfixture.externalport";
+        JavaClasses classes = classesIn(root);
+
+        assertThatCode(() -> {
+            ArchitectureRules.layers(root).check(classes);
+            ArchitectureRules.externalUsesImplementInterfacesOnly(root).check(classes);
+        }).doesNotThrowAnyException();
+    }
+
+    @Covers("19:AC-16")
+    @Test
+    void 외부_연동_계층이_구현_계층의_인터페이스가_아닌_클래스를_참조하면_외부_연동_검사가_실패한다() {
+        String root = "archfixture.layer.externaltoimplementclass";
+
+        assertThatThrownBy(() -> ArchitectureRules.externalUsesImplementInterfacesOnly(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Violator");
+    }
+
+    @Covers({"19:AC-16", "19:AC-17"})
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "externaltopresentation",
+        "externaltoapplication",
+        "externaltoinfrastructure",
+        "presentationtoexternal",
+        "applicationtoexternal",
+        "implementtoexternal",
+        "infrastructuretoexternal"})
+    void 외부_연동_계층이_다른_계층을_참조하거나_다른_계층이_외부_연동_계층을_참조하면_계층_검사가_실패한다(String violation) {
+        String root = "archfixture.layer." + violation;
+
+        assertThatThrownBy(() -> ArchitectureRules.layers(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Violator");
+    }
+
+    @Covers({"9:AC-3", "19:AC-18"})
     @ParameterizedTest
     @ValueSource(strings = {
         "applicationtopresentation",
         "implementtoapplication",
         "infrastructuretoimplement",
+        "infrastructuretoimplementinterface",
         "applicationtoinfrastructure"})
     void 계층의_의존_방향을_어기거나_응용이_인프라를_참조하면_계층_검사가_실패한다(String violation) {
         String root = "archfixture.layer." + violation;
@@ -35,9 +76,9 @@ class ArchitectureRulesTest {
             .hasMessageContaining("Violator");
     }
 
-    @Covers("9:AC-3")
+    @Covers({"9:AC-3", "19:AC-17"})
     @ParameterizedTest
-    @ValueSource(strings = {"presentation", "application", "implement", "infrastructure"})
+    @ValueSource(strings = {"presentation", "application", "implement", "infrastructure", "external"})
     void 도메인_계층이_다른_계층을_참조하면_도메인_검사가_실패한다(String layer) {
         String root = "archfixture.domainto" + layer;
 
@@ -116,15 +157,24 @@ class ArchitectureRulesTest {
             .hasMessageContaining("Violator");
     }
 
-    @Covers("22:AC-4")
+    @Covers({"22:AC-4", "19:AC-14"})
     @ParameterizedTest
     @ValueSource(strings = {"requestdomain", "requestdomainnested"})
-    void 요청_DTO가_도메인_계층을_참조하면_요청_DTO_검사가_실패한다(String violation) {
+    void 요청_DTO가_도메인_계층의_enum이_아닌_클래스를_참조하면_요청_DTO_검사가_실패한다(String violation) {
         String root = "archfixture." + violation;
 
-        assertThatThrownBy(() -> ArchitectureRules.requestDtoDependsOnNoDomain(root).check(classesIn(root)))
+        assertThatThrownBy(() -> ArchitectureRules.requestDtoDependsOnDomainEnumOnly(root).check(classesIn(root)))
             .isInstanceOf(AssertionError.class)
             .hasMessageContaining("OrderCreateRequest");
+    }
+
+    @Covers("19:AC-13")
+    @Test
+    void 요청_DTO가_도메인_계층의_enum을_참조하면_요청_DTO_검사를_통과한다() {
+        String root = "archfixture.requestdomainenum";
+
+        assertThatCode(() -> ArchitectureRules.requestDtoDependsOnDomainEnumOnly(root).check(classesIn(root)))
+            .doesNotThrowAnyException();
     }
 
     @Covers("22:AC-5")
@@ -148,7 +198,7 @@ class ArchitectureRulesTest {
             ArchitectureRules.applicationUsesNoTransactionTemplate(root).check(classes);
             ArchitectureRules.applicationNamesHaveNoCommandOrUseCase(root).check(classes);
             ArchitectureRules.applicationDtoIsRecord(root).check(classes);
-            ArchitectureRules.requestDtoDependsOnNoDomain(root).check(classes);
+            ArchitectureRules.requestDtoDependsOnDomainEnumOnly(root).check(classes);
             ArchitectureRules.dtoRecordHasPrivateBuilder(root).check(classes);
         }).doesNotThrowAnyException();
     }

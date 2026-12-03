@@ -69,13 +69,6 @@ public final class FakeKakaoServer implements AutoCloseable {
         this.hanging = true;
     }
 
-    /** 테스트마다 처음 상태로 돌린다: 정상 응답, 받은 요청 기록 없음. */
-    public void reset() {
-        this.status = 200;
-        this.body = tokenInfo(1001L, 12345L);
-        authorizations.clear();
-    }
-
     public List<String> receivedAuthorizations() {
         return List.copyOf(authorizations);
     }

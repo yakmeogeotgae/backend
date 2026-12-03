@@ -51,15 +51,32 @@ final class ArchitectureRules {
             .definedBy(root + "..implement..")
             .layer("infrastructure")
             .definedBy(root + "..infrastructure..")
+            .layer("external")
+            .definedBy(root + "..external..")
             .whereLayer("presentation")
             .mayNotBeAccessedByAnyLayer()
             .whereLayer("application")
             .mayOnlyBeAccessedByLayers("presentation")
+            // 외부 연동 계층은 구현 계층의 인터페이스를 구현한다(ADR-0010). 인터페이스만인지는 externalUsesImplementInterfacesOnly가 본다.
             .whereLayer("implement")
-            .mayOnlyBeAccessedByLayers("presentation", "application")
+            .mayOnlyBeAccessedByLayers("presentation", "application", "external")
             // 응용 계층은 건너뛰기의 예외로 인프라 계층을 참조하지 않는다.
             .whereLayer("infrastructure")
-            .mayOnlyBeAccessedByLayers("presentation", "implement");
+            .mayOnlyBeAccessedByLayers("presentation", "implement")
+            // 외부 연동 계층은 Spring이 연결한다.
+            .whereLayer("external")
+            .mayNotBeAccessedByAnyLayer();
+    }
+
+    static ArchRule externalUsesImplementInterfacesOnly(String root) {
+        return noClasses().that()
+            .resideInAPackage(root + "..external..")
+            .should()
+            .dependOnClassesThat(
+                JavaClass.Predicates.resideInAPackage(root + "..implement..")
+                    .and(DescribedPredicate.not(JavaClass.Predicates.INTERFACES))
+            )
+            .allowEmptyShould(true);
     }
 
     static ArchRule domainDependsOnNoLayer(String root) {
@@ -71,7 +88,8 @@ final class ArchitectureRules {
                 root + "..presentation..",
                 root + "..application..",
                 root + "..implement..",
-                root + "..infrastructure.."
+                root + "..infrastructure..",
+                root + "..external.."
             )
             .allowEmptyShould(true);
     }
@@ -113,14 +131,16 @@ final class ArchitectureRules {
             .allowEmptyShould(true);
     }
 
-    /** 중첩 클래스는 바깥 클래스의 이름으로 요청 DTO인지 가린다. */
-    static ArchRule requestDtoDependsOnNoDomain(String root) {
+    /** 요청 DTO는 값 객체를 만들지 않는다. enum은 만들지 않고 상수를 고르므로 허용한다. 중첩 클래스는 바깥 클래스의 이름으로 요청 DTO인지 가린다. */
+    static ArchRule requestDtoDependsOnDomainEnumOnly(String root) {
         return noClasses().that()
             .resideInAPackage(root + "..presentation..")
             .and(requestDto())
             .should()
-            .dependOnClassesThat()
-            .resideInAPackage(root + "..domain..")
+            .dependOnClassesThat(
+                JavaClass.Predicates.resideInAPackage(root + "..domain..")
+                    .and(DescribedPredicate.not(JavaClass.Predicates.ENUMS))
+            )
             .allowEmptyShould(true);
     }
 

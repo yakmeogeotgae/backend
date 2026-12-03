@@ -13,8 +13,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -22,43 +20,32 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** 가입으로 받은 토큰으로 내 정보를 조회하는 시나리오와, 인증을 거절할 때 로그에 토큰이 남지 않는지 확인한다. 카카오는 가짜 서버다. */
+/** 가입으로 받은 토큰으로 내 정보를 조회하는 시나리오와, 인증을 거절할 때 로그에 토큰이 남지 않는지 확인한다. 카카오는 fake다. */
 @E2ETest
 @ExtendWith(OutputCaptureExtension.class)
 class AuthenticationE2ETest {
 
     private static final String KAKAO_TOKEN = "KAKAO-SECRET-TOKEN-0003";
-    private static final FakeKakaoServer KAKAO = new FakeKakaoServer();
 
     private final RestTestClient client;
     private final JwtProperties jwtProperties;
     private final MemberRepository memberRepository;
+    private final FakeSocialTokenClients providers;
 
-    AuthenticationE2ETest(@LocalServerPort int port, JwtProperties jwtProperties, MemberRepository memberRepository) {
+    AuthenticationE2ETest(
+        @LocalServerPort int port,
+        JwtProperties jwtProperties,
+        MemberRepository memberRepository,
+        FakeSocialTokenClients providers
+    ) {
         this.client = RestTestClient.bindToServer()
             .baseUrl("http://localhost:" + port)
             .build();
         this.jwtProperties = jwtProperties;
         this.memberRepository = memberRepository;
-    }
-
-    @DynamicPropertySource
-    static void kakaoProperties(DynamicPropertyRegistry registry) {
-        registry.add("kakao.api-base-url", KAKAO::baseUrl);
-    }
-
-    @AfterAll
-    static void stopKakao() {
-        KAKAO.close();
-    }
-
-    @BeforeEach
-    void resetKakao() {
-        KAKAO.reset();
+        this.providers = providers;
     }
 
     @Covers("16:AC-1")
@@ -105,7 +92,7 @@ class AuthenticationE2ETest {
     }
 
     private String signUp() {
-        KAKAO.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
+        providers.kakao().confirm(KAKAO_TOKEN, "98765");
         String body = client.post()
             .uri("/v1/members")
             .contentType(MediaType.APPLICATION_JSON)

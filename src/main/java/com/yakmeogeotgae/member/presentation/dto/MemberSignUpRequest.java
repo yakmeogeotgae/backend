@@ -1,24 +1,24 @@
 package com.yakmeogeotgae.member.presentation.dto;
 
+import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
+import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.presentation.validation.NicknameFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 
 /** 값의 규칙은 도메인이 지키고, 이 DTO는 같은 규칙을 요청 단계에서 미리 확인한다(`docs/conventions.md`의 "검증"). */
 public record MemberSignUpRequest(
     @NotNull(message = "provider는 필수입니다.")
-    @Pattern(regexp = "KAKAO", message = "지원하는 소셜 로그인은 KAKAO뿐입니다.")
     @Schema(description = "소셜 로그인 제공자", example = "KAKAO")
-    String provider,
+    SocialProvider provider,
 
     @NotBlank(message = "providerToken은 필수입니다.")
-    @Schema(description = "소셜 로그인 제공자가 준 액세스 토큰", example = "카카오 액세스 토큰")
+    @Schema(description = "소셜 로그인 제공자가 준 토큰. 카카오는 액세스 토큰, Apple은 ID 토큰이다", example = "카카오 액세스 토큰")
     String providerToken,
 
     @NotNull(message = "nickname은 필수입니다.")
@@ -27,9 +27,8 @@ public record MemberSignUpRequest(
     String nickname,
 
     @NotNull(message = "profileIcon은 필수입니다.")
-    @Pattern(regexp = "ICON_[1-3]", message = "준비된 아이콘 중에서 골라야 합니다.")
     @Schema(description = "프로필 아이콘 코드", example = "ICON_1")
-    String profileIcon,
+    ProfileIcon profileIcon,
 
     @NotNull(message = "termsAgreed는 필수입니다.")
     @AssertTrue(message = "이용약관에 동의해야 합니다.")

@@ -2,15 +2,15 @@ package com.yakmeogeotgae.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.yakmeogeotgae.auth.FakeKakaoServer;
+import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,50 +19,42 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** 가입 한 번을 요청부터 DB까지 잇는 시나리오와, 토큰이 저장되거나 로그에 남지 않는지 확인한다. 카카오는 가짜 서버다. */
+/** 가입 한 번을 요청부터 DB까지 잇는 시나리오와, 토큰이 저장되거나 로그에 남지 않는지 확인한다. 카카오는 fake다. */
 @E2ETest
 @ExtendWith(OutputCaptureExtension.class)
 class SignUpE2ETest {
 
     private static final String KAKAO_TOKEN = "KAKAO-SECRET-TOKEN-0001";
-    private static final FakeKakaoServer KAKAO = new FakeKakaoServer();
 
     private final RestTestClient client;
     private final JdbcTemplate jdbcTemplate;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final FakeSocialTokenClients providers;
 
-    SignUpE2ETest(@LocalServerPort int port, JdbcTemplate jdbcTemplate, RefreshTokenRepository refreshTokenRepository) {
+    SignUpE2ETest(
+        @LocalServerPort int port,
+        JdbcTemplate jdbcTemplate,
+        RefreshTokenRepository refreshTokenRepository,
+        FakeSocialTokenClients providers
+    ) {
         this.client = RestTestClient.bindToServer()
             .baseUrl("http://localhost:" + port)
             .build();
         this.jdbcTemplate = jdbcTemplate;
         this.refreshTokenRepository = refreshTokenRepository;
-    }
-
-    @DynamicPropertySource
-    static void kakaoProperties(DynamicPropertyRegistry registry) {
-        registry.add("kakao.api-base-url", KAKAO::baseUrl);
-    }
-
-    @AfterAll
-    static void stopKakao() {
-        KAKAO.close();
+        this.providers = providers;
     }
 
     @BeforeEach
-    void resetKakao() {
-        KAKAO.reset();
+    void confirmToken() {
+        providers.kakao().confirm(KAKAO_TOKEN, "98765");
     }
 
     @Covers({"15:AC-1", "15:AC-18"})
     @Test
     void 카카오로_가입하면_회원이_생기고_서버_토큰으로_저장된_리프레시_토큰을_가리킨다() {
-        KAKAO.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
-
         String body = signUp(request("콩이   누나", "ICON_3", true), 201);
 
         assertThat(string(body, "\"nickname\":\"")).isEqualTo("콩이 누나");
@@ -104,9 +96,9 @@ class SignUpE2ETest {
         // 이미 가입(409), 입력 거절(400), 카카오의 거절(401), 카카오의 장애(503)
         signUp(request("콩이 누나", "ICON_1", true), 409);
         signUp(request("ㅋㅋ", "ICON_1", true), 400);
-        KAKAO.respond(401, "{\"msg\":\"invalid\",\"code\":-401}");
+        providers.kakao().fail(ErrorCode.DEFAULT_UNAUTHENTICATED);
         signUp(request("콩이 누나", "ICON_1", true), 401);
-        KAKAO.respond(500, "{}");
+        providers.kakao().fail(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
         signUp(request("콩이 누나", "ICON_1", true), 503);
 
         assertThat(output.getAll()).contains("[GlobalExceptionHandler] 예외 응답 - code=AUTH_PROVIDER_UNAVAILABLE");
@@ -114,19 +106,6 @@ class SignUpE2ETest {
             .doesNotContain(KAKAO_TOKEN)
             .doesNotContain(accessToken)
             .doesNotContain(refreshToken);
-    }
-
-    @Covers("15:AC-22")
-    @Test
-    void 헤더에_쓸_수_없는_문자가_든_카카오_토큰은_거절하고_로그에_원문을_남기지_않는다(CapturedOutput output) {
-        String token = "SECRET-한글-TOKEN-0002";
-
-        signUp(request("콩이 누나", "ICON_1", true).replace(KAKAO_TOKEN, token), 401);
-
-        assertThat(KAKAO.receivedAuthorizations()).isEmpty();
-        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM member", Integer.class)).isZero();
-        assertThat(output.getAll()).contains("[GlobalExceptionHandler] 예외 응답 - code=DEFAULT_UNAUTHENTICATED")
-            .doesNotContain(token);
     }
 
     private String signUp(String requestBody, int expectedStatus) {

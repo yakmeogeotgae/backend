@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
@@ -57,8 +58,8 @@ class MemberControllerTest {
         }
         """;
     private static final NewSignUpConsent CONSENT = NewSignUpConsent.of(true, true, true);
-    private static final NewSocialAccount SOCIAL = NewSocialAccount.of("KAKAO", "kakao-token-1");
-    private static final NewMemberProfile PROFILE = NewMemberProfile.of("콩이 누나", "ICON_1");
+    private static final NewSocialAccount SOCIAL = NewSocialAccount.of(SocialProvider.KAKAO, "kakao-token-1");
+    private static final NewMemberProfile PROFILE = NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1);
     private static final String MEMBER_RESPONSE = """
         {
           "result": "SUCCESS",
@@ -100,7 +101,7 @@ class MemberControllerTest {
                 """, JsonCompareMode.STRICT);
     }
 
-    @Covers({"15:AC-3", "15:AC-4", "15:AC-6", "15:AC-7", "15:AC-8"})
+    @Covers({"15:AC-3", "15:AC-4", "15:AC-6", "15:AC-7", "19:AC-9", "19:AC-10", "R-MEMBER-3"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "nickname|\"콩이🐶\"",
@@ -108,7 +109,10 @@ class MemberControllerTest {
         "privacyAgreed|false",
         "ageConfirmed|false",
         "profileIcon|\"ICON_9\"",
-        "provider|\"APPLE\""})
+        "profileIcon|\"icon_1\"",
+        "provider|\"GOOGLE\"",
+        "provider|\"kakao\"",
+        "provider|1"})
     void 가입의_값이_규칙에_맞지_않으면_서비스를_부르지_않고_필드와_사유를_돌려준다(String field, String jsonValue) {
         String body = SIGN_UP_REQUEST.replaceAll("\"" + field + "\": [^,\\n]+", "\"" + field + "\": " + jsonValue);
 
@@ -146,7 +150,8 @@ class MemberControllerTest {
     @Covers("18:AC-1")
     @Test
     void 내_정보를_바꾸면_보낸_두_값을_넘기고_바뀐_내_정보가_돌아온다() {
-        given(memberService.updateMember(7L, UpdateMemberProfile.of("콩이 누나", "ICON_1"))).willReturn(member(7L));
+        given(memberService.updateMember(7L, UpdateMemberProfile.of("콩이 누나", ProfileIcon.ICON_1)))
+            .willReturn(member(7L));
 
         MvcTestResult result = update(bodyOf("콩이 누나", "ICON_1"));
 
@@ -180,7 +185,7 @@ class MemberControllerTest {
         assertRejected(result, "nickname");
     }
 
-    @Covers("18:AC-7")
+    @Covers({"18:AC-7", "19:AC-10", "R-MEMBER-3"})
     @ParameterizedTest
     @ValueSource(strings = {"ICON_9", "icon_1", ""})
     void 준비된_아이콘이_아닌_코드로의_변경은_서비스를_부르지_않고_거절한다(String profileIcon) {
