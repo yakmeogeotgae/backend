@@ -2,6 +2,7 @@ package com.yakmeogeotgae.member.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
@@ -55,7 +56,7 @@ class BaseEntityTest {
     }
 
     private Member member() {
-        return Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_1, new SignUpConsent(true, true, true));
+        return MemberFixture.member().create();
     }
 
     private Long save(Member member) {

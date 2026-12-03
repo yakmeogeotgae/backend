@@ -4,9 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.domain.Nickname;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.domain.SignUpConsent;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -26,7 +25,12 @@ class MemberReaderTest {
     @Covers("16:AC-1")
     @Test
     void 가입한_회원의_ID로_찾으면_그_회원의_닉네임과_프로필_아이콘을_돌려준다() {
-        Long memberId = saveMember().getId();
+        Long memberId = save(
+            MemberFixture.member()
+                .nickname("콩이 누나")
+                .profileIcon(ProfileIcon.ICON_2)
+                .create()
+        ).getId();
 
         Member found = memberReader.find(memberId);
 
@@ -48,7 +52,7 @@ class MemberReaderTest {
     @Covers("16:AC-7")
     @Test
     void 삭제된_회원을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        Member member = saveMember();
+        Member member = save(MemberFixture.member().create());
         member.delete(LocalDateTime.of(2026, 12, 2, 9, 0));
         Long memberId = memberRepository.saveAndFlush(member).getId();
 
@@ -59,10 +63,8 @@ class MemberReaderTest {
             );
     }
 
-    private Member saveMember() {
-        return memberRepository.saveAndFlush(
-            Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_2, new SignUpConsent(true, true, true))
-        );
+    private Member save(Member member) {
+        return memberRepository.saveAndFlush(member);
     }
 
 }
