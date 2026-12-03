@@ -6,7 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
-import com.yakmeogeotgae.auth.infrastructure.DeviceLoginRepository;
+import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberManager;
@@ -26,23 +26,23 @@ class SignUpManagerTest {
     private final MemberManager memberManager;
     private final MemberRepository memberRepository;
     private final SocialAccountRepository socialAccountRepository;
-    private final DeviceLoginRepository deviceLoginRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @MockitoSpyBean
-    private DeviceLoginManager deviceLoginManager;
+    private RefreshTokenManager refreshTokenManager;
 
     @Covers("15:AC-1")
     @Test
-    void 기기_로그인을_저장하지_못하면_회원과_소셜_계정도_남지_않는다() {
+    void 리프레시_토큰을_저장하지_못하면_회원과_소셜_계정도_남지_않는다() {
         Member newMember = memberManager.newMember("콩이 누나", "ICON_1", true, true, true);
         SocialIdentity identity = new SocialIdentity(SocialProvider.KAKAO, "1001");
-        doThrow(new IllegalStateException("저장 실패")).when(deviceLoginManager).start(any());
+        doThrow(new IllegalStateException("저장 실패")).when(refreshTokenManager).issue(any());
 
         assertThatThrownBy(() -> signUpManager.signUp(newMember, identity)).isInstanceOf(IllegalStateException.class);
 
         assertThat(memberRepository.count()).isZero();
         assertThat(socialAccountRepository.count()).isZero();
-        assertThat(deviceLoginRepository.count()).isZero();
+        assertThat(refreshTokenRepository.count()).isZero();
     }
 
 }
