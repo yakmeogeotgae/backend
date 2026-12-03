@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.auth.application.dto;
+package com.yakmeogeotgae.member.application.dto;
 
 import lombok.AccessLevel;
 import lombok.Builder;

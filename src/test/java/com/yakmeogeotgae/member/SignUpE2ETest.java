@@ -1,7 +1,8 @@
-package com.yakmeogeotgae.auth;
+package com.yakmeogeotgae.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.yakmeogeotgae.auth.FakeKakaoServer;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;

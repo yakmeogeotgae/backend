@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.auth.presentation.validation;
+package com.yakmeogeotgae.member.presentation.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;

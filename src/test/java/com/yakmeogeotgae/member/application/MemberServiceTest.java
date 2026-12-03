@@ -1,19 +1,19 @@
-package com.yakmeogeotgae.auth.application;
+package com.yakmeogeotgae.member.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.FakeKakaoServer;
-import com.yakmeogeotgae.auth.application.dto.NewMemberProfile;
-import com.yakmeogeotgae.auth.application.dto.NewSignUpConsent;
-import com.yakmeogeotgae.auth.application.dto.NewSocialAccount;
-import com.yakmeogeotgae.auth.application.dto.SignUpResult;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.domain.SocialAccount;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
+import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
+import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
+import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
+import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -43,11 +43,11 @@ import org.springframework.test.context.DynamicPropertySource;
 
 @IntegrationTest
 @RequiredArgsConstructor
-class SignUpServiceTest {
+class MemberServiceTest {
 
     private static final FakeKakaoServer KAKAO = new FakeKakaoServer();
 
-    private final SignUpService signUpService;
+    private final MemberService memberService;
     private final MemberRepository memberRepository;
     private final SocialAccountRepository socialAccountRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -148,7 +148,7 @@ class SignUpServiceTest {
         NewSocialAccount social = NewSocialAccount.of(provider, "kakao-token-1");
         NewMemberProfile profile = NewMemberProfile.of(nickname, icon);
 
-        assertThatThrownBy(() -> signUpService.signUp(consent, social, profile)).isInstanceOfSatisfying(
+        assertThatThrownBy(() -> memberService.signUp(consent, social, profile)).isInstanceOfSatisfying(
             CustomException.class,
             e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED)
         );
@@ -228,7 +228,7 @@ class SignUpServiceTest {
     }
 
     private SignUpResult signUp(String providerToken, String nickname, String icon) {
-        return signUpService.signUp(
+        return memberService.signUp(
             NewSignUpConsent.of(true, true, true),
             NewSocialAccount.of("KAKAO", providerToken),
             NewMemberProfile.of(nickname, icon)

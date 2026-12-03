@@ -1,7 +1,10 @@
-package com.yakmeogeotgae.auth.implement;
+package com.yakmeogeotgae.member.implement;
 
+import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
+import com.yakmeogeotgae.auth.implement.SocialAccountManager;
+import com.yakmeogeotgae.auth.implement.SocialIdentity;
+import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.implement.MemberManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
