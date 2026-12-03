@@ -1,7 +1,10 @@
 package com.yakmeogeotgae.auth.presentation;
 
 import com.yakmeogeotgae.auth.presentation.dto.AuthLoginRequest;
+import com.yakmeogeotgae.auth.presentation.dto.AuthLogoutRequest;
+import com.yakmeogeotgae.auth.presentation.dto.AuthReissueRequest;
 import com.yakmeogeotgae.auth.presentation.dto.LoginResponse;
+import com.yakmeogeotgae.auth.presentation.dto.ReissueResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,5 +23,23 @@ public abstract class AuthControllerDocs {
         - 제공자가 3초 안에 답하지 않거나 연결하지 못하거나 오류로 답하거나, Apple의 공개 키 목록을 읽지 못하면 AUTH_PROVIDER_UNAVAILABLE(503)다.
         """)
     public abstract ApiResponse<LoginResponse> login(AuthLoginRequest request);
+
+    @Operation(summary = "토큰 재발급", description = """
+        리프레시 토큰으로 액세스 토큰과 리프레시 토큰을 새로 받는다. 액세스 토큰은 필요 없다. 보낸 리프레시 토큰은 더 쓰지 못하므로 앱은 새 것을 저장한다.
+
+        - refreshToken이 없거나 공백뿐이면 DEFAULT_VALIDATION_FAILED(400)다.
+        - 리프레시 토큰이 아니거나, 만료됐거나, 이미 교체했거나, 로그아웃한 것이면 DEFAULT_UNAUTHENTICATED(401)다. 앱은 로그인 화면으로 보낸다.
+        - 같은 리프레시 토큰의 요청 둘이 겹치면 하나만 성공한다. 다른 하나는 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<ReissueResponse> reissue(AuthReissueRequest request);
+
+    @Operation(summary = "로그아웃", description = """
+        보낸 리프레시 토큰의 기기만 로그아웃한다. 액세스 토큰은 필요 없다. 지금의 리프레시 토큰이나 직전의 것을 보낸다. 만료됐어도 로그아웃한다.
+        이미 발급한 액세스 토큰은 만료까지 통과하므로 앱은 토큰을 지운다.
+
+        - refreshToken이 없거나 공백뿐이면 DEFAULT_VALIDATION_FAILED(400)다.
+        - 맞는 로그인이 없어도 성공으로 답한다.
+        """)
+    public abstract ApiResponse<Void> logout(AuthLogoutRequest request);
 
 }

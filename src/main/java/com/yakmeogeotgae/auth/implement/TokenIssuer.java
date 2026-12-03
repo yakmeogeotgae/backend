@@ -18,6 +18,7 @@ public class TokenIssuer {
     private static final Duration REFRESH_TOKEN_LIFETIME = Duration.ofDays(14);
     static final String TYPE = "type";
     static final String ACCESS_TYPE = "access";
+    static final String REFRESH_TYPE = "refresh";
     private static final String REFRESH_TOKEN_ID = "rid";
 
     private final SecretKey key;
@@ -36,7 +37,7 @@ public class TokenIssuer {
 
     public String issueRefreshToken(Long memberId) {
         // 같은 회원에게 같은 시각에 발급해도 토큰이 겹치지 않게 고유 값을 담는다.
-        return builder(memberId, REFRESH_TOKEN_LIFETIME, "refresh")
+        return builder(memberId, REFRESH_TOKEN_LIFETIME, REFRESH_TYPE)
             .id(UUID.randomUUID().toString())
             .compact();
     }

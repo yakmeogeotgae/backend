@@ -2,15 +2,23 @@ package com.yakmeogeotgae.auth.implement;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RefreshTokenManager {
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final TokenIssuer tokenIssuer;
+    private final Clock clock;
 
     /**
      * 리프레시 토큰을 저장하고 서버 토큰 둘을 발급한다. 액세스 토큰이 리프레시 토큰의 ID를 담아서, 리프레시 토큰의 해시를 먼저 저장한다. 리프레시 토큰의 원문은 저장하지 않는다.
@@ -23,6 +31,41 @@ public class RefreshTokenManager {
         String accessToken = tokenIssuer.issueAccessToken(memberId, saved.getId());
 
         return TokenResponse.of(accessToken, refreshToken);
+    }
+
+    /**
+     * 지금 토큰의 로그인에 서버 토큰 둘을 새로 발급하고 해시를 교체한다. 저장한 로그인이 없으면 거절한다. 로그인의 행을 쓰기 잠금으로 읽어, 같은 로그인의 요청이 겹치면 뒤의
+     * 요청은 앞의 요청이 교체하거나 끝낸 결과를 본다.
+     */
+    @Transactional
+    public TokenResponse reissue(String refreshToken) {
+        RefreshToken saved = refreshTokenRepository.findForUpdateByRefreshTokenHash(TokenHasher.hash(refreshToken))
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED));
+        String newRefreshToken = tokenIssuer.issueRefreshToken(saved.getMemberId());
+        saved.reissue(TokenHasher.hash(newRefreshToken));
+        String accessToken = tokenIssuer.issueAccessToken(saved.getMemberId(), saved.getId());
+
+        return TokenResponse.of(accessToken, newRefreshToken);
+    }
+
+    /**
+     * 지금 토큰이나 직전 토큰의 로그인을 끝낸다. 맞는 로그인이 없거나 이미 끝났으면 아무것도 하지 않는다. 만료된 토큰으로도 끝내도록 서명과 만료는 확인하지 않는다. 행은 재발급과
+     * 같이 쓰기 잠금으로 읽는다.
+     */
+    @Transactional
+    public void logout(String refreshToken) {
+        String hash = TokenHasher.hash(refreshToken);
+
+        refreshTokenRepository.findForUpdateByRefreshTokenHashOrPreviousRefreshTokenHash(hash, hash)
+            .filter(RefreshToken::isActive)
+            .ifPresent(saved -> {
+                saved.logout(LocalDateTime.now(clock));
+                log.info(
+                    "[RefreshTokenManager] 로그아웃 - memberId={}, refreshTokenId={}",
+                    saved.getMemberId(),
+                    saved.getId()
+                );
+            });
     }
 
 }
