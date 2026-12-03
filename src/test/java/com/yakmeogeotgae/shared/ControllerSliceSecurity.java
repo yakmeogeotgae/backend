@@ -1,8 +1,8 @@
 package com.yakmeogeotgae.shared;
 
-import com.yakmeogeotgae.auth.implement.AccessTokenVerifier;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
+import com.yakmeogeotgae.auth.implement.TokenVerifier;
 import com.yakmeogeotgae.auth.presentation.security.SecurityConfig;
 import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Import;
  */
 @TestConfiguration(proxyBeanMethods = false)
 @EnableConfigurationProperties(JwtProperties.class)
-@Import({SecurityConfig.class, AccessTokenVerifier.class, TokenIssuer.class})
+@Import({SecurityConfig.class, TokenVerifier.class, TokenIssuer.class})
 public class ControllerSliceSecurity {
 
     @Bean

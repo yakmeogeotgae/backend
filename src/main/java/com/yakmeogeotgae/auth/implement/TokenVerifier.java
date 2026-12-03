@@ -10,14 +10,14 @@ import java.time.Clock;
 import java.util.Date;
 import org.springframework.stereotype.Component;
 
-/** 요청의 액세스 토큰을 서명과 만료로만 확인한다. DB를 읽지 않는다(ADR-0009). */
+/** 서버가 발급한 토큰을 서명, 만료, 종류로 확인한다. DB를 읽지 않는다. 리프레시 토큰의 해지 여부는 저장한 로그인을 보는 쪽이 확인한다(ADR-0009). */
 @Component
-public class AccessTokenVerifier {
+public class TokenVerifier {
 
     private final JwtParser parser;
     private final Clock clock;
 
-    public AccessTokenVerifier(JwtProperties properties, Clock clock) {
+    public TokenVerifier(JwtProperties properties, Clock clock) {
         this.clock = clock;
         this.parser = Jwts.parser()
             .verifyWith(properties.signingKey())
@@ -26,11 +26,20 @@ public class AccessTokenVerifier {
     }
 
     /** 유효한 액세스 토큰이면 회원 ID를 돌려준다. 어떤 이유로든 거절하면 토큰을 담지 않은 예외를 던진다. */
-    public Long verify(String token) {
+    public Long verifyAccessToken(String token) {
+        return verify(token, TokenIssuer.ACCESS_TYPE);
+    }
+
+    /** 유효한 리프레시 토큰이면 회원 ID를 돌려준다. 거절은 {@link #verifyAccessToken}과 같다. */
+    public Long verifyRefreshToken(String token) {
+        return verify(token, TokenIssuer.REFRESH_TYPE);
+    }
+
+    private Long verify(String token, String type) {
         try {
             Claims claims = parser.parseSignedClaims(token).getPayload();
 
-            if (!TokenIssuer.ACCESS_TYPE.equals(claims.get(TokenIssuer.TYPE, String.class)) || isExpired(claims)) {
+            if (!type.equals(claims.get(TokenIssuer.TYPE, String.class)) || isExpired(claims)) {
                 throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
             }
 

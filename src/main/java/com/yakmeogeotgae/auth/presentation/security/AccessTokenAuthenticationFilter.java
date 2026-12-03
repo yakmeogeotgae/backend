@@ -1,6 +1,6 @@
 package com.yakmeogeotgae.auth.presentation.security;
 
-import com.yakmeogeotgae.auth.implement.AccessTokenVerifier;
+import com.yakmeogeotgae.auth.implement.TokenVerifier;
 import com.yakmeogeotgae.shared.error.CustomException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -26,7 +26,7 @@ public class AccessTokenAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
 
-    private final AccessTokenVerifier accessTokenVerifier;
+    private final TokenVerifier tokenVerifier;
 
     @Override
     protected void doFilterInternal(
@@ -45,7 +45,7 @@ public class AccessTokenAuthenticationFilter extends OncePerRequestFilter {
 
     private void authenticate(String token, String path) {
         try {
-            Long memberId = accessTokenVerifier.verify(token);
+            Long memberId = tokenVerifier.verifyAccessToken(token);
 
             SecurityContextHolder.getContext()
                 .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(memberId, null, List.of()));
