@@ -52,6 +52,17 @@ class SocialAccountRepositoryTest {
         assertThat(socialAccountRepository.count()).isEqualTo(2);
     }
 
+    @Test
+    void 제공자_회원_ID는_255자까지_저장된다() {
+        String providerMemberId = "a".repeat(255);
+
+        socialAccountRepository.saveAndFlush(SocialAccount.of(saveMember(), SocialProvider.APPLE, providerMemberId));
+
+        assertThat(socialAccountRepository.findAll()).singleElement()
+            .extracting(SocialAccount::getProviderMemberId)
+            .isEqualTo(providerMemberId);
+    }
+
     private Long saveMember() {
         return memberRepository.saveAndFlush(
             MemberFixture.member().create()
