@@ -110,13 +110,6 @@ public final class FakeAppleServer implements AutoCloseable {
         this.hanging = true;
     }
 
-    /** 테스트마다 처음 상태로 돌린다: 정상 응답, 바로 답함. */
-    public void reset() {
-        this.status = 200;
-        this.body = keySet(keyPair, KEY_ID);
-        this.hanging = false;
-    }
-
     @Override
     public void close() {
         release.countDown();
