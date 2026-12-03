@@ -28,11 +28,13 @@
 
 ```bash
 git branch backup/<번호>-<요약>                          # 로컬에만. push하지 않는다
-git reset --soft $(git merge-base origin/<기본 브랜치> HEAD)
+git merge-base origin/<기본 브랜치> HEAD                 # 갈라진 지점의 커밋 번호를 읽는다
+git reset --soft <갈라진 지점의 커밋 번호>
 git reset -q                                             # 올림을 풀고, 계획대로 경로를 지정해 커밋한다
 git diff --quiet backup/<번호>-<요약> HEAD               # 종료 코드 0이어야 한다
 ```
 
+- 명령은 하나씩 실행한다. 워크트리 세션은 `$(…)`가 든 git 명령을 거절하는 경우가 있다.
 - reset 대상은 **갈라진 지점**이다. `origin/<기본 브랜치>`로 바로 reset하면 남의 변경을 되돌리는 커밋이 생길 수 있다.
 - `git status`에 남은 변경이 없어야 한다.
 - 비교 결과가 다르면 `git diff --stat`으로 확인해 고친다. 같아지기 전에는 다음으로 가지 않는다.
