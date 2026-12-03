@@ -62,7 +62,7 @@ class TokenIssuerTest {
         Jws<Claims> parsed = parseAt(token, ISSUED_AT);
         assertThat(parsed.getHeader().getAlgorithm()).isEqualTo("HS256");
         assertThat(parsed.getPayload().getSubject()).isEqualTo("7");
-        assertThat(parsed.getPayload().get("did")).isNull();
+        assertThat(parsed.getPayload().get("rid")).isNull();
     }
 
     @Covers("15:AC-17")
