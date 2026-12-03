@@ -10,11 +10,12 @@
 - 참조 방식: 파일과 정책 번호, 이름 (예: `policy/dose.md` DOSE-5 놓침의 기준)
 
 ## 티켓
-- 도구: GitHub Issues (`yakmeogeotgae/backend`). 에픽은 `epic` 라벨의 상위 이슈, 티켓은 그 하위 이슈다. 마일스톤은 에픽에 쓰지 않는다.
+- 도구: GitHub Issues (`yakmeogeotgae/backend`). 에픽은 `epic` 라벨의 상위 이슈, 티켓은 그 하위 이슈다(모음 티켓은 에픽에 넣지 않는다). 마일스톤은 에픽에 쓰지 않는다.
 - 조회·등록 방법: `gh issue list`, `gh issue view`. 에픽은 `gh issue create --label epic`, 티켓은 `gh issue create --parent {에픽 번호} --label ticket`. 양식은 `.github/ISSUE_TEMPLATE/task.md`다.
 - PR과 연결하는 방법: PR 본문의 `Closes #{티켓 번호}`
 - 완료 처리 방법: 티켓은 PR이 병합되면 자동. 에픽은 하위 티켓이 모두 끝난 뒤 닫는다.
 - 라벨: `epic`, `ticket`
+- 모음 티켓: 제목이 `docs: 자잘한 정리 모음`인 열린 티켓 (둘 이상이면 번호가 가장 큰 것). 새로 만들 때는 `gh issue create --label ticket`
 
 ## 명령
 - 빌드: `./gradlew bootJar`
