@@ -18,7 +18,7 @@ public class TokenIssuer {
     private static final Duration REFRESH_TOKEN_LIFETIME = Duration.ofDays(14);
     static final String TYPE = "type";
     static final String ACCESS_TYPE = "access";
-    private static final String DEVICE_LOGIN_ID = "did";
+    private static final String REFRESH_TOKEN_ID = "rid";
 
     private final SecretKey key;
     private final Clock clock;
@@ -28,9 +28,9 @@ public class TokenIssuer {
         this.clock = clock;
     }
 
-    public String issueAccessToken(Long memberId, Long deviceLoginId) {
+    public String issueAccessToken(Long memberId, Long refreshTokenId) {
         return builder(memberId, ACCESS_TOKEN_LIFETIME, ACCESS_TYPE)
-            .claim(DEVICE_LOGIN_ID, deviceLoginId.toString())
+            .claim(REFRESH_TOKEN_ID, refreshTokenId.toString())
             .compact();
     }
 

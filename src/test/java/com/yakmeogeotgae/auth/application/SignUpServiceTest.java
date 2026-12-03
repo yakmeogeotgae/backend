@@ -8,11 +8,11 @@ import com.yakmeogeotgae.auth.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.auth.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.auth.application.dto.NewSocialAccount;
 import com.yakmeogeotgae.auth.application.dto.SignUpResult;
-import com.yakmeogeotgae.auth.domain.DeviceLogin;
+import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.domain.SocialAccount;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
-import com.yakmeogeotgae.auth.infrastructure.DeviceLoginRepository;
+import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
@@ -50,7 +50,7 @@ class SignUpServiceTest {
     private final SignUpService signUpService;
     private final MemberRepository memberRepository;
     private final SocialAccountRepository socialAccountRepository;
-    private final DeviceLoginRepository deviceLoginRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final JwtProperties jwtProperties;
 
     @DynamicPropertySource
@@ -70,7 +70,7 @@ class SignUpServiceTest {
 
     @Covers({"15:AC-1", "15:AC-2", "R-MEMBER-1"})
     @Test
-    void 가입하면_회원과_소셜_계정과_기기_로그인이_하나씩_저장되고_토큰과_회원이_돌아온다() {
+    void 가입하면_회원과_소셜_계정과_리프레시_토큰이_하나씩_저장되고_토큰과_회원이_돌아온다() {
         KAKAO.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
 
         SignUpResult result = signUp("kakao-token-1", "  콩이   누나  ", "ICON_2");
@@ -83,8 +83,8 @@ class SignUpServiceTest {
         assertThat(socialAccountRepository.count()).isEqualTo(1);
         assertThat(socialAccount.getMemberId()).isEqualTo(member.getId());
         assertThat(socialAccount.getProviderMemberId()).isEqualTo("98765");
-        assertThat(deviceLoginRepository.count()).isEqualTo(1);
-        assertThat(deviceLoginRepository.findAll().getFirst().getMemberId()).isEqualTo(member.getId());
+        assertThat(refreshTokenRepository.count()).isEqualTo(1);
+        assertThat(refreshTokenRepository.findAll().getFirst().getMemberId()).isEqualTo(member.getId());
         assertThat(result.member().getId()).isEqualTo(member.getId());
         assertThat(result.member().getNickname().value()).isEqualTo("콩이 누나");
         assertThat(result.member().getProfileIcon()).isEqualTo(ProfileIcon.ICON_2);
@@ -93,23 +93,23 @@ class SignUpServiceTest {
         assertThat(KAKAO.receivedAuthorizations()).containsExactly("Bearer kakao-token-1");
     }
 
-    @Covers("15:AC-16")
+    @Covers({"15:AC-16", "38:AC-3"})
     @Test
-    void 액세스_토큰은_가입한_회원과_저장된_기기_로그인을_가리킨다() {
+    void 액세스_토큰은_가입한_회원과_저장된_리프레시_토큰을_가리킨다() {
         SignUpResult result = signUp("kakao-token-1", "콩이 누나", "ICON_1");
 
         Claims claims = parse(result.tokens().accessToken());
-        DeviceLogin deviceLogin = deviceLoginRepository.findAll().getFirst();
+        RefreshToken refreshToken = refreshTokenRepository.findAll().getFirst();
         assertThat(claims.getSubject()).isEqualTo(result.member().getId().toString());
-        assertThat(claims.get("did", String.class)).isEqualTo(deviceLogin.getId().toString());
+        assertThat(claims.get("rid", String.class)).isEqualTo(refreshToken.getId().toString());
     }
 
     @Covers("15:AC-18")
     @Test
-    void 기기_로그인에는_리프레시_토큰의_해시만_저장한다() {
+    void 리프레시_토큰은_원문이_아닌_해시만_저장한다() {
         SignUpResult result = signUp("kakao-token-1", "콩이 누나", "ICON_1");
 
-        String stored = deviceLoginRepository.findAll().getFirst().getRefreshTokenHash();
+        String stored = refreshTokenRepository.findAll().getFirst().getRefreshTokenHash();
         assertThat(stored).isEqualTo(TokenHasher.hash(result.tokens().refreshToken()));
         assertThat(stored).isNotEqualTo(result.tokens().refreshToken());
     }
@@ -184,7 +184,7 @@ class SignUpServiceTest {
         assertThat(memberRepository.count()).isEqualTo(1);
         assertThat(memberRepository.findAll().getFirst().getNickname().value()).isEqualTo("콩이 누나");
         assertThat(socialAccountRepository.count()).isEqualTo(1);
-        assertThat(deviceLoginRepository.count()).isEqualTo(1);
+        assertThat(refreshTokenRepository.count()).isEqualTo(1);
     }
 
     @Covers({"15:AC-15", "R-AUTH-1"})
@@ -221,7 +221,7 @@ class SignUpServiceTest {
                 .containsOnly(ErrorCode.MEMBER_ALREADY_SIGNED_UP);
             assertThat(memberRepository.count()).isEqualTo(1);
             assertThat(socialAccountRepository.count()).isEqualTo(1);
-            assertThat(deviceLoginRepository.count()).isEqualTo(1);
+            assertThat(refreshTokenRepository.count()).isEqualTo(1);
         } finally {
             executor.shutdownNow();
         }
@@ -246,7 +246,7 @@ class SignUpServiceTest {
     private void assertNothingSaved() {
         assertThat(memberRepository.count()).isZero();
         assertThat(socialAccountRepository.count()).isZero();
-        assertThat(deviceLoginRepository.count()).isZero();
+        assertThat(refreshTokenRepository.count()).isZero();
     }
 
 }

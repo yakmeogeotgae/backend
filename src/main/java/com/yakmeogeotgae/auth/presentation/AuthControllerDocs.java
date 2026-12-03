@@ -10,7 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public abstract class AuthControllerDocs {
 
     @Operation(summary = "카카오로 로그인", description = """
-        카카오의 액세스 토큰을 확인하고, 그 카카오 계정으로 가입한 회원의 기기 로그인을 시작해 서버의 토큰을 돌려준다.
+        카카오의 액세스 토큰을 확인하고, 그 카카오 계정으로 가입한 회원에게 서버의 토큰을 발급해 돌려준다.
 
         - 요청 값이 규칙에 맞지 않으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있다.
         - 카카오가 토큰을 확인해 주지 않거나 앱 ID가 다르거나 토큰에 쓸 수 없는 문자가 있으면 DEFAULT_UNAUTHENTICATED(401)다.

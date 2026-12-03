@@ -2,9 +2,9 @@ package com.yakmeogeotgae.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.yakmeogeotgae.auth.domain.DeviceLogin;
+import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
-import com.yakmeogeotgae.auth.infrastructure.DeviceLoginRepository;
+import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
 import java.util.List;
@@ -32,14 +32,14 @@ class LoginE2ETest {
 
     private final RestTestClient client;
     private final JdbcTemplate jdbcTemplate;
-    private final DeviceLoginRepository deviceLoginRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
-    LoginE2ETest(@LocalServerPort int port, JdbcTemplate jdbcTemplate, DeviceLoginRepository deviceLoginRepository) {
+    LoginE2ETest(@LocalServerPort int port, JdbcTemplate jdbcTemplate, RefreshTokenRepository refreshTokenRepository) {
         this.client = RestTestClient.bindToServer()
             .baseUrl("http://localhost:" + port)
             .build();
         this.jdbcTemplate = jdbcTemplate;
-        this.deviceLoginRepository = deviceLoginRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     @DynamicPropertySource
@@ -60,7 +60,7 @@ class LoginE2ETest {
 
     @Covers({"21:AC-1", "21:AC-2", "21:AC-8"})
     @Test
-    void 가입한_뒤_다시_로그인하면_같은_회원의_기기_로그인이_하나_더_생기고_앞의_기기_로그인은_그대로다() {
+    void 가입한_뒤_다시_로그인하면_같은_회원의_리프레시_토큰이_하나_더_생기고_앞의_리프레시_토큰은_그대로다() {
         String signUpBody = post("/v1/members", signUpRequest(), 201);
         String signUpRefreshToken = string(signUpBody, "\"refreshToken\":\"");
 
@@ -69,11 +69,11 @@ class LoginE2ETest {
         String loginRefreshToken = string(loginBody, "\"refreshToken\":\"");
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM member", Integer.class)).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM social_account", Integer.class)).isEqualTo(1);
-        List<DeviceLogin> deviceLogins = deviceLoginRepository.findAll();
-        assertThat(deviceLogins).hasSize(2);
-        assertThat(deviceLogins).extracting(DeviceLogin::getMemberId)
-            .containsOnly(deviceLogins.getFirst().getMemberId());
-        assertThat(deviceLogins).extracting(DeviceLogin::getRefreshTokenHash)
+        List<RefreshToken> refreshTokens = refreshTokenRepository.findAll();
+        assertThat(refreshTokens).hasSize(2);
+        assertThat(refreshTokens).extracting(RefreshToken::getMemberId)
+            .containsOnly(refreshTokens.getFirst().getMemberId());
+        assertThat(refreshTokens).extracting(RefreshToken::getRefreshTokenHash)
             .containsExactlyInAnyOrder(TokenHasher.hash(signUpRefreshToken), TokenHasher.hash(loginRefreshToken));
     }
 
