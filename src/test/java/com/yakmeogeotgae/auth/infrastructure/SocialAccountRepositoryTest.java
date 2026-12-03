@@ -5,10 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.domain.SocialAccount;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
-import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.domain.Nickname;
-import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.domain.SignUpConsent;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -57,7 +54,7 @@ class SocialAccountRepositoryTest {
 
     private Long saveMember() {
         return memberRepository.saveAndFlush(
-            Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_1, new SignUpConsent(true, true, true))
+            MemberFixture.member().create()
         ).getId();
     }
 
