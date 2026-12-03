@@ -20,4 +20,30 @@ class MemberTest {
         assertThat(member.getProfileIcon()).isEqualTo(ProfileIcon.ICON_2);
     }
 
+    @Covers("18:AC-2")
+    @Test
+    void 닉네임을_바꾸면_닉네임만_새_값이_되고_프로필_아이콘은_그대로다() {
+        Member member = member();
+
+        member.changeNickname(new Nickname("누나"));
+
+        assertThat(member.getNickname().value()).isEqualTo("누나");
+        assertThat(member.getProfileIcon()).isEqualTo(ProfileIcon.ICON_2);
+    }
+
+    @Covers("18:AC-2")
+    @Test
+    void 프로필_아이콘을_바꾸면_아이콘만_새_값이_되고_닉네임은_그대로다() {
+        Member member = member();
+
+        member.changeProfileIcon(ProfileIcon.ICON_3);
+
+        assertThat(member.getProfileIcon()).isEqualTo(ProfileIcon.ICON_3);
+        assertThat(member.getNickname().value()).isEqualTo("콩이 누나");
+    }
+
+    private Member member() {
+        return Member.signUp(new Nickname("콩이 누나"), ProfileIcon.ICON_2, new SignUpConsent(true, true, true));
+    }
+
 }
