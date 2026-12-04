@@ -7,6 +7,9 @@ spring:
     resources:
       # 정적 파일을 제공하지 않는다. 켜 두면 API 문서를 꺼도 라이브러리의 문서 화면 파일이 /webjars에서 열린다.
       add-mappings: false
+  # 버전은 만든 일시라 병합 순서와 다른 경우가 있다. 이미 적용한 버전보다 이른 마이그레이션도 적용한다(ADR-0013).
+  flyway:
+    out-of-order: true
   jpa:
     open-in-view: false
     hibernate:
