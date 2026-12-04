@@ -13,6 +13,7 @@ import com.yakmeogeotgae.member.application.MemberService;
 import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
+import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
@@ -219,9 +220,9 @@ class MemberControllerTest {
         assertRejected(result, field);
     }
 
-    @Covers("20:AC-1")
+    @Covers({"20:AC-1", "68:AC-3"})
     @Test
-    void 탈퇴하면_토큰의_회원을_탈퇴시키고_빈_데이터가_돌아온다() {
+    void 본문_없이_탈퇴하면_토큰의_회원을_해지할_값_없이_탈퇴시키고_빈_데이터가_돌아온다() {
         MvcTestResult result = mvcTester.delete()
             .uri("/v1/members/me")
             .header(HttpHeaders.AUTHORIZATION, bearerOf(7L))
@@ -232,7 +233,27 @@ class MemberControllerTest {
             .isEqualTo("""
                 {"result": "SUCCESS", "data": null, "error": null}
                 """, JsonCompareMode.STRICT);
-        verify(memberService).withdraw(7L);
+        verify(memberService).withdraw(7L, RevokeAppleToken.of(null, null));
+    }
+
+    @Covers("68:AC-1")
+    @Test
+    void 인가_코드와_ID_토큰을_담아_탈퇴하면_두_값으로_탈퇴시키고_빈_데이터가_돌아온다() {
+        MvcTestResult result = mvcTester.delete()
+            .uri("/v1/members/me")
+            .header(HttpHeaders.AUTHORIZATION, bearerOf(7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"authorizationCode": "c1a2b3.0.abcd.code", "identityToken": "eyJraWQi.payload.signature"}
+                """)
+            .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .isEqualTo("""
+                {"result": "SUCCESS", "data": null, "error": null}
+                """, JsonCompareMode.STRICT);
+        verify(memberService).withdraw(7L, RevokeAppleToken.of("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature"));
     }
 
     private void assertRejected(MvcTestResult result, String field) {

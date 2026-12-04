@@ -3,6 +3,7 @@ package com.yakmeogeotgae.member.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.yakmeogeotgae.auth.FakeAppleAuthorizationClient.Revocation;
 import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.auth.application.AuthService;
 import com.yakmeogeotgae.auth.application.dto.LoginCredential;
@@ -17,6 +18,7 @@ import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
+import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
@@ -41,6 +43,12 @@ class MemberServiceWithdrawalTest {
 
     private static final String TOKEN = "provider-token-1";
     private static final String OTHER_TOKEN = "provider-token-2";
+    private static final String APPLE_MEMBER_ID = "001234.apple-member.0001";
+    private static final String CLIENT_ID = "com.yakmeogeotgae.android";
+    private static final String CODE = "c1a2b3d4e5f6.0.abcd.authorization-code";
+    private static final String ID_TOKEN = "eyJraWQiOiJhcHBsZSJ9.identity-token.signature";
+    private static final RevokeAppleToken WITHOUT_APPLE = RevokeAppleToken.of(null, null);
+    private static final RevokeAppleToken WITH_APPLE = RevokeAppleToken.of(CODE, ID_TOKEN);
 
     private final MemberService memberService;
     private final AuthService authService;
@@ -53,7 +61,71 @@ class MemberServiceWithdrawalTest {
     void confirmTokens() {
         providers.kakao().confirm(TOKEN, "1001");
         providers.kakao().confirm(OTHER_TOKEN, "1002");
-        providers.apple().confirm(TOKEN, "001234.apple-member.0001");
+        providers.apple().confirm(TOKEN, APPLE_MEMBER_ID);
+        providers.appleAuthorization().confirm(ID_TOKEN, APPLE_MEMBER_ID, CLIENT_ID);
+    }
+
+    @Covers("68:AC-1")
+    @Test
+    void Apple_회원이_인가_코드와_ID_토큰으로_탈퇴하면_탈퇴하고_Apple_토큰을_해지한다() {
+        Long memberId = signUp(SocialProvider.APPLE, TOKEN).member().getId();
+
+        memberService.withdraw(memberId, WITH_APPLE);
+
+        assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
+        assertThat(socialAccountRepository.findAll()).isEmpty();
+        assertThat(providers.appleAuthorization().revocations()).containsExactly(new Revocation(CLIENT_ID, CODE));
+    }
+
+    @Covers("68:AC-4")
+    @Test
+    void Apple_토큰을_해지하지_못해도_탈퇴는_남는다() {
+        SignUpResult signUp = signUp(SocialProvider.APPLE, TOKEN);
+        providers.appleAuthorization().failRevoke(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
+
+        memberService.withdraw(signUp.member().getId(), WITH_APPLE);
+
+        assertThat(memberRepository.findById(signUp.member().getId()).orElseThrow().isDeleted()).isTrue();
+        assertThat(socialAccountRepository.findAll()).isEmpty();
+        assertReissueRejected(signUp.tokens().refreshToken());
+    }
+
+    @Covers("68:AC-3")
+    @Test
+    void Apple_회원이_해지할_값_없이_탈퇴하면_Apple을_부르지_않고_탈퇴한다() {
+        Long memberId = signUp(SocialProvider.APPLE, TOKEN).member().getId();
+
+        memberService.withdraw(memberId, WITHOUT_APPLE);
+
+        assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
+        assertThat(providers.appleAuthorization().identifiedTokens()).isEmpty();
+        assertThat(providers.appleAuthorization().revocations()).isEmpty();
+    }
+
+    @Covers("68:AC-6")
+    @Test
+    void 카카오_회원이_인가_코드와_ID_토큰을_보내도_Apple을_부르지_않고_탈퇴한다() {
+        Long memberId = signUp(SocialProvider.KAKAO, TOKEN).member().getId();
+
+        memberService.withdraw(memberId, WITH_APPLE);
+
+        assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
+        assertThat(providers.appleAuthorization().identifiedTokens()).isEmpty();
+        assertThat(providers.appleAuthorization().revocations()).isEmpty();
+    }
+
+    @Covers("68:AC-7")
+    @Test
+    void 탈퇴한_Apple_회원이_다시_탈퇴하면_찾을_수_없다고_거절하고_Apple을_부르지_않는다() {
+        Long memberId = signUp(SocialProvider.APPLE, TOKEN).member().getId();
+        memberService.withdraw(memberId, WITH_APPLE);
+
+        assertThatThrownBy(() -> memberService.withdraw(memberId, WITH_APPLE)).isInstanceOfSatisfying(
+            CustomException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+        );
+        assertThat(providers.appleAuthorization().identifiedTokens()).containsExactly(ID_TOKEN);
+        assertThat(providers.appleAuthorization().revocations()).hasSize(1);
     }
 
     @Covers({"20:AC-1", "R-MEMBER-4"})
@@ -63,7 +135,7 @@ class MemberServiceWithdrawalTest {
         // DB는 시각을 마이크로초까지만 저장한다.
         LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
 
-        memberService.withdraw(memberId);
+        memberService.withdraw(memberId, WITHOUT_APPLE);
 
         Member withdrawn = memberRepository.findById(memberId).orElseThrow();
         assertThat(withdrawn.isDeleted()).isTrue();
@@ -78,7 +150,7 @@ class MemberServiceWithdrawalTest {
     void 탈퇴하면_그_회원의_소셜_계정이_남지_않는다(SocialProvider provider) {
         Long memberId = signUp(provider, TOKEN).member().getId();
 
-        memberService.withdraw(memberId);
+        memberService.withdraw(memberId, WITHOUT_APPLE);
 
         assertThat(socialAccountRepository.findAll()).isEmpty();
     }
@@ -89,7 +161,7 @@ class MemberServiceWithdrawalTest {
         SignUpResult signUp = signUp(SocialProvider.KAKAO, TOKEN);
         TokenResponse otherDevice = authService.login(LoginCredential.of(SocialProvider.KAKAO, TOKEN));
 
-        memberService.withdraw(signUp.member().getId());
+        memberService.withdraw(signUp.member().getId(), WITHOUT_APPLE);
 
         assertThat(refreshTokenRepository.findAll()).hasSize(2)
             .allMatch(RefreshToken::isDeleted);
@@ -104,7 +176,7 @@ class MemberServiceWithdrawalTest {
         authService.logout(LogoutRefreshToken.from(signUp.tokens().refreshToken()));
         LocalDateTime loggedOutAt = refreshTokenRepository.findAll().getFirst().getDeletedAt();
 
-        memberService.withdraw(signUp.member().getId());
+        memberService.withdraw(signUp.member().getId(), WITHOUT_APPLE);
 
         assertThat(refreshTokenRepository.findAll()).extracting(RefreshToken::getDeletedAt)
             .containsExactly(loggedOutAt);
@@ -116,7 +188,7 @@ class MemberServiceWithdrawalTest {
         Long memberId = signUp(SocialProvider.KAKAO, TOKEN).member().getId();
         SignUpResult other = signUp(SocialProvider.KAKAO, OTHER_TOKEN);
 
-        memberService.withdraw(memberId);
+        memberService.withdraw(memberId, WITHOUT_APPLE);
 
         Member remaining = memberRepository.findById(other.member().getId()).orElseThrow();
         assertThat(remaining.isActive()).isTrue();
@@ -133,7 +205,7 @@ class MemberServiceWithdrawalTest {
     @ValueSource(strings = {"내 정보 보기", "내 정보 변경", "탈퇴"})
     void 탈퇴한_회원의_요청은_리소스를_찾을_수_없다고_거절한다(String request) {
         Long memberId = signUp(SocialProvider.KAKAO, TOKEN).member().getId();
-        memberService.withdraw(memberId);
+        memberService.withdraw(memberId, WITHOUT_APPLE);
 
         assertThatThrownBy(() -> send(request, memberId)).isInstanceOfSatisfying(
             CustomException.class,
@@ -144,7 +216,7 @@ class MemberServiceWithdrawalTest {
     @Covers("20:AC-6")
     @Test
     void 탈퇴한_소셜_계정으로_로그인하면_가입하지_않은_계정이라고_거절한다() {
-        memberService.withdraw(signUp(SocialProvider.KAKAO, TOKEN).member().getId());
+        memberService.withdraw(signUp(SocialProvider.KAKAO, TOKEN).member().getId(), WITHOUT_APPLE);
 
         assertThatThrownBy(() -> authService.login(LoginCredential.of(SocialProvider.KAKAO, TOKEN)))
             .isInstanceOfSatisfying(
@@ -158,7 +230,7 @@ class MemberServiceWithdrawalTest {
     void 탈퇴한_소셜_계정으로_다시_가입하면_새_회원이고_앞의_회원과_토큰은_되살아나지_않는다() {
         SignUpResult first = signUp(SocialProvider.KAKAO, TOKEN);
         Long firstId = first.member().getId();
-        memberService.withdraw(firstId);
+        memberService.withdraw(firstId, WITHOUT_APPLE);
 
         Long secondId = signUp(SocialProvider.KAKAO, TOKEN).member().getId();
 
@@ -173,7 +245,7 @@ class MemberServiceWithdrawalTest {
         switch (request) {
             case "내 정보 보기" -> memberService.findMember(memberId);
             case "내 정보 변경" -> memberService.updateMember(memberId, UpdateMemberProfile.of("누나", ProfileIcon.ICON_1));
-            case "탈퇴" -> memberService.withdraw(memberId);
+            case "탈퇴" -> memberService.withdraw(memberId, WITHOUT_APPLE);
             default -> throw new IllegalArgumentException(request);
         }
     }

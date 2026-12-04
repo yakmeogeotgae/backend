@@ -6,9 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.yakmeogeotgae.auth.application.AuthService;
 import com.yakmeogeotgae.auth.application.dto.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
+import com.yakmeogeotgae.auth.domain.SocialAccount;
+import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
+import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
+import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
@@ -45,6 +49,7 @@ class MemberServiceWithdrawalConcurrencyTest {
     private final RefreshTokenManager refreshTokenManager;
     private final MemberRepository memberRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final SocialAccountRepository socialAccountRepository;
     private final TransactionTemplate transactionTemplate;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -77,7 +82,7 @@ class MemberServiceWithdrawalConcurrencyTest {
         Future<?> withdrawal = sendBeforeCommit(
             () -> memberManager.update(memberId, "누나", ProfileIcon.ICON_3),
             () -> {
-                memberService.withdraw(memberId);
+                memberService.withdraw(memberId, RevokeAppleToken.of(null, null));
                 return null;
             }
         );
@@ -113,7 +118,7 @@ class MemberServiceWithdrawalConcurrencyTest {
         Future<?> withdrawal = sendBeforeCommit(
             () -> reissued.set(refreshTokenManager.reissue(login.refreshToken())),
             () -> {
-                memberService.withdraw(memberId);
+                memberService.withdraw(memberId, RevokeAppleToken.of(null, null));
                 return null;
             }
         );
@@ -135,10 +140,13 @@ class MemberServiceWithdrawalConcurrencyTest {
         });
     }
 
+    /** 가입처럼 회원과 소셜 계정을 함께 저장한다. 탈퇴는 소셜 계정을 지우고 돌려준다. */
     private Long saveMember() {
-        return memberRepository.saveAndFlush(
+        Long memberId = memberRepository.saveAndFlush(
             MemberFixture.member().create()
         ).getId();
+        socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));
+        return memberId;
     }
 
     private Member update(Long memberId) {

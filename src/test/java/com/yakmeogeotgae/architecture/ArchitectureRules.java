@@ -57,7 +57,8 @@ final class ArchitectureRules {
             .mayNotBeAccessedByAnyLayer()
             .whereLayer("application")
             .mayOnlyBeAccessedByLayers("presentation")
-            // 외부 연동 계층은 구현 계층의 인터페이스를 구현한다(ADR-0010). 인터페이스만인지는 externalUsesImplementInterfacesOnly가 본다.
+            // 외부 연동 계층은 구현 계층의 인터페이스를 구현한다(ADR-0010). 인터페이스와 record만인지는 externalUsesImplementInterfacesAndRecordsOnly가
+            // 본다.
             .whereLayer("implement")
             .mayOnlyBeAccessedByLayers("presentation", "application", "external")
             // 응용 계층은 건너뛰기의 예외로 인프라 계층을 참조하지 않는다.
@@ -68,13 +69,14 @@ final class ArchitectureRules {
             .mayNotBeAccessedByAnyLayer();
     }
 
-    static ArchRule externalUsesImplementInterfacesOnly(String root) {
+    static ArchRule externalUsesImplementInterfacesAndRecordsOnly(String root) {
         return noClasses().that()
             .resideInAPackage(root + "..external..")
             .should()
             .dependOnClassesThat(
                 JavaClass.Predicates.resideInAPackage(root + "..implement..")
                     .and(DescribedPredicate.not(JavaClass.Predicates.INTERFACES))
+                    .and(DescribedPredicate.not(DescribedPredicate.describe("records", JavaClass::isRecord)))
             )
             .allowEmptyShould(true);
     }
