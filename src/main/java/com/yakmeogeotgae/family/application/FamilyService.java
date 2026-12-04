@@ -3,8 +3,11 @@ package com.yakmeogeotgae.family.application;
 import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.application.dto.NewFamily;
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.domain.InviteCode;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.implement.FamilyReader;
+import com.yakmeogeotgae.family.implement.InviteCodeManager;
+import com.yakmeogeotgae.family.implement.InviteCodeReader;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberReader;
 import java.util.List;
@@ -20,6 +23,8 @@ public class FamilyService {
     private final FamilyReader familyReader;
     private final FamilyManager familyManager;
     private final MemberReader memberReader;
+    private final InviteCodeReader inviteCodeReader;
+    private final InviteCodeManager inviteCodeManager;
 
     public Family createFamily(Long memberId, NewFamily newFamily) {
         Family family = familyManager.create(memberId, newFamily.name());
@@ -39,6 +44,24 @@ public class FamilyService {
         List<Member> members = memberReader.findAll(memberIds);
 
         return FamilyWithMembers.of(family, members);
+    }
+
+    public InviteCode issueInviteCode(Long memberId, Long familyId) {
+        Family family = familyReader.findForLeader(familyId, memberId);
+        InviteCode inviteCode = inviteCodeManager.issue(family.getId());
+
+        log.info("[FamilyService] 초대 코드 발급 - familyId={}, memberId={}", family.getId(), memberId);
+
+        return inviteCode;
+    }
+
+    /** 쓸 수 있는 초대 코드는 많아야 하나다(R-FAMILY-4). */
+    public List<InviteCode> findInviteCodes(Long memberId, Long familyId) {
+        Family family = familyReader.findForLeader(familyId, memberId);
+
+        return inviteCodeReader.findUsable(family.getId())
+            .stream()
+            .toList();
     }
 
 }

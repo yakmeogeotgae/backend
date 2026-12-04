@@ -3,9 +3,11 @@ package com.yakmeogeotgae.family.presentation;
 import com.yakmeogeotgae.family.application.FamilyService;
 import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.domain.InviteCode;
 import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyMemberResponse;
 import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
+import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
@@ -63,6 +65,29 @@ class FamilyController extends FamilyControllerDocs {
             .toList();
 
         return ApiResponse.success(members);
+    }
+
+    @Override
+    @PostMapping("/{familyId}/invite-codes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<InviteCodeResponse> issueInviteCode(@AuthMember Long memberId, @PathVariable Long familyId) {
+        InviteCode inviteCode = familyService.issueInviteCode(memberId, familyId);
+
+        return ApiResponse.success(InviteCodeResponse.from(inviteCode));
+    }
+
+    @Override
+    @GetMapping("/{familyId}/invite-codes")
+    public ApiResponse<List<InviteCodeResponse>> findInviteCodes(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId
+    ) {
+        List<InviteCodeResponse> inviteCodes = familyService.findInviteCodes(memberId, familyId)
+            .stream()
+            .map(InviteCodeResponse::from)
+            .toList();
+
+        return ApiResponse.success(inviteCodes);
     }
 
 }

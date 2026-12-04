@@ -41,4 +41,21 @@ public class FamilyReader {
             .toList();
     }
 
+    /**
+     * 가족장이 관리할 가족을 찾는다(R-FAMILY-8). 가족이 없거나 삭제됐으면 리소스를 찾을 수 없다고 거절한다. 가족장이 아닌 구성원은 권한이 없다고 거절하고, 구성원이 아닌
+     * 회원에게는 가족이 있는지를 숨긴다.
+     */
+    public Family findForLeader(Long familyId, Long memberId) {
+        Family family = familyRepository.findByIdAndStatus(familyId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+
+        if (family.isLeader(memberId)) {
+            return family;
+        }
+        if (familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE)) {
+            throw new CustomException(ErrorCode.DEFAULT_FORBIDDEN);
+        }
+        throw new CustomException(ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
 }
