@@ -5,6 +5,7 @@ import com.yakmeogeotgae.family.domain.FamilyMember;
 import com.yakmeogeotgae.family.domain.FamilyName;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.shared.entity.EntityStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,15 @@ public class FamilyManager {
         familyMemberRepository.save(FamilyMember.join(family.getId(), memberId));
 
         return family;
+    }
+
+    /** 회원을 가족의 구성원으로 받는다. 이미 구성원이면 그대로 둔다(R-FAMILY-2). */
+    public void join(Long familyId, Long memberId) {
+        if (familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE)) {
+            return;
+        }
+
+        familyMemberRepository.save(FamilyMember.join(familyId, memberId));
     }
 
 }

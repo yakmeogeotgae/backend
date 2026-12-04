@@ -1,6 +1,9 @@
 package com.yakmeogeotgae.family.application;
 
+import com.yakmeogeotgae.family.application.dto.CheckInviteCode;
 import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
+import com.yakmeogeotgae.family.application.dto.InvitedFamily;
+import com.yakmeogeotgae.family.application.dto.JoinFamily;
 import com.yakmeogeotgae.family.application.dto.NewFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.InviteCode;
@@ -62,6 +65,26 @@ public class FamilyService {
         return inviteCodeReader.findUsable(family.getId())
             .stream()
             .toList();
+    }
+
+    /** 코드를 확인한 것만으로는 참여하지 않는다. */
+    public InvitedFamily findInvitedFamily(Long memberId, CheckInviteCode checkInviteCode) {
+        InviteCode inviteCode = inviteCodeReader.findUsableByCode(checkInviteCode.code());
+        Family family = familyReader.find(inviteCode.getFamilyId());
+        boolean joined = familyReader.existsMember(family.getId(), memberId);
+
+        return InvitedFamily.of(family, joined);
+    }
+
+    public Family joinFamily(Long memberId, JoinFamily joinFamily) {
+        InviteCode inviteCode = inviteCodeReader.findForJoin(joinFamily.familyId(), joinFamily.code());
+        Family family = familyReader.find(inviteCode.getFamilyId());
+
+        familyManager.join(family.getId(), memberId);
+
+        log.info("[FamilyService] 가족 참여 - familyId={}, memberId={}", family.getId(), memberId);
+
+        return family;
     }
 
 }

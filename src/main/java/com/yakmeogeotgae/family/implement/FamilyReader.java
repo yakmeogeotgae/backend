@@ -23,14 +23,24 @@ public class FamilyReader {
         return familyRepository.findJoinedBy(memberId, EntityStatus.ACTIVE);
     }
 
+    /** 가족을 찾는다. 가족이 없거나 삭제됐으면 리소스를 찾을 수 없다고 거절한다. */
+    public Family find(Long familyId) {
+        return familyRepository.findByIdAndStatus(familyId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
+    /** 회원이 가족의 구성원인지 확인한다. */
+    public boolean existsMember(Long familyId, Long memberId) {
+        return familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE);
+    }
+
     /** 회원이 구성원인 가족을 찾는다. 가족이 없거나 삭제됐거나 회원이 구성원이 아니면 리소스를 찾을 수 없다고 거절한다. */
     public Family findAsMember(Long familyId, Long memberId) {
-        if (!familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE)) {
+        if (!existsMember(familyId, memberId)) {
             throw new CustomException(ErrorCode.DEFAULT_NOT_FOUND);
         }
 
-        return familyRepository.findByIdAndStatus(familyId, EntityStatus.ACTIVE)
-            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+        return find(familyId);
     }
 
     /** 가족의 구성원인 회원의 ID를 찾는다. */
@@ -46,13 +56,12 @@ public class FamilyReader {
      * 회원에게는 가족이 있는지를 숨긴다.
      */
     public Family findForLeader(Long familyId, Long memberId) {
-        Family family = familyRepository.findByIdAndStatus(familyId, EntityStatus.ACTIVE)
-            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+        Family family = find(familyId);
 
         if (family.isLeader(memberId)) {
             return family;
         }
-        if (familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE)) {
+        if (existsMember(familyId, memberId)) {
             throw new CustomException(ErrorCode.DEFAULT_FORBIDDEN);
         }
         throw new CustomException(ErrorCode.DEFAULT_NOT_FOUND);
