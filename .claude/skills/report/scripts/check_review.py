@@ -5,7 +5,8 @@
 검사: 문법, 필수 항목, 지적 수, 결정과 지적의 연결, 옮긴 코드가 실제 파일과 같은지,
 spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응답과 같은지, 적힌 테스트 이름이 테스트 파일에 있는지.
 문서 티켓(.review/diff.patch가 바꾼 파일에 테스트 파일이 없는 티켓)은 테스트 이름 대신 `경로:줄`, `경로:시작-끝` 형식의
-파일 위치를 근거로 쓸 수 있다. 검사는 파일이 저장소 안에 있는지, 줄이 파일 안인지만 본다.
+파일 위치를 근거로 쓸 수 있다. 테스트 파일을 바꾼 티켓에서도 spec의 상황 칸이 `[문서]`로 시작하는 기준은 파일 위치를 근거로 쓸 수 있다.
+검사는 파일이 저장소 안에 있는지, 줄이 파일 안인지만 본다.
 리뷰할 때의 spec(.review/spec-reviewed.md)과 비교해, 그 뒤에 추가했거나 바꾼 수용 기준은 '확인 못 함'만 허용한다.
 테스트가 수용 기준을 제대로 검증하는지, 통과하는지는 확인하지 않는다.
 종료 코드: 0 통과, 1 문제 있음.
@@ -90,6 +91,11 @@ def is_doc_ticket(root):
         return False
     changed = re.findall(r'^diff --git .+ "?b/(.+?)"?$', patch.read_text(encoding="utf-8", errors="replace"), re.M)
     return bool(changed) and not any(is_test_path(path) for path in changed)
+
+
+def is_doc_criterion(cells):
+    """spec의 수용 기준 줄에서 상황 칸이 `[문서]`로 시작한다."""
+    return len(cells) > 1 and cells[1].startswith("[문서]")
 
 
 def check_location(name, location, root):
@@ -179,8 +185,9 @@ def check_acceptance(data, root):
                     problems.append(f"{name}: 판정이 리뷰어 응답과 다름 (리뷰어: {row[2]})")
                 if set(re.findall(r"`([^`]+)`", row[1])) != set(tests):
                     problems.append(f"{name}: 테스트가 리뷰어 응답과 다름. 리뷰 뒤에 추가한 것은 addedAfterReview에 적는다")
+        accepts_location = doc_ticket or is_doc_criterion(current.get(name, []))
         for test in tests + added:
-            if doc_ticket and LOCATION.match(test):
+            if accepts_location and LOCATION.match(test):
                 problems += check_location(name, test, root)
                 continue
             pattern = re.compile(r"(?<!\w)" + re.escape(test) + r"(?!\w)")

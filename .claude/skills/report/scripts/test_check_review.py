@@ -2,7 +2,7 @@
 
     python3 -m unittest discover -s .claude/skills/report/scripts
 
-기준은 docs/spec/33-doc-ticket-review-check.md의 수용 기준이다.
+기준은 docs/spec/33-doc-ticket-review-check.md와 docs/spec/51-small-cleanup.md의 수용 기준이다.
 """
 import sys
 import tempfile
@@ -23,6 +23,8 @@ SPEC = """# Spec: 예시
 |---|---|---|
 | AC-1 | 상황 | 결과 |
 """
+
+MARKED_SPEC = SPEC.replace("| AC-1 | 상황 |", "| AC-1 | [문서] 상황 |")
 
 
 def patch_of(*paths):
@@ -95,6 +97,40 @@ class CheckAcceptanceTest(unittest.TestCase):
     def test_diff_patch가_없으면_위치만_근거로_적어도_거절된다(self):
         problems = self.problems(f"{DOC}:3", diff=False)
         self.assertTrue(any("테스트 파일에서 찾지 못함" in p for p in problems), problems)
+
+    def mixed_ticket_problems(self, evidence, spec=MARKED_SPEC):
+        """테스트 파일을 바꾼 티켓에서 spec을 바꿔 넣고 evidence로 보고한 문제 목록을 돌려준다."""
+        self.write("docs/spec/9-example.md", spec)
+        self.write(TEST_FILE, f'void "{TEST_NAME}"() {{}}\n')
+        return self.problems(evidence, changed=(DOC, TEST_FILE))
+
+    def test_테스트_파일을_바꾼_티켓에서_문서_기준의_위치_근거는_통과한다(self):
+        for evidence in (f"{DOC}:3", f"{DOC}:3-10"):
+            with self.subTest(evidence=evidence):
+                self.assertEqual([], self.mixed_ticket_problems(evidence))
+
+    def test_테스트_파일을_바꾼_티켓에서_문서_기준의_없는_파일과_저장소_밖의_파일은_거절된다(self):
+        (self.outer / "outside.md").write_text("밖의 파일\n", encoding="utf-8")
+        for evidence in ("docs/guide/none.md:1", "../outside.md:1"):
+            with self.subTest(evidence=evidence):
+                problems = self.mixed_ticket_problems(evidence)
+                self.assertTrue(any("근거의 파일이 없음" in p and evidence in p for p in problems), problems)
+
+    def test_테스트_파일을_바꾼_티켓에서_문서_기준의_파일_밖의_줄은_거절된다(self):
+        for evidence in (f"{DOC}:0", f"{DOC}:11", f"{DOC}:3-11", f"{DOC}:5-3"):
+            with self.subTest(evidence=evidence):
+                problems = self.mixed_ticket_problems(evidence)
+                self.assertTrue(any("근거의 줄이 파일 밖" in p and evidence in p for p in problems), problems)
+
+    def test_리뷰_뒤에_문서_표시를_붙인_기준을_확인함으로_보고하면_거절된다(self):
+        self.write(".review/spec-reviewed.md", SPEC)
+        problems = self.mixed_ticket_problems(f"{DOC}:3")
+        self.assertTrue(any("리뷰 뒤에 추가했거나 바꾼 기준" in p for p in problems), problems)
+
+    def test_다른_기준에_문서_표시가_있어도_표시_없는_기준의_위치_근거는_거절된다(self):
+        spec = SPEC + "| AC-2 | [문서] 상황 | 결과 |\n"
+        problems = self.mixed_ticket_problems(f"{DOC}:3", spec=spec)
+        self.assertIn(f"AC-1: 테스트 파일에서 찾지 못함: {DOC}:3", problems)
 
 
 if __name__ == "__main__":
