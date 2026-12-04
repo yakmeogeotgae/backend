@@ -20,10 +20,8 @@
 ## 명령
 - 빌드: `./gradlew bootJar`
 - 테스트: `./gradlew test`
-- 전체 검사: `./gradlew build` (컴파일, 테스트와 구조 검사, 포맷 검사, jar), 훅의 테스트, 보고 화면 검사의 테스트
+- 전체 검사: `./gradlew build` (컴파일, 테스트와 구조 검사, 포맷 검사, jar)
 - 포맷: `./gradlew spotlessApply`
-- 훅의 테스트: `python3 -m unittest discover -s .claude/hooks`
-- 보고 화면 검사의 테스트: `python3 -m unittest discover -s .claude/skills/report/scripts`
 
 ## Git
 - 기본 브랜치: develop

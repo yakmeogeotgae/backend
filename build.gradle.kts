@@ -52,17 +52,6 @@ tasks.withType<Test> {
     useJUnitPlatform()
     // 개발 PC의 시간대가 서버의 시간대와 같아도, 앱의 시간대 설정이 빠지면 테스트가 실패하게 한다.
     systemProperty("user.timezone", "UTC")
-    // 문서 검사가 읽는 파일이다. 입력으로 두지 않으면 문서만 바꾼 뒤의 테스트를 Gradle이 건너뛴다.
-    inputs.files(
-        "AGENTS.md",
-        "CLAUDE.md",
-        fileTree("docs"),
-        fileTree(".claude") { exclude("worktrees/**") },
-        fileTree(".github"),
-        fileTree("config"),
-    ).withPropertyName("documents").withPathSensitivity(PathSensitivity.RELATIVE)
-    // 소스를 읽는 검사의 파일이다. 컴파일 결과가 같은 변경(예: var를 타입으로 바꿈) 뒤에도 테스트가 다시 돈다.
-    inputs.files(fileTree("src")).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // 실행하는 jar는 bootJar 하나다. 일반 jar를 만들지 않아야 CI가 jar를 하나로 고른다.

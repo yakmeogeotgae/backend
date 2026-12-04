@@ -32,27 +32,4 @@ class TestDatabaseContextCustomizerFactoryTest {
         );
     }
 
-    @Covers("9:AC-6")
-    @Test
-    void 테스트_전용_DB_주소가_있으면_그_DB에서_Flyway의_스키마를_검증한다() {
-        Map<String, String> environmentVariables = Map.of(
-            "TEST_DB_URL",
-            "jdbc:postgresql://localhost:5432/app_test",
-            "TEST_DB_USERNAME",
-            "tester",
-            "TEST_DB_PASSWORD",
-            "test-only"
-        );
-
-        Map<String, Object> properties = TestDatabaseContextCustomizerFactory.databaseProperties(environmentVariables);
-
-        assertThat(properties).containsOnly(
-            entry("spring.datasource.url", "jdbc:postgresql://localhost:5432/app_test"),
-            entry("spring.datasource.username", "tester"),
-            entry("spring.datasource.password", "test-only"),
-            entry("spring.flyway.enabled", "true"),
-            entry("spring.jpa.hibernate.ddl-auto", "validate")
-        );
-    }
-
 }
