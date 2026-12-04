@@ -17,6 +17,10 @@ import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDateTime;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -88,6 +92,33 @@ class FamilyControllerJoinTest {
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
             .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(false))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Covers("63:AC-2")
+    @Test
+    void 입력_제한에_걸린_참여는_제한_오류와_풀리는_시각이_돌아온다() {
+        given(familyService.joinFamily(MEMBER_ID, JoinFamily.of(FAMILY_ID, "a1b2c3"))).willThrow(
+            CustomException.withData(
+                ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED,
+                Map.of("blockedUntil", LocalDateTime.of(2026, 12, 5, 10, 22, 0))
+            )
+        );
+
+        var request = new FamilyJoinRequest("a1b2c3");
+
+        assertThat(
+            mvcTester.post()
+                .uri("/v1/families/3/members")
+                .with(accessTokenOf(tokenIssuer, MEMBER_ID))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.TOO_MANY_REQUESTS)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("ERROR"))
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("FAMILY_INVITE_ATTEMPT_LIMITED"))
+            .hasPathSatisfying("$.error.data.blockedUntil", v -> v.assertThat().isEqualTo("2026-12-05T10:22:00"));
     }
 
     private Family family() {

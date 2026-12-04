@@ -45,12 +45,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             ex
         );
 
-        return ResponseEntity.status(errorCode.getStatus())
-            .body(
-                ex.getErrors().isEmpty()
-                    ? ApiResponse.error(errorCode)
-                    : ApiResponse.error(errorCode, ex.getErrors())
-            );
+        return ResponseEntity.status(errorCode.getStatus()).body(ApiResponse.error(errorCode, ex.getData()));
     }
 
     @ExceptionHandler(Exception.class)

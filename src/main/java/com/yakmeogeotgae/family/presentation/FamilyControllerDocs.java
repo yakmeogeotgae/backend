@@ -165,7 +165,9 @@ public abstract class FamilyControllerDocs {
         요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 입력한 초대 코드의 가족을 확인한다.
         가족 id와 이름, 그 회원이 이미 구성원인지(`joined`)를 알려 준다. 확인한 것만으로는 참여하지 않는다.
         코드는 대문자와 소문자를 구분하지 않는다.
+        최근 10분 안에 코드를 5번 틀린 회원은 10분 동안 입력이 막힌다. 틀린 횟수는 가족 참여와 합쳐 센다.
 
+        - 다섯 번째로 틀렸거나 이미 막혀 있으면 FAMILY_INVITE_ATTEMPT_LIMITED(429)다. `error.data.blockedUntil`이 다시 입력할 수 있는 시각이다.
         - 어느 가족의 코드도 아니거나, 만료됐거나, 다시 발급하기 전의 코드거나, 삭제된 가족의 코드면 DEFAULT_NOT_FOUND(404)다.
         - 요청한 회원이 코드의 가족에서 차단됐으면 FAMILY_BANNED(403)다.
         - `code`가 없거나 `null`이면 DEFAULT_VALIDATION_FAILED(400)다.
@@ -176,7 +178,9 @@ public abstract class FamilyControllerDocs {
     @Operation(summary = "가족 참여", description = """
         요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 초대 코드로 경로의 가족(`familyId`)에 참여한다.
         코드는 대문자와 소문자를 구분하지 않는다. 이미 구성원이면 같은 응답이고 구성원은 늘지 않는다.
+        최근 10분 안에 코드를 5번 틀린 회원은 10분 동안 입력이 막힌다. 틀린 횟수는 초대 코드의 가족 확인과 합쳐 센다.
 
+        - 다섯 번째로 틀렸거나 이미 막혀 있으면 FAMILY_INVITE_ATTEMPT_LIMITED(429)다. `error.data.blockedUntil`이 다시 입력할 수 있는 시각이다.
         - `code`가 그 가족의 쓸 수 있는 코드가 아니면 DEFAULT_NOT_FOUND(404)다. 만료됐거나 다시 발급하기 전의 코드, 다른 가족의 코드가 그렇다.
         - 가족이 없거나 삭제됐으면 DEFAULT_NOT_FOUND(404)다.
         - 요청한 회원이 그 가족에서 차단됐으면 FAMILY_BANNED(403)다.

@@ -7,13 +7,16 @@ import com.yakmeogeotgae.family.application.dto.CheckInviteCode;
 import com.yakmeogeotgae.family.application.dto.JoinFamily;
 import com.yakmeogeotgae.family.application.dto.NewFamily;
 import com.yakmeogeotgae.family.domain.FamilyMember;
+import com.yakmeogeotgae.family.fixture.InviteAttemptLimitFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
+import com.yakmeogeotgae.family.infrastructure.InviteAttemptLimitRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -26,6 +29,7 @@ class FamilyServiceJoinTest {
     private final FamilyService familyService;
     private final FamilyMemberRepository familyMemberRepository;
     private final MemberRepository memberRepository;
+    private final InviteAttemptLimitRepository inviteAttemptLimitRepository;
 
     @Covers("61:AC-1")
     @Test
@@ -72,12 +76,92 @@ class FamilyServiceJoinTest {
         assertThat(findMemberIds()).containsExactlyInAnyOrder(leaderId, otherLeaderId);
     }
 
+    @Covers({"63:AC-2", "63:AC-5"})
+    @Test
+    void 걸린_회원이_쓸_수_있는_코드를_확인하면_거절한다() {
+        var leaderId = saveMember();
+        var code = issueCode(leaderId, createFamily(leaderId));
+        var memberId = saveMember();
+        saveFailedAttempts(memberId, 4);
+
+        assertRejected(
+            () -> familyService.findInvitedFamily(memberId, CheckInviteCode.from(wrongCodeOf(code))),
+            ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
+        );
+        assertRejected(
+            () -> familyService.findInvitedFamily(memberId, CheckInviteCode.from(code)),
+            ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
+        );
+    }
+
+    @Covers({"63:AC-2", "63:AC-5"})
+    @Test
+    void 걸린_회원이_쓸_수_있는_코드로_참여하면_거절하고_구성원_기록이_생기지_않는다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var code = issueCode(leaderId, familyId);
+        var memberId = saveMember();
+        saveFailedAttempts(memberId, 4);
+
+        assertRejected(
+            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, wrongCodeOf(code))),
+            ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
+        );
+        assertRejected(
+            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, code)),
+            ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
+        );
+        assertThat(findMemberIds()).containsExactly(leaderId);
+    }
+
+    @Covers("63:AC-10")
+    @Test
+    void 네_번_틀린_회원이_차단한_가족과_이미_참여한_가족의_코드를_입력하면_세지_않는다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var code = issueCode(leaderId, familyId);
+        var memberId = saveMember();
+        familyService.joinFamily(memberId, JoinFamily.of(familyId, code));
+        familyService.removeMember(leaderId, familyId, memberId);
+        var joinedFamilyId = createFamily(memberId);
+        var joinedCode = issueCode(memberId, joinedFamilyId);
+        saveFailedAttempts(memberId, 4);
+
+        assertRejected(
+            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, code)),
+            ErrorCode.FAMILY_BANNED
+        );
+        familyService.joinFamily(memberId, JoinFamily.of(joinedFamilyId, joinedCode));
+        var invited = familyService.findInvitedFamily(memberId, CheckInviteCode.from(joinedCode));
+
+        assertThat(invited.joined()).isTrue();
+    }
+
     private void assertNotFound(ThrowingCallable call) {
+        assertRejected(call, ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    private void assertRejected(ThrowingCallable call, ErrorCode errorCode) {
         assertThatThrownBy(call)
             .isInstanceOfSatisfying(
                 CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+                e -> assertThat(e.getErrorCode()).isEqualTo(errorCode)
             );
+    }
+
+    private String wrongCodeOf(String code) {
+        return code.startsWith("A")
+            ? "B" + code.substring(1)
+            : "A" + code.substring(1);
+    }
+
+    private void saveFailedAttempts(Long memberId, int count) {
+        inviteAttemptLimitRepository.saveAndFlush(
+            InviteAttemptLimitFixture.inviteAttemptLimit()
+                .memberId(memberId)
+                .failedAttempts(count, LocalDateTime.now().minusMinutes(1))
+                .create()
+        );
     }
 
     private String issueCode(Long leaderId, Long familyId) {
