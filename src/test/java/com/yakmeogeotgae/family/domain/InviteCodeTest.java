@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class InviteCodeTest {
 
@@ -34,6 +35,13 @@ class InviteCodeTest {
 
         assertThat(inviteCode.getCode()).isEqualTo("X9Y8Z7");
         assertThat(inviteCode.getExpiresAt()).isEqualTo(LocalDateTime.of(2026, 12, 6, 9, 0, 0));
+    }
+
+    @Covers("61:AC-3")
+    @ParameterizedTest
+    @ValueSource(strings = {"a1b2c3", "a1B2c3", "A1B2C3"})
+    void 입력한_코드는_대문자와_소문자를_구분하지_않고_대문자_코드가_된다(String entered) {
+        assertThat(InviteCode.normalize(entered)).isEqualTo("A1B2C3");
     }
 
     @Covers({"60:AC-4", "R-FAMILY-5"})
