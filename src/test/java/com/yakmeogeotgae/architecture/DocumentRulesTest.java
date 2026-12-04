@@ -96,12 +96,12 @@ class DocumentRulesTest {
     @Covers("39:AC-4")
     @Test
     void 가리킨_문서에_그_이름의_절이_없으면_검사가_실패한다() {
-        write("docs/conventions.md", "# 컨벤션\n## 이름\n");
-        write("AGENTS.md", "`docs/conventions.md`의 \"검증\"을 따른다.\n");
+        write(".claude/rules/conventions.md", "# 컨벤션\n## 이름\n");
+        write("AGENTS.md", "`.claude/rules/conventions.md`의 \"검증\"을 따른다.\n");
 
         assertThat(violations()).singleElement()
             .asString()
-            .contains("AGENTS.md:1", "docs/conventions.md", "검증");
+            .contains("AGENTS.md:1", ".claude/rules/conventions.md", "검증");
     }
 
     @Covers("39:AC-4")
@@ -109,8 +109,8 @@ class DocumentRulesTest {
     @ValueSource(strings = {"## 검증", "### 검증 (ADR-0001)", "- 검증: 자동"})
     void 제목이나_괄호가_붙은_제목이나_항목의_이름이_있으면_통과한다(String section) {
         write("docs/adr/0001-sample.md", "# ADR-0001\n- 상태: 승인\n");
-        write("docs/conventions.md", "# 컨벤션\n" + section + "\n");
-        write("AGENTS.md", "`docs/conventions.md`의 \"검증\"을 따른다.\n");
+        write(".claude/rules/conventions.md", "# 컨벤션\n" + section + "\n");
+        write("AGENTS.md", "`.claude/rules/conventions.md`의 \"검증\"을 따른다.\n");
 
         assertThat(violations()).isEmpty();
     }

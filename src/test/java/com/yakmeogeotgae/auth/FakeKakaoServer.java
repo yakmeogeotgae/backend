@@ -12,7 +12,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 
 /**
- * 카카오의 토큰 정보 조회를 대신하는 가짜 서버. 받은 요청의 {@code Authorization} 헤더를 기록한다. 테스트는 실제 카카오를 호출하지 않는다(`docs/testing.md`의 "대역").
+ * 카카오의 토큰 정보 조회를 대신하는 가짜 서버. 받은 요청의 {@code Authorization} 헤더를 기록한다. 테스트는 실제 카카오를 호출하지 않는다(`.claude/rules/testing.md`의
+ * "대역").
  */
 public final class FakeKakaoServer implements AutoCloseable {
 

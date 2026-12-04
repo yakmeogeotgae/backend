@@ -1,6 +1,11 @@
+---
+paths:
+  - "src/main/java/**/*.java"
+---
+
 # API 설계
 
-클라이언트가 보는 API의 약속이다. "작업하는 사람"은 사람과 AI를 모두 가리킨다. 결정의 이유는 ADR-0005에 있다. 컨트롤러와 DTO의 코드 모양은 `docs/conventions.md`에 있다.
+클라이언트가 보는 API의 약속이다. "작업하는 사람"은 사람과 AI를 모두 가리킨다. 결정의 이유는 ADR-0005에 있다. 컨트롤러와 DTO의 코드 모양은 `.claude/rules/conventions.md`에 있다.
 
 ## 경로와 메서드
 - 작업하는 사람은 API를 REST API 규칙에 따라 **반드시** 설계해야 한다.

@@ -5,11 +5,11 @@ description: "개발을 시작하기 전에 문서 뼈대 만들기, 비밀 값 
 
 # 개발 준비
 
-`docs/guide/documents.md`와 `docs/guide/doc-style.md`를 읽고 시작한다.
+`docs/guide/documents.md`와 `.claude/rules/doc-style.md`를 읽고 시작한다.
 
 ## Workflow
 1. 문서 뼈대를 확인한다. 없는 것만 만든다. **있는 파일은 덮어쓰지 않는다.** 이미 적어 둔 내용을 잃는다.
-   - `docs/project.md`, `docs/architecture.md`, `docs/conventions.md`, `docs/api-design.md`, `docs/testing.md`, `docs/guide/`
+   - `docs/project.md`, `docs/architecture.md`, `.claude/rules/conventions.md`, `.claude/rules/api-design.md`, `.claude/rules/testing.md`, `.claude/rules/doc-style.md`, `docs/guide/`
    - `docs/domain/`, `docs/adr/`, `docs/spec/`, `docs/plan/`, `docs/journal/` (빈 폴더에는 `.gitkeep`)
 2. Git 저장소이면 비밀 값 훅을 켠다: `git config core.hooksPath .claude/hooks`. 이미 다른 값이 있으면 바꾸지 말고 알린다. 기존 훅이 꺼질 수 있다.
 3. `docs/project.md`를 채운다. 저장소에서 알 수 있는 값은 확인해 제안하고, 모르는 값은 묻는다. 아직 정할 수 없는 값은 비워 둔다. "완료 처리 방법"을 자동으로 정하면, PR의 대상이 기본 브랜치일 때도 자동으로 되는지 확인해 알린다. 도구에 따라 저장소에 설정한 특정 브랜치에서만 동작한다. 기본 브랜치가 `.claude/settings.json`의 push 차단 목록에 없으면 추가하자고 알린다.
