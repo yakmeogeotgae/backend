@@ -7,7 +7,8 @@ spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응�
 문서 티켓(.review/diff.patch가 바꾼 파일에 테스트 파일도 제품 코드(`src/main/`)도 없는 티켓)은 테스트 이름 대신
 `경로:줄`, `경로:시작-끝` 형식의 파일 위치를 근거로 쓸 수 있다. 문서 티켓이 아니어도 spec의 상황 칸이 `[문서]`로 시작하는 기준은
 파일 위치를 근거로 쓸 수 있다.
-검사는 파일이 저장소 안에 있는지, 줄이 파일 안인지만 본다.
+검사는 파일이 저장소 안에 있는지, 줄이 파일 안인지만 본다. 리뷰어가 적은 근거의 줄이 지금 파일 밖이면
+마지막 리뷰의 커밋(.review/reviewed-head)에 있던 그 파일에서 다시 본다. 리뷰 뒤에 파일의 줄이 준 경우다.
 리뷰할 때의 spec(.review/spec-reviewed.md)과 비교해, 그 뒤에 추가했거나 바꾼 수용 기준은 '확인 못 함'만 허용한다.
 테스트가 수용 기준을 제대로 검증하는지, 통과하는지는 확인하지 않는다.
 종료 코드: 0 통과, 1 문제 있음.
@@ -16,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -104,8 +106,26 @@ def is_doc_criterion(cells):
     return len(cells) > 1 and cells[1].startswith("[문서]")
 
 
-def check_location(name, location, root):
-    """`경로:줄`이나 `경로:시작-끝`의 파일이 저장소 안에 있고 줄이 파일 안인지 본다."""
+def lines_at_review(relative, root):
+    """마지막 리뷰의 커밋(.review/reviewed-head)에 있던 파일의 줄 수. 커밋이나 그 파일을 읽지 못하면 None."""
+    head = root / ".review" / "reviewed-head"
+    if not head.is_file():
+        return None
+    commit = head.read_text(encoding="utf-8", errors="replace").strip()
+    if not re.fullmatch(r"[0-9a-f]{7,64}", commit):
+        return None
+    try:
+        shown = subprocess.run(["git", "-C", str(root), "show", f"{commit}:{relative}"], capture_output=True)
+    except OSError:
+        return None
+    return len(shown.stdout.decode("utf-8", errors="replace").splitlines()) if shown.returncode == 0 else None
+
+
+def check_location(name, location, root, by_reviewer=False):
+    """`경로:줄`이나 `경로:시작-끝`의 파일이 저장소 안에 있고 줄이 파일 안인지 본다.
+
+    리뷰어가 적은 근거(by_reviewer)는 줄이 지금 파일 밖이어도 마지막 리뷰의 커밋에 있던 그 파일 안이면 통과한다.
+    """
     found = LOCATION.match(location)
     path = (root / found.group(1)).resolve()
     if not path.is_file() or not path.is_relative_to(root.resolve()):
@@ -113,8 +133,14 @@ def check_location(name, location, root):
     start = int(found.group(2))
     end = int(found.group(3) or start)
     total = len(path.read_text(encoding="utf-8", errors="replace").splitlines())
-    if start < 1 or end < start or end > total:
+    if start < 1 or end < start:
         return [f"{name}: 근거의 줄이 파일 밖: {location} (파일은 {total}줄)"]
+    if end > total:
+        reviewed = lines_at_review(found.group(1), root) if by_reviewer else None
+        if reviewed is None:
+            return [f"{name}: 근거의 줄이 파일 밖: {location} (파일은 {total}줄)"]
+        if end > reviewed:
+            return [f"{name}: 근거의 줄이 파일 밖: {location} (파일은 {total}줄, 마지막 리뷰의 커밋에서는 {reviewed}줄)"]
     return []
 
 
@@ -192,9 +218,9 @@ def check_acceptance(data, root):
                 if set(re.findall(r"`([^`]+)`", row[1])) != set(tests):
                     problems.append(f"{name}: 테스트가 리뷰어 응답과 다름. 리뷰 뒤에 추가한 것은 addedAfterReview에 적는다")
         accepts_location = doc_ticket or is_doc_criterion(current.get(name, []))
-        for test in tests + added:
+        for test, by_reviewer in [(test, True) for test in tests] + [(test, False) for test in added]:
             if accepts_location and LOCATION.match(test):
-                problems += check_location(name, test, root)
+                problems += check_location(name, test, root, by_reviewer)
                 continue
             pattern = re.compile(r"(?<!\w)" + re.escape(test) + r"(?!\w)")
             if not any(pattern.search(text) for text in sources):
