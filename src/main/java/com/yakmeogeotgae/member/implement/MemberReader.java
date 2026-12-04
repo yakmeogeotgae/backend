@@ -5,6 +5,8 @@ import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.util.Collection;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +20,11 @@ public class MemberReader {
     public Member find(Long memberId) {
         return memberRepository.findByIdAndStatus(memberId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
+    /** 받은 ID의 회원을 찾는다. 없거나 탈퇴한 회원은 결과에서 빠진다. */
+    public List<Member> findAll(Collection<Long> memberIds) {
+        return memberRepository.findAllByIdInAndStatus(memberIds, EntityStatus.ACTIVE);
     }
 
     /**

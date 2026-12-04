@@ -15,8 +15,8 @@ class ArchitectureTest {
     static final ArchRule 계층의_의존은_한_방향으로만_흐른다 = ArchitectureRules.layers(ROOT);
 
     @ArchTest
-    static final ArchRule 외부_연동_계층은_구현_계층의_인터페이스만_참조한다 = ArchitectureRules
-        .externalUsesImplementInterfacesOnly(ROOT);
+    static final ArchRule 외부_연동_계층은_구현_계층의_인터페이스와_record만_참조한다 = ArchitectureRules
+        .externalUsesImplementInterfacesAndRecordsOnly(ROOT);
 
     @ArchTest
     static final ArchRule 도메인_계층은_다른_계층을_참조하지_않는다 = ArchitectureRules.domainDependsOnNoLayer(ROOT);

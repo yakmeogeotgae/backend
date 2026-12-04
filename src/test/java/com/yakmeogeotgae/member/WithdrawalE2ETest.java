@@ -2,22 +2,36 @@ package com.yakmeogeotgae.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.yakmeogeotgae.auth.FakeAppleAuthorizationClient.Revocation;
 import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** 가입한 회원이 탈퇴하고 같은 소셜 계정으로 다시 가입하는 시나리오다. 카카오는 fake다. */
+/** 가입한 회원이 탈퇴하고 같은 소셜 계정으로 다시 가입하는 시나리오다. 카카오와 Apple은 fake다. */
 @E2ETest
+@ExtendWith(OutputCaptureExtension.class)
 @RequiredArgsConstructor
 class WithdrawalE2ETest {
+
+    private static final String APPLE_TOKEN = "apple-id-token-for-sign-up";
+    private static final String APPLE_MEMBER_ID = "001234.apple-member.0001";
+    private static final String CLIENT_ID = "com.yakmeogeotgae.android";
+    private static final String CODE = "c1a2b3d4e5f6.0.abcd.authorization-code";
+    private static final String IDENTITY_TOKEN = "eyJraWQiOiJhcHBsZSJ9.identity-token-for-withdrawal.signature";
 
     private static final String KAKAO_TOKEN = "kakao-token-1";
     private static final String SIGN_UP_REQUEST = """
@@ -36,6 +50,7 @@ class WithdrawalE2ETest {
         """;
 
     private final FakeSocialTokenClients providers;
+    private final JdbcTemplate jdbcTemplate;
 
     @LocalServerPort
     private int port;
@@ -63,6 +78,55 @@ class WithdrawalE2ETest {
         post("/v1/auth/login", LOGIN_REQUEST, 404);
         String second = post("/v1/members", SIGN_UP_REQUEST, 201);
         assertThat(string(second, "id")).isNotEqualTo(string(first, "id"));
+    }
+
+    @Covers({"68:AC-1", "68:AC-8"})
+    @Test
+    void Apple_회원이_인가_코드와_ID_토큰으로_탈퇴하면_Apple_토큰이_해지되고_두_값은_로그와_DB에_남지_않는다(CapturedOutput output) {
+        providers.apple().confirm(APPLE_TOKEN, APPLE_MEMBER_ID);
+        providers.appleAuthorization().confirm(IDENTITY_TOKEN, APPLE_MEMBER_ID, CLIENT_ID);
+        String signUp = post(
+            "/v1/members",
+            SIGN_UP_REQUEST.replace("KAKAO", "APPLE").replace(KAKAO_TOKEN, APPLE_TOKEN),
+            201
+        );
+        String accessToken = string(signUp, "accessToken");
+
+        client.method(HttpMethod.DELETE)
+            .uri("/v1/members/me")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""
+                {"authorizationCode": "%s", "identityToken": "%s"}
+                """.formatted(CODE, IDENTITY_TOKEN))
+            .exchange()
+            .expectStatus()
+            .isEqualTo(200);
+
+        assertThat(providers.appleAuthorization().revocations()).containsExactly(new Revocation(CLIENT_ID, CODE));
+        send(HttpMethod.GET, "/v1/members/me", accessToken, 404);
+        assertThat(output.getAll()).doesNotContain(CODE, IDENTITY_TOKEN);
+        assertNotStored(CODE, IDENTITY_TOKEN);
+    }
+
+    private void assertNotStored(String... values) {
+        List<Map<String, Object>> columns = jdbcTemplate.queryForList("""
+            SELECT table_name, column_name FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
+              AND (LOWER(data_type) LIKE '%char%' OR LOWER(data_type) LIKE '%text%')
+            """);
+        assertThat(columns).isNotEmpty();
+        for (Map<String, Object> column : columns) {
+            for (String value : values) {
+                Integer found = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM %s WHERE %s LIKE ?"
+                        .formatted(column.get("table_name"), column.get("column_name")),
+                    Integer.class,
+                    "%" + value + "%"
+                );
+                assertThat(found).as("%s.%s", column.get("table_name"), column.get("column_name")).isZero();
+            }
+        }
     }
 
     private String post(String path, String requestBody, int expectedStatus) {

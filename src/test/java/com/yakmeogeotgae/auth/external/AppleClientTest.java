@@ -11,6 +11,7 @@ import io.jsonwebtoken.Jwts;
 import java.security.KeyPair;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.function.Function;
@@ -53,11 +54,7 @@ class AppleClientTest {
     @Test
     void ID_토큰의_대상이_앱_ID_목록_중_하나면_받는다() {
         AppleClient client = new AppleClient(
-            new AppleProperties(
-                List.of("com.yakmeogeotgae.ios", "com.yakmeogeotgae.android"),
-                apple.baseUrl(),
-                Duration.ofSeconds(3)
-            )
+            apple.clientProperties(List.of("com.yakmeogeotgae.ios", "com.yakmeogeotgae.android"), Duration.ofSeconds(3))
         );
         String idToken = apple.idToken(builder -> builder.audience().single("com.yakmeogeotgae.android"));
 
@@ -150,7 +147,7 @@ class AppleClientTest {
     @Test
     void Apple의_응답_제한_시간은_설정이_없으면_3초다() {
         new ApplicationContextRunner().withUserConfiguration(BindingConfiguration.class)
-            .withPropertyValues("apple.client-ids=" + FakeAppleServer.CLIENT_ID)
+            .withPropertyValues(FakeAppleServer.REQUIRED_PROPERTIES)
             .run(
                 context -> assertThat(context.getBean(AppleProperties.class).timeout()).isEqualTo(Duration.ofSeconds(3))
             );
@@ -161,6 +158,7 @@ class AppleClientTest {
     @ValueSource(strings = {"apple.client-ids=", "apple.client-ids= , ", "apple.api-base-url=http://localhost"})
     void 앱_ID_목록이_없거나_비면_시작하지_못한다(String property) {
         new ApplicationContextRunner().withUserConfiguration(BindingConfiguration.class)
+            .withPropertyValues(requiredPropertiesWithoutClientIds())
             .withPropertyValues(property)
             .run(context -> assertThat(context).hasFailed());
     }
@@ -169,6 +167,7 @@ class AppleClientTest {
     @Test
     void 쉼표로_나눈_앱_ID를_목록으로_받는다() {
         new ApplicationContextRunner().withUserConfiguration(BindingConfiguration.class)
+            .withPropertyValues(FakeAppleServer.REQUIRED_PROPERTIES)
             .withPropertyValues("apple.client-ids=com.yakmeogeotgae.ios,com.yakmeogeotgae.android")
             .run(
                 context -> assertThat(context.getBean(AppleProperties.class).clientIds())
@@ -185,7 +184,13 @@ class AppleClientTest {
     }
 
     private AppleClient client(Duration timeout) {
-        return new AppleClient(new AppleProperties(List.of(FakeAppleServer.CLIENT_ID), apple.baseUrl(), timeout));
+        return new AppleClient(apple.clientProperties(List.of(FakeAppleServer.CLIENT_ID), timeout));
+    }
+
+    private static String[] requiredPropertiesWithoutClientIds() {
+        return Arrays.stream(FakeAppleServer.REQUIRED_PROPERTIES)
+            .filter(property -> !property.startsWith("apple.client-ids="))
+            .toArray(String[]::new);
     }
 
     /** 예외와 그 원인들의 메시지를 이어 붙인다. 토큰 원문이 로그에 남는지 확인하는 데 쓴다. */
