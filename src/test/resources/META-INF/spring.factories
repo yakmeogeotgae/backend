@@ -1,5 +1,6 @@
 org.springframework.test.context.ContextCustomizerFactory=\
 com.yakmeogeotgae.shared.TestDatabaseContextCustomizerFactory,\
-com.yakmeogeotgae.auth.FakeSocialTokenClientsContextCustomizerFactory
+com.yakmeogeotgae.auth.FakeSocialTokenClientsContextCustomizerFactory,\
+com.yakmeogeotgae.auth.AppleTestKeyContextCustomizerFactory
 org.springframework.test.context.TestExecutionListener=\
 com.yakmeogeotgae.auth.FakeSocialTokenClientsResetListener

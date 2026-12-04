@@ -1,11 +1,13 @@
 package com.yakmeogeotgae.member.application;
 
+import com.yakmeogeotgae.auth.implement.AppleTokenRevoker;
 import com.yakmeogeotgae.auth.implement.ProviderTokenVerifier;
 import com.yakmeogeotgae.auth.implement.SocialIdentity;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
+import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
@@ -28,6 +30,7 @@ public class MemberService {
     private final MemberManager memberManager;
     private final SignUpManager signUpManager;
     private final WithdrawalManager withdrawalManager;
+    private final AppleTokenRevoker appleTokenRevoker;
 
     public SignUpResult signUp(NewSignUpConsent consent, NewSocialAccount social, NewMemberProfile profile) {
         Member newMember = memberManager.newMember(
@@ -53,10 +56,14 @@ public class MemberService {
         return memberManager.update(memberId, profile.nickname(), profile.profileIcon());
     }
 
-    public void withdraw(Long memberId) {
-        withdrawalManager.withdraw(memberId);
+    /** 탈퇴를 먼저 저장하고, 트랜잭션 밖에서 Apple 토큰을 해지한다. 해지하지 못해도 탈퇴는 남는다. */
+    public void withdraw(Long memberId, RevokeAppleToken revokeAppleToken) {
+        SocialIdentity unlinked = withdrawalManager.withdraw(memberId);
 
         log.info("[MemberService] 탈퇴 - memberId={}", memberId);
+
+        appleTokenRevoker
+            .revoke(memberId, unlinked, revokeAppleToken.authorizationCode(), revokeAppleToken.identityToken());
     }
 
 }

@@ -11,7 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** 가입한 회원이 가족을 만들고 내 가족 목록에서 확인하는 시나리오와, 만든 가족의 초대 코드를 만들고 보는 시나리오다. 카카오는 fake다. */
+/** 가입한 회원이 가족을 만들고 내 가족 목록과 구성원 목록에서 확인하는 시나리오와, 만든 가족의 초대 코드를 만들고 보는 시나리오다. 카카오는 fake다. */
 @E2ETest
 class FamilyE2ETest {
 
@@ -41,11 +41,44 @@ class FamilyE2ETest {
             .doesNotContain("\"leader\":false");
     }
 
+    @Covers({"59:AC-1", "59:AC-3"})
+    @Test
+    void 가족을_만든_회원은_구성원_목록에서_자기를_가족장으로_보고_구성원이_아닌_회원은_그_목록을_보지_못한다() {
+        String leader = "Bearer " + signUp("kakao-token-1", "98765", "콩이 누나");
+        String outsider = "Bearer " + signUp("kakao-token-2", "12345", "콩이 형");
+        String familyId = create(leader, "우리 가족");
+
+        String members = client.get()
+            .uri("/v1/families/{familyId}/members", familyId)
+            .header(HttpHeaders.AUTHORIZATION, leader)
+            .exchange()
+            .expectStatus()
+            .isEqualTo(200)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+        String rejected = client.get()
+            .uri("/v1/families/{familyId}/members", familyId)
+            .header(HttpHeaders.AUTHORIZATION, outsider)
+            .exchange()
+            .expectStatus()
+            .isEqualTo(404)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+
+        assertThat(members).contains("\"nickname\":\"콩이 누나\"")
+            .contains("\"profileIcon\":\"ICON_1\"")
+            .contains("\"leader\":true")
+            .doesNotContain("콩이 형");
+        assertThat(rejected).contains("\"code\":\"DEFAULT_NOT_FOUND\"");
+    }
+
     @Covers({"60:AC-1", "60:AC-2", "60:AC-3", "60:AC-5"})
     @Test
     void 가족장은_빈_목록에서_시작해_만든_코드를_보고_다시_만들면_새_코드_하나만_본다() {
         String authorization = "Bearer " + signUp();
-        String familyId = valueOf(create(authorization, "우리 가족"), "id");
+        String familyId = create(authorization, "우리 가족");
         String before = findInviteCodes(authorization, familyId);
 
         String issued = valueOf(issueInviteCode(authorization, familyId), "code");
@@ -62,21 +95,25 @@ class FamilyE2ETest {
     }
 
     private String signUp() {
-        providers.kakao().confirm("kakao-token-1", "98765");
+        return signUp("kakao-token-1", "98765", "콩이 누나");
+    }
+
+    private String signUp(String providerToken, String providerMemberId, String nickname) {
+        providers.kakao().confirm(providerToken, providerMemberId);
         String body = client.post()
             .uri("/v1/members")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""
                 {
                   "provider": "KAKAO",
-                  "providerToken": "kakao-token-1",
-                  "nickname": "콩이 누나",
+                  "providerToken": "%s",
+                  "nickname": "%s",
                   "profileIcon": "ICON_1",
                   "termsAgreed": true,
                   "privacyAgreed": true,
                   "ageConfirmed": true
                 }
-                """)
+                """.formatted(providerToken, nickname))
             .exchange()
             .expectStatus()
             .isEqualTo(201)
@@ -87,8 +124,9 @@ class FamilyE2ETest {
         return valueOf(body, "accessToken");
     }
 
+    /** 만든 가족의 id를 돌려준다. */
     private String create(String authorization, String name) {
-        return client.post()
+        String body = client.post()
             .uri("/v1/families")
             .header(HttpHeaders.AUTHORIZATION, authorization)
             .contentType(MediaType.APPLICATION_JSON)
@@ -99,6 +137,8 @@ class FamilyE2ETest {
             .expectBody(String.class)
             .returnResult()
             .getResponseBody();
+
+        return valueOf(body, "id");
     }
 
     private String issueInviteCode(String authorization, String familyId) {
@@ -125,14 +165,6 @@ class FamilyE2ETest {
             .getResponseBody();
     }
 
-    /** 응답 본문에서 문자열 필드의 값을 꺼낸다. */
-    private static String valueOf(String body, String field) {
-        String prefix = "\"%s\":\"".formatted(field);
-        int start = body.indexOf(prefix) + prefix.length();
-
-        return body.substring(start, body.indexOf('"', start));
-    }
-
     private String findFamilies(String authorization) {
         return client.get()
             .uri("/v1/families")
@@ -143,6 +175,14 @@ class FamilyE2ETest {
             .expectBody(String.class)
             .returnResult()
             .getResponseBody();
+    }
+
+    /** 응답 본문에서 문자열 필드의 값을 꺼낸다. */
+    private static String valueOf(String body, String field) {
+        String prefix = "\"%s\":\"".formatted(field);
+        int start = body.indexOf(prefix) + prefix.length();
+
+        return body.substring(start, body.indexOf('"', start));
     }
 
 }

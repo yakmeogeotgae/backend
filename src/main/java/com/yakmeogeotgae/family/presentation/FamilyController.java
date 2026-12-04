@@ -1,9 +1,11 @@
 package com.yakmeogeotgae.family.presentation;
 
 import com.yakmeogeotgae.family.application.FamilyService;
+import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.InviteCode;
 import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
+import com.yakmeogeotgae.family.presentation.dto.FamilyMemberResponse;
 import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
@@ -48,6 +50,21 @@ class FamilyController extends FamilyControllerDocs {
             .toList();
 
         return ApiResponse.success(families);
+    }
+
+    @Override
+    @GetMapping("/{familyId}/members")
+    public ApiResponse<List<FamilyMemberResponse>> findMembers(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId
+    ) {
+        FamilyWithMembers familyWithMembers = familyService.findMembers(memberId, familyId);
+        List<FamilyMemberResponse> members = familyWithMembers.members()
+            .stream()
+            .map(member -> FamilyMemberResponse.of(member, familyWithMembers.family()))
+            .toList();
+
+        return ApiResponse.success(members);
     }
 
     @Override
