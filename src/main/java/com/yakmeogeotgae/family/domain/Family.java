@@ -3,6 +3,8 @@ package com.yakmeogeotgae.family.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.yakmeogeotgae.shared.entity.BaseEntity;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -34,6 +36,13 @@ public class Family extends BaseEntity {
 
     public boolean isLeader(Long memberId) {
         return leaderId.equals(memberId);
+    }
+
+    /** 내보낼 수 있는 대상인지 확인한다. 가족장은 구성원이어야 해 내보내지 못한다(R-FAMILY-1). */
+    public void validateRemovable(Long memberId) {
+        if (isLeader(memberId)) {
+            throw new CustomException(ErrorCode.DEFAULT_CONFLICT);
+        }
     }
 
 }
