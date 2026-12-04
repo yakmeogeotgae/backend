@@ -6,6 +6,8 @@ import com.yakmeogeotgae.family.domain.FamilyName;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -30,13 +32,46 @@ public class FamilyManager {
         return family;
     }
 
-    /** 회원을 가족의 구성원으로 받는다. 이미 구성원이면 그대로 둔다(R-FAMILY-2). */
+    /** 회원을 가족의 구성원으로 받는다. 이미 구성원이면 그대로 두고, 내보냈던 기록은 되살린다(R-FAMILY-2). 차단된 회원은 거절한다(R-FAMILY-3). */
+    @Transactional
     public void join(Long familyId, Long memberId) {
-        if (familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE)) {
-            return;
-        }
+        familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId)
+            .ifPresentOrElse(
+                FamilyMember::rejoin,
+                () -> familyMemberRepository.save(FamilyMember.join(familyId, memberId))
+            );
+    }
 
-        familyMemberRepository.save(FamilyMember.join(familyId, memberId));
+    /** 가족에서 구성원을 내보낸다. 가족장이면 충돌로, 구성원이 아닌 회원이면 리소스를 찾을 수 없다고 거절한다. */
+    @Transactional
+    public void remove(Family family, Long memberId) {
+        family.validateRemovable(memberId);
+
+        FamilyMember familyMember = familyMemberRepository
+            .findByFamilyIdAndMemberIdAndStatus(family.getId(), memberId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+
+        familyMember.remove(LocalDateTime.now());
+    }
+
+    /** 가족에서 차단된 회원의 차단을 푼다. 차단되지 않은 회원이면 리소스를 찾을 수 없다고 거절한다. */
+    @Transactional
+    public void unban(Long familyId, Long memberId) {
+        FamilyMember familyMember = familyMemberRepository
+            .findByFamilyIdAndMemberIdAndBanned(familyId, memberId, true)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+
+        familyMember.unban();
+    }
+
+    /** 회원이 확인한 내보내짐 안내를 없앤다. 그 가족의 안내가 없으면 리소스를 찾을 수 없다고 거절한다. */
+    @Transactional
+    public void confirmRemovalNotice(Long familyId, Long memberId) {
+        FamilyMember familyMember = familyMemberRepository
+            .findByFamilyIdAndMemberIdAndRemovalNoticePending(familyId, memberId, true)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+
+        familyMember.confirmRemovalNotice();
     }
 
     @Transactional

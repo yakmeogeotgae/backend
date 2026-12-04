@@ -22,4 +22,15 @@ public interface FamilyRepository extends JpaRepository<Family, Long> {
         """)
     List<Family> findJoinedBy(Long memberId, EntityStatus status);
 
+    @Query("""
+        SELECT family FROM Family family
+        WHERE family.status = :status
+          AND family.id IN (
+              SELECT member.familyId FROM FamilyMember member
+              WHERE member.memberId = :memberId
+                AND member.removalNoticePending = :removalNoticePending
+          )
+        """)
+    List<Family> findByRemovalNotice(Long memberId, boolean removalNoticePending, EntityStatus status);
+
 }

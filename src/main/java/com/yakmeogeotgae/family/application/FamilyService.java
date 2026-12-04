@@ -72,6 +72,49 @@ public class FamilyService {
         log.info("[FamilyService] 가족 삭제 - familyId={}, memberId={}", family.getId(), memberId);
     }
 
+    public void removeMember(Long memberId, Long familyId, Long targetMemberId) {
+        Family family = familyReader.findForLeader(familyId, memberId);
+
+        familyManager.remove(family, targetMemberId);
+
+        log.info(
+            "[FamilyService] 구성원 내보내기 - familyId={}, memberId={}, targetMemberId={}",
+            family.getId(),
+            memberId,
+            targetMemberId
+        );
+    }
+
+    public List<Member> findBannedMembers(Long memberId, Long familyId) {
+        Family family = familyReader.findForLeader(familyId, memberId);
+        List<Long> memberIds = familyReader.findBannedMemberIds(family.getId());
+
+        return memberReader.findAll(memberIds);
+    }
+
+    public void unbanMember(Long memberId, Long familyId, Long targetMemberId) {
+        Family family = familyReader.findForLeader(familyId, memberId);
+
+        familyManager.unban(family.getId(), targetMemberId);
+
+        log.info(
+            "[FamilyService] 차단 해제 - familyId={}, memberId={}, targetMemberId={}",
+            family.getId(),
+            memberId,
+            targetMemberId
+        );
+    }
+
+    public List<Family> findRemovalNotices(Long memberId) {
+        return familyReader.findWithRemovalNotice(memberId);
+    }
+
+    public void confirmRemovalNotice(Long memberId, Long familyId) {
+        familyManager.confirmRemovalNotice(familyId, memberId);
+
+        log.info("[FamilyService] 내보내짐 안내 확인 - familyId={}, memberId={}", familyId, memberId);
+    }
+
     public InviteCode issueInviteCode(Long memberId, Long familyId) {
         Family family = familyReader.findForLeader(familyId, memberId);
         InviteCode inviteCode = inviteCodeManager.issue(family.getId());
@@ -91,7 +134,7 @@ public class FamilyService {
     public InvitedFamily findInvitedFamily(Long memberId, CheckInviteCode checkInviteCode) {
         InviteCode inviteCode = inviteCodeReader.findUsableByCode(checkInviteCode.code());
         Family family = familyReader.find(inviteCode.getFamilyId());
-        boolean joined = familyReader.existsMember(family.getId(), memberId);
+        boolean joined = familyReader.existsMemberForInvite(family.getId(), memberId);
 
         return InvitedFamily.of(family, joined);
     }

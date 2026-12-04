@@ -54,4 +54,11 @@ public class Family extends BaseEntity {
         members.forEach(member -> member.delete(now));
     }
 
+    /** 내보낼 수 있는 대상인지 확인한다. 가족장은 구성원이어야 해 내보내지 못한다(R-FAMILY-1). */
+    public void validateRemovable(Long memberId) {
+        if (isLeader(memberId)) {
+            throw new CustomException(ErrorCode.DEFAULT_CONFLICT);
+        }
+    }
+
 }

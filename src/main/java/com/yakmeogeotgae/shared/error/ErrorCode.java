@@ -34,6 +34,7 @@ public enum ErrorCode {
 
     // FAMILY
     FAMILY_HAS_OTHER_MEMBERS       (HttpStatus.CONFLICT, "다른 구성원이 있는 가족은 삭제할 수 없습니다.", LogLevel.INFO),
+    FAMILY_BANNED                  (HttpStatus.FORBIDDEN, "이 가족에 참여할 수 없습니다. 가족장에게 확인해 주세요.", LogLevel.WARN),
 
     // @formatter:on
     ;

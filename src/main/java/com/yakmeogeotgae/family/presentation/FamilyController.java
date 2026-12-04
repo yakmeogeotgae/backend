@@ -5,6 +5,7 @@ import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.application.dto.InvitedFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.InviteCode;
+import com.yakmeogeotgae.family.presentation.dto.BannedMemberResponse;
 import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyJoinRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyMemberResponse;
@@ -13,6 +14,7 @@ import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
 import com.yakmeogeotgae.family.presentation.dto.InvitedFamilyResponse;
+import com.yakmeogeotgae.family.presentation.dto.RemovalNoticeResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
@@ -90,6 +92,63 @@ class FamilyController extends FamilyControllerDocs {
             .toList();
 
         return ApiResponse.success(members);
+    }
+
+    @Override
+    @DeleteMapping("/families/{familyId}/members/{memberId}")
+    public ApiResponse<Void> removeMember(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable("memberId") Long targetMemberId
+    ) {
+        familyService.removeMember(memberId, familyId, targetMemberId);
+
+        return ApiResponse.success();
+    }
+
+    @Override
+    @GetMapping("/families/{familyId}/bans")
+    public ApiResponse<List<BannedMemberResponse>> findBannedMembers(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId
+    ) {
+        List<BannedMemberResponse> bannedMembers = familyService.findBannedMembers(memberId, familyId)
+            .stream()
+            .map(BannedMemberResponse::from)
+            .toList();
+
+        return ApiResponse.success(bannedMembers);
+    }
+
+    @Override
+    @DeleteMapping("/families/{familyId}/bans/{memberId}")
+    public ApiResponse<Void> unbanMember(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable("memberId") Long targetMemberId
+    ) {
+        familyService.unbanMember(memberId, familyId, targetMemberId);
+
+        return ApiResponse.success();
+    }
+
+    @Override
+    @GetMapping("/removal-notices")
+    public ApiResponse<List<RemovalNoticeResponse>> findRemovalNotices(@AuthMember Long memberId) {
+        List<RemovalNoticeResponse> removalNotices = familyService.findRemovalNotices(memberId)
+            .stream()
+            .map(RemovalNoticeResponse::from)
+            .toList();
+
+        return ApiResponse.success(removalNotices);
+    }
+
+    @Override
+    @DeleteMapping("/removal-notices/{familyId}")
+    public ApiResponse<Void> confirmRemovalNotice(@AuthMember Long memberId, @PathVariable Long familyId) {
+        familyService.confirmRemovalNotice(memberId, familyId);
+
+        return ApiResponse.success();
     }
 
     @Override

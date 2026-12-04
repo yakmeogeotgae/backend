@@ -44,6 +44,12 @@ public abstract class BaseEntity {
         this.deletedAt = now;
     }
 
+    /** 삭제한 것을 되살린다. */
+    public void restore() {
+        this.status = EntityStatus.ACTIVE;
+        this.deletedAt = null;
+    }
+
     public boolean isDeleted() {
         return status == EntityStatus.DELETED;
     }

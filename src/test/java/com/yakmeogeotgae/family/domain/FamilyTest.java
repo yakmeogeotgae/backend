@@ -67,6 +67,18 @@ class FamilyTest {
         assertThat(members).noneMatch(FamilyMember::isDeleted);
     }
 
+    @Covers({"62:AC-2", "R-FAMILY-1"})
+    @Test
+    void 가족장을_내보낼_대상으로_받으면_충돌로_거절한다() {
+        Family family = Family.create(new FamilyName("우리 가족"), CREATOR_ID);
+
+        assertThatThrownBy(() -> family.validateRemovable(CREATOR_ID))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_CONFLICT)
+            );
+    }
+
     private FamilyMember member(Long memberId) {
         return FamilyMember.join(1L, memberId);
     }
