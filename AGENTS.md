@@ -14,7 +14,8 @@ AI는 작업을 시작하기 전에 아래 파일을 **반드시** 읽어야 한
 | 파일 | 내용 |
 |---|---|
 | `docs/guide/documents.md` | 문서 정책과 양식 |
-| `docs/architecture.md` | 구조와 의존 방향 |
+| `docs/architecture.md` | 구조, 의존 방향, 계층의 책임, 트랜잭션 |
 | `docs/conventions.md` | 코드 작성 방법 |
+| `docs/api-design.md` | 클라이언트가 보는 API의 약속 |
 | `docs/testing.md` | 테스트 규칙 |
 | `docs/domain/`, `docs/adr/` | 도메인과 결정 |
