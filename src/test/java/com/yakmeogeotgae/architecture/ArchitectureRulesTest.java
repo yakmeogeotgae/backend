@@ -217,6 +217,45 @@ class ArchitectureRulesTest {
         }).doesNotThrowAnyException();
     }
 
+    @Covers("83:AC-4")
+    @ParameterizedTest
+    @CsvSource({
+        "localdatetime,Violator",
+        "localdate,Violator",
+        "instant,Violator",
+        "clock,Violator",
+        "methodreference,Violator",
+        "currenttimemillis,Violator",
+        "newdate,Violator",
+        "baseentity,BaseEntity"})
+    void 도메인_객체가_현재_시각을_직접_읽으면_현재_시각_검사가_실패한다(String violation, String className) {
+        String root = "archfixture.domainnow." + violation;
+
+        assertThatThrownBy(() -> ArchitectureRules.domainReadsNoCurrentTime(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining(className);
+    }
+
+    @Covers("83:AC-6")
+    @ParameterizedTest
+    @ValueSource(strings = {"forupdate", "withlock", "fetchjoin", "startforupdate", "startwithlock", "startfetchjoin"})
+    void 구현_계층의_메서드_이름에_인프라_용어가_있으면_이름_검사가_실패한다(String violation) {
+        String root = "archfixture.implementname." + violation;
+
+        assertThatThrownBy(() -> ArchitectureRules.implementMethodNamesHaveNoInfraTerms(root).check(classesIn(root)))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Violator");
+    }
+
+    @Covers("83:AC-7")
+    @Test
+    void 구현_계층이_이름에_인프라_용어가_든_저장소_메서드를_불러도_이름_검사를_통과한다() {
+        String root = "archfixture.implementname.repositorycall";
+
+        assertThatCode(() -> ArchitectureRules.implementMethodNamesHaveNoInfraTerms(root).check(classesIn(root)))
+            .doesNotThrowAnyException();
+    }
+
     private static JavaClasses classesIn(String root) {
         return new ClassFileImporter().importPackages(root);
     }

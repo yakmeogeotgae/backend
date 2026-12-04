@@ -22,6 +22,9 @@ class ArchitectureTest {
     static final ArchRule 도메인_계층은_다른_계층을_참조하지_않는다 = ArchitectureRules.domainDependsOnNoLayer(ROOT);
 
     @ArchTest
+    static final ArchRule 도메인_객체는_현재_시각을_직접_읽지_않는다 = ArchitectureRules.domainReadsNoCurrentTime(ROOT);
+
+    @ArchTest
     static final ArchRule 응용_계층의_클래스는_다른_응용_계층의_클래스를_부르지_않는다 = ArchitectureRules
         .applicationCallsNoApplication(ROOT);
 
@@ -74,6 +77,10 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule Reader의_공개_메서드는_find_exists_count로_시작한다 = ArchitectureRules
         .readerMethodsStartWithQueryVerb(ROOT);
+
+    @ArchTest
+    static final ArchRule 구현_계층의_메서드_이름에는_인프라_용어가_없다 = ArchitectureRules
+        .implementMethodNamesHaveNoInfraTerms(ROOT);
 
     @ArchTest
     static final ArchRule 도메인_사이에_순환이_없다 = ArchitectureRules.noCyclesBetweenDomains(ROOT);
