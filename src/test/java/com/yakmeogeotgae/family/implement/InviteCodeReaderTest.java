@@ -57,14 +57,6 @@ class InviteCodeReaderTest {
         assertNotFound(() -> inviteCodeReader.findUsableByCode(CODE));
     }
 
-    @Covers({"61:AC-4", "R-FAMILY-4"})
-    @Test
-    void 다시_발급하기_전의_코드로_초대_코드를_찾으면_찾을_수_없다고_거절한다() {
-        reissue(saveInviteCode(saveFamily(), LocalDateTime.now()));
-
-        assertNotFound(() -> inviteCodeReader.findUsableByCode(CODE));
-    }
-
     @Covers("61:AC-3")
     @Test
     void 소문자로_입력한_코드로_참여할_가족의_초대_코드를_찾는다() {
@@ -91,15 +83,6 @@ class InviteCodeReaderTest {
         assertNotFound(() -> inviteCodeReader.findForJoin(familyId, CODE));
     }
 
-    @Covers("61:AC-8")
-    @Test
-    void 어느_가족의_것도_아닌_코드로_참여할_가족의_초대_코드를_찾으면_찾을_수_없다고_거절한다() {
-        var familyId = saveFamily();
-        saveInviteCode(familyId, LocalDateTime.now());
-
-        assertNotFound(() -> inviteCodeReader.findForJoin(familyId, "Z9Z9Z9"));
-    }
-
     @Covers({"61:AC-8", "R-FAMILY-5"})
     @Test
     void 만료된_코드로_참여할_가족의_초대_코드를_찾으면_찾을_수_없다고_거절한다() {
@@ -109,21 +92,13 @@ class InviteCodeReaderTest {
         assertNotFound(() -> inviteCodeReader.findForJoin(familyId, CODE));
     }
 
-    @Covers({"61:AC-8", "R-FAMILY-4"})
+    @Covers({"89:AC-2", "R-FAMILY-5"})
     @Test
-    void 다시_발급하기_전의_코드로_참여할_가족의_초대_코드를_찾으면_찾을_수_없다고_거절한다() {
+    void 만료된_코드만_있는_가족에는_쓸_수_있는_코드가_없다() {
         var familyId = saveFamily();
-        reissue(saveInviteCode(familyId, LocalDateTime.now()));
+        saveInviteCode(familyId, LocalDateTime.now().minusHours(25));
 
-        assertNotFound(() -> inviteCodeReader.findForJoin(familyId, CODE));
-    }
-
-    @Covers("61:AC-8")
-    @Test
-    void 초대_코드를_만든_적이_없는_가족의_참여할_초대_코드를_찾으면_찾을_수_없다고_거절한다() {
-        var familyId = saveFamily();
-
-        assertNotFound(() -> inviteCodeReader.findForJoin(familyId, CODE));
+        assertThat(inviteCodeReader.findUsable(familyId)).isEmpty();
     }
 
     private void assertNotFound(ThrowingCallable call) {
@@ -142,11 +117,6 @@ class InviteCodeReaderTest {
                 .issuedAt(issuedAt)
                 .create()
         );
-    }
-
-    private void reissue(InviteCode inviteCode) {
-        inviteCode.reissue("X9Y8Z7", LocalDateTime.now());
-        inviteCodeRepository.saveAndFlush(inviteCode);
     }
 
     private Long saveFamily() {

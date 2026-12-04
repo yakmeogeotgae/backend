@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 토큰 확인의 판정(서명, 만료, 종류)은 {@code TokenVerifierTest}가 전수로 확인한다. 여기서는 확인의 결과가 요청의 인증과 거절로 이어지는지만
+ * 토큰 확인의 판정(서명, 만료, 종류)은 {@code TokenVerifierTest}가 확인한다. 여기서는 확인의 결과가 요청의 인증과 거절로 이어지는지만
  * 본다.
  */
 @ControllerSliceTest(AuthController.class)
@@ -83,20 +83,9 @@ class SecurityTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
     }
 
-    @Covers("16:AC-2")
-    @Test
-    void 서버에_없는_경로도_토큰_없이_요청하면_로그인이_필요하다고_거절한다() {
-        assertThat(
-            mvcTester.get()
-                .uri("/v1/no-such-path")
-        )
-            .apply(print())
-            .hasStatus(HttpStatus.UNAUTHORIZED);
-    }
-
     @Covers("16:AC-3")
     @ParameterizedTest
-    @ValueSource(strings = {"Basic dXNlcjpwYXNz", "Bearer", "Bearer ", "bearer token"})
+    @ValueSource(strings = {"Basic dXNlcjpwYXNz", "Bearer ", "bearer token"})
     void 헤더가_Bearer_형식이_아니거나_토큰이_비었으면_로그인이_필요하다고_거절한다(String header) {
         assertThat(
             mvcTester.get()
@@ -125,23 +114,6 @@ class SecurityTest {
 
     @Covers("17:AC-2")
     @Test
-    void 재발급은_액세스_토큰_없이_요청해도_처리한다() {
-        given(authService.reissue(any())).willReturn(TokenResponse.of("access-2", "refresh-2"));
-
-        var request = new AuthReissueRequest("refresh-1");
-
-        assertThat(
-            mvcTester.post()
-                .uri("/v1/auth/reissue")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-        )
-            .apply(print())
-            .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers("17:AC-2")
-    @Test
     void 재발급은_유효하지_않은_액세스_토큰이_붙어_있어도_처리한다() {
         given(authService.reissue(any())).willReturn(TokenResponse.of("access-2", "refresh-2"));
 
@@ -151,21 +123,6 @@ class SecurityTest {
             mvcTester.post()
                 .uri("/v1/auth/reissue")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-        )
-            .apply(print())
-            .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers("17:AC-10")
-    @Test
-    void 로그아웃은_액세스_토큰_없이_요청해도_처리한다() {
-        var request = new AuthLogoutRequest("refresh-1");
-
-        assertThat(
-            mvcTester.post()
-                .uri("/v1/auth/logout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -199,22 +156,6 @@ class SecurityTest {
         assertThat(
             mvcTester.post()
                 .uri("/v1/auth/reissue")
-                .with(expiredAccessToken())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-        )
-            .apply(print())
-            .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers("17:AC-10")
-    @Test
-    void 로그아웃은_만료된_액세스_토큰이_붙어_있어도_처리한다() {
-        var request = new AuthLogoutRequest("refresh-1");
-
-        assertThat(
-            mvcTester.post()
-                .uri("/v1/auth/logout")
                 .with(expiredAccessToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))

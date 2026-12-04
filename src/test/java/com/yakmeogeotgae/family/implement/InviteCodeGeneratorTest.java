@@ -13,21 +13,13 @@ class InviteCodeGeneratorTest {
 
     @Covers("60:AC-1")
     @Test
-    void 만든_코드는_영문_대문자와_숫자로_된_6자리다() {
+    void 만든_코드는_6자리이고_영문_대문자와_숫자가_모두_쓰인다() {
         InviteCodeGenerator generator = new InviteCodeGenerator(new Random(SEED));
 
-        assertThat(Stream.generate(generator::generate).limit(1000))
-            .allSatisfy(code -> assertThat(code).matches("[A-Z0-9]{6}"));
-    }
+        var codes = Stream.generate(generator::generate).limit(1000).toList();
 
-    @Covers("60:AC-1")
-    @Test
-    void 만든_코드에는_영문_대문자와_숫자가_모두_쓰인다() {
-        InviteCodeGenerator generator = new InviteCodeGenerator(new Random(SEED));
-
-        String codes = String.join("", Stream.generate(generator::generate).limit(1000).toList());
-
-        assertThat(codes.chars().distinct().count()).isEqualTo(36);
+        assertThat(codes).allSatisfy(code -> assertThat(code).matches("[A-Z0-9]{6}"));
+        assertThat(String.join("", codes).chars().distinct().count()).isEqualTo(36);
     }
 
 }

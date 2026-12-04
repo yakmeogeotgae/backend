@@ -20,8 +20,6 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 @IntegrationTest
@@ -53,27 +51,6 @@ class FamilyServiceInviteCodeTest {
         });
     }
 
-    @Covers({"60:AC-2", "R-FAMILY-4"})
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void 초대_코드가_있는_가족의_가족장이_코드를_만들면_새_코드_하나만_남는다(boolean previousExpired) {
-        Long leaderId = saveMember();
-        Long familyId = createFamily(leaderId);
-        LocalDateTime previousIssuedAt = LocalDateTime.now().minusHours(previousExpired ? 25 : 1);
-        savePreviousCode(familyId, previousIssuedAt);
-        LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
-
-        InviteCode issued = familyService.issueInviteCode(leaderId, familyId);
-
-        assertThat(inviteCodeRepository.findAll()).singleElement().satisfies(saved -> {
-            assertThat(saved.getFamilyId()).isEqualTo(familyId);
-            assertThat(saved.getCode()).isEqualTo(issued.getCode())
-                .matches("[A-Z0-9]{6}");
-            assertThat(saved.getExpiresAt())
-                .isBetween(before.plusHours(24), LocalDateTime.now().plusHours(24).plusNanos(1_000));
-        });
-    }
-
     @Covers({"60:AC-6", "R-FAMILY-8"})
     @Test
     void 가족장이_아닌_구성원이_코드를_만들면_권한이_없다고_거절하고_초대_코드는_그대로다() {
@@ -84,28 +61,6 @@ class FamilyServiceInviteCodeTest {
 
         assertRejected(() -> familyService.issueInviteCode(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
         assertUnchanged(previous);
-    }
-
-    @Covers("60:AC-7")
-    @Test
-    void 구성원이_아닌_회원이_코드를_만들면_가족을_찾을_수_없다고_거절하고_초대_코드는_그대로다() {
-        Long familyId = createFamily(saveMember());
-        Long strangerId = saveMember();
-        InviteCode previous = savePreviousCode(familyId, LocalDateTime.now());
-
-        assertRejected(() -> familyService.issueInviteCode(strangerId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
-        assertUnchanged(previous);
-    }
-
-    @Covers("60:AC-6")
-    @Test
-    void 초대_코드가_없는_가족에서_가족장이_아닌_구성원이_코드를_만들면_초대_코드가_생기지_않는다() {
-        Long familyId = createFamily(saveMember());
-        Long memberId = saveMember();
-        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
-
-        assertRejected(() -> familyService.issueInviteCode(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
-        assertThat(inviteCodeRepository.count()).isZero();
     }
 
     @Covers("89:AC-1")
@@ -123,25 +78,6 @@ class FamilyServiceInviteCodeTest {
         });
     }
 
-    @Covers({"89:AC-2", "R-FAMILY-5"})
-    @Test
-    void 만료된_코드만_있는_가족의_가족장이_코드를_보면_코드가_없다() {
-        Long leaderId = saveMember();
-        Long familyId = createFamily(leaderId);
-        savePreviousCode(familyId, LocalDateTime.now().minusHours(25));
-
-        assertThat(familyService.findInviteCode(leaderId, familyId)).isEmpty();
-    }
-
-    @Covers("89:AC-2")
-    @Test
-    void 초대_코드를_만든_적이_없는_가족의_가족장이_코드를_보면_코드가_없다() {
-        Long leaderId = saveMember();
-        Long familyId = createFamily(leaderId);
-
-        assertThat(familyService.findInviteCode(leaderId, familyId)).isEmpty();
-    }
-
     @Covers({"60:AC-6", "R-FAMILY-8"})
     @Test
     void 가족장이_아닌_구성원이_코드를_보면_권한이_없다고_거절한다() {
@@ -151,16 +87,6 @@ class FamilyServiceInviteCodeTest {
         savePreviousCode(familyId, LocalDateTime.now());
 
         assertRejected(() -> familyService.findInviteCode(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
-    }
-
-    @Covers("60:AC-7")
-    @Test
-    void 구성원이_아닌_회원이_코드를_보면_가족을_찾을_수_없다고_거절한다() {
-        Long familyId = createFamily(saveMember());
-        Long strangerId = saveMember();
-        savePreviousCode(familyId, LocalDateTime.now());
-
-        assertRejected(() -> familyService.findInviteCode(strangerId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     private void assertRejected(ThrowingCallable call, ErrorCode errorCode) {

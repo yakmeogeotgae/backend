@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
-import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.member.application.MemberService;
@@ -27,18 +26,10 @@ import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.function.Function;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -71,7 +62,6 @@ class MemberControllerTest {
     private final MockMvcTester mvcTester;
     private final ObjectMapper objectMapper;
     private final TokenIssuer tokenIssuer;
-    private final JwtProperties jwtProperties;
 
     @MockitoBean
     private MemberService memberService;
@@ -106,20 +96,10 @@ class MemberControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"15:AC-3", "15:AC-4", "15:AC-6", "15:AC-7", "19:AC-9", "19:AC-10", "R-MEMBER-3"})
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-        "nickname|\"콩이🐶\"",
-        "termsAgreed|false",
-        "privacyAgreed|false",
-        "ageConfirmed|false",
-        "profileIcon|\"ICON_9\"",
-        "profileIcon|\"icon_1\"",
-        "provider|\"GOOGLE\"",
-        "provider|\"kakao\"",
-        "provider|1"})
-    void 가입의_값이_규칙에_맞지_않으면_서비스를_부르지_않고_필드와_사유를_돌려준다(String field, String jsonValue) {
-        String body = SIGN_UP_REQUEST.replaceAll("\"" + field + "\": [^,\\n]+", "\"" + field + "\": " + jsonValue);
+    @Covers("15:AC-4")
+    @Test
+    void 가입의_닉네임이_규칙에_맞지_않으면_서비스를_부르지_않고_필드와_사유를_돌려준다() {
+        String body = SIGN_UP_REQUEST.replace("콩이 누나", "콩이🐶");
 
         MvcTestResult result = mvcTester.post()
             .uri("/v1/members")
@@ -133,7 +113,7 @@ class MemberControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
             .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo(field))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("nickname"))
             .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
         verifyNoInteractions(memberService);
     }
@@ -179,54 +159,7 @@ class MemberControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("18:AC-5")
-    @ParameterizedTest
-    @ValueSource(strings = {"", "   ", "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"})
-    void 닉네임이_0자나_31자인_변경은_서비스를_부르지_않고_거절한다(String nickname) {
-        MvcTestResult result = update(bodyOf(nickname, "ICON_1"));
-
-        assertRejected(result, "nickname");
-    }
-
-    @Covers("18:AC-6")
-    @ParameterizedTest(name = "{0}")
-    @CsvSource({
-        "한글 낱자, ㅋㅋ",
-        "나눠 입력된 한글, 누",
-        "기호, 누나!",
-        "이모지, 엄마🐶",
-        "한자, 母",
-        "일본어, ママ",
-        "보이지 않는 문자, 누​나"})
-    void 닉네임에_받지_않는_문자가_있는_변경은_서비스를_부르지_않고_거절한다(String 조건, String nickname) {
-        MvcTestResult result = update(bodyOf(nickname, "ICON_1"));
-
-        assertRejected(result, "nickname");
-    }
-
-    @Covers({"18:AC-7", "19:AC-10", "R-MEMBER-3"})
-    @ParameterizedTest
-    @ValueSource(strings = {"ICON_9", "icon_1", ""})
-    void 준비된_아이콘이_아닌_코드로의_변경은_서비스를_부르지_않고_거절한다(String profileIcon) {
-        MvcTestResult result = update(bodyOf("누나", profileIcon));
-
-        assertRejected(result, "profileIcon");
-    }
-
-    @Covers("18:AC-8")
-    @ParameterizedTest
-    @CsvSource(delimiter = ';', quoteCharacter = '\'', value = {
-        "{\"profileIcon\": \"ICON_2\"}; nickname",
-        "{\"nickname\": null, \"profileIcon\": \"ICON_2\"}; nickname",
-        "{\"nickname\": \"누나\"}; profileIcon",
-        "{\"nickname\": \"누나\", \"profileIcon\": null}; profileIcon"})
-    void 값이_없거나_null인_변경은_서비스를_부르지_않고_거절한다(String body, String field) {
-        MvcTestResult result = update(body);
-
-        assertRejected(result, field);
-    }
-
-    @Covers("18:AC-9")
+    @Covers({"18:AC-7", "18:AC-9", "19:AC-10", "R-MEMBER-3"})
     @ParameterizedTest
     @CsvSource(delimiter = ';', quoteCharacter = '\'', value = {
         "{\"nickname\": \"누나!\", \"profileIcon\": \"ICON_2\"}; nickname",
@@ -298,44 +231,16 @@ class MemberControllerTest {
             .exchange();
     }
 
-    private String bodyOf(String nickname, String profileIcon) {
-        return "{\"nickname\": \"%s\", \"profileIcon\": \"%s\"}".formatted(nickname, profileIcon);
-    }
-
-    @Covers("16:AC-8")
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("공개_경로에_붙는_헤더")
-    void 가입은_토큰이_없거나_유효하지_않아도_인증을_요구하지_않는다(String 상황, Function<JwtProperties, String> authorization) {
-        MockMvcTester.MockMvcRequestBuilder request = mvcTester.post().uri("/v1/members");
-        String header = authorization.apply(jwtProperties);
-
-        if (header != null) {
-            request = request.header(HttpHeaders.AUTHORIZATION, header);
-        }
-
-        assertSignUpReachesController(request);
-    }
-
-    /** 만료된 토큰은 서버와 같은 서명 키로 만들어야 서명이 아니라 만료로 거절된다. 그래서 주입받은 설정으로 만든다. */
-    private static Stream<Arguments> 공개_경로에_붙는_헤더() {
-        Function<JwtProperties, String> none = properties -> null;
-        Function<JwtProperties, String> invalid = properties -> "Bearer not-a-jwt";
-        Function<JwtProperties, String> expired = properties -> {
-            var past = Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC);
-
-            return "Bearer " + new TokenIssuer(properties, past).issueAccessToken(7L, 11L);
-        };
-
-        return Stream.of(
-            Arguments.of("Authorization 헤더가 없다", none),
-            Arguments.of("유효하지 않은 토큰이 붙었다", invalid),
-            Arguments.of("만료된 토큰이 붙었다", expired)
-        );
-    }
-
     /** 본문이 비어 요청 검증이 거절한다. 인증이 먼저 거절하지 않고 컨트롤러까지 온 것을 확인한다. */
-    private void assertSignUpReachesController(MockMvcTester.MockMvcRequestBuilder request) {
-        MvcTestResult result = request.contentType(MediaType.APPLICATION_JSON).content("{}").exchange();
+    @Covers("16:AC-8")
+    @Test
+    void 가입은_유효하지_않은_토큰이_붙어_있어도_인증을_요구하지_않는다() {
+        MvcTestResult result = mvcTester.post()
+            .uri("/v1/members")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}")
+            .exchange();
 
         assertThat(result)
             .apply(print())

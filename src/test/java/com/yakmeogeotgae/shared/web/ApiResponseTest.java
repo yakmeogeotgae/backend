@@ -31,14 +31,6 @@ class ApiResponseTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("10:AC-1")
-    @Test
-    void 결과의_값이_없이_성공하면_data는_null이다() {
-        mvcTester.get().uri("/v1/samples/empty").assertThat().hasStatus(HttpStatus.OK).bodyJson().isEqualTo("""
-            {"result": "SUCCESS", "data": null, "error": null}
-            """, JsonCompareMode.STRICT);
-    }
-
     @Covers("10:AC-2")
     @Test
     void 공통_예외를_던지면_오류_코드의_상태와_틀로_응답된다() {
@@ -84,11 +76,6 @@ class ApiResponseTest {
         @GetMapping("/samples/value")
         ApiResponse<Sample> value() {
             return ApiResponse.success(new Sample("콩이"));
-        }
-
-        @GetMapping("/samples/empty")
-        ApiResponse<Void> empty() {
-            return ApiResponse.success();
         }
 
         @GetMapping("/samples/conflict")

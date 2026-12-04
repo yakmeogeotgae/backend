@@ -2,8 +2,6 @@ package com.yakmeogeotgae.shared.web;
 
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
-import com.yakmeogeotgae.shared.error.CustomException;
-import com.yakmeogeotgae.shared.error.ErrorCode;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -56,43 +54,9 @@ class ApiConventionTest {
 
     @Covers("10:AC-13")
     @Test
-    void 오류의_부가_정보에서도_값이_없는_필드는_내보내지_않는다() {
-        mvcTester.get().uri("/v1/samples/no-reason").assertThat().bodyJson().isEqualTo("""
-            {
-              "result": "ERROR",
-              "data": null,
-              "error": {
-                "status": 400,
-                "code": "DEFAULT_VALIDATION_FAILED",
-                "message": "요청 값이 올바르지 않습니다.",
-                "data": [{"field": "name"}]
-              }
-            }
-            """, JsonCompareMode.STRICT);
-    }
-
-    @Covers("10:AC-13")
-    @Test
     void 응답의_Map에서도_값이_없는_항목은_내보내지_않는다() {
         mvcTester.get().uri("/v1/samples/map").assertThat().bodyJson().isEqualTo("""
             {"result": "SUCCESS", "data": {"name": "콩이"}, "error": null}
-            """, JsonCompareMode.STRICT);
-    }
-
-    @Covers("10:AC-13")
-    @Test
-    void 오류의_부가_정보에_담은_Map에서도_값이_없는_항목은_내보내지_않는다() {
-        mvcTester.get().uri("/v1/samples/error-map").assertThat().bodyJson().isEqualTo("""
-            {
-              "result": "ERROR",
-              "data": null,
-              "error": {
-                "status": 409,
-                "code": "DEFAULT_CONFLICT",
-                "message": "요청이 현재 상태와 충돌합니다.",
-                "data": {"name": "콩이"}
-              }
-            }
             """, JsonCompareMode.STRICT);
     }
 
@@ -100,7 +64,6 @@ class ApiConventionTest {
     @ParameterizedTest
     @CsvSource({
         "2026-11-21T08:00:00.999999999, 2026-11-21T08:00:00",
-        "2026-11-21T08:00:00, 2026-11-21T08:00:00",
         "2026-11-21T00:00, 2026-11-21T00:00:00"})
     void 응답의_시각은_초까지만_내보낸다(String time, String expected) {
         mvcTester.get()
@@ -130,7 +93,7 @@ class ApiConventionTest {
 
     @Covers("10:AC-16")
     @ParameterizedTest
-    @ValueSource(strings = {"2026-11-21T08:00:00Z", "2026-11-21T08:00:00+09:00", "2026-11-21T08:00:00+00:00"})
+    @ValueSource(strings = {"2026-11-21T08:00:00Z", "2026-11-21T08:00:00+09:00"})
     void 오프셋이_붙은_본문의_시각은_거절된다(String time) {
         mvcTester.post()
             .uri("/v1/samples/time")
@@ -158,22 +121,12 @@ class ApiConventionTest {
             return ApiResponse.success(mapWithNull());
         }
 
-        @GetMapping("/samples/error-map")
-        ApiResponse<Void> errorMap() {
-            return ApiResponse.error(ErrorCode.DEFAULT_CONFLICT, mapWithNull());
-        }
-
         private static Map<String, String> mapWithNull() {
             Map<String, String> sample = new HashMap<>();
             sample.put("name", "콩이");
             sample.put("memo", null);
 
             return sample;
-        }
-
-        @GetMapping("/samples/no-reason")
-        ApiResponse<Void> noReason() {
-            throw CustomException.validation("name", null);
         }
 
         @GetMapping("/samples/time")

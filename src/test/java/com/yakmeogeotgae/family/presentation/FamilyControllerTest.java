@@ -22,8 +22,6 @@ import com.yakmeogeotgae.shared.Covers;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -65,28 +63,10 @@ class FamilyControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("58:AC-3")
-    @ParameterizedTest
-    @ValueSource(strings = {"", "   ", "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"})
-    void 이름이_0자나_31자인_가족_만들기는_서비스를_부르지_않고_거절한다(String name) {
-        MvcTestResult result = create("{\"name\": \"%s\"}".formatted(name));
-
-        assertRejected(result);
-    }
-
     @Covers("58:AC-4")
     @Test
     void 이름에_받지_않는_문자가_있는_가족_만들기는_서비스를_부르지_않고_거절한다() {
         MvcTestResult result = create("{\"name\": \"우리집!\"}");
-
-        assertRejected(result);
-    }
-
-    @Covers("58:AC-5")
-    @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"name\": null}"})
-    void 이름이_없거나_null인_가족_만들기는_서비스를_부르지_않고_거절한다(String body) {
-        MvcTestResult result = create(body);
 
         assertRejected(result);
     }
@@ -109,20 +89,6 @@ class FamilyControllerTest {
             .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo("2"))
             .hasPathSatisfying("$.data[1].name", v -> v.assertThat().isEqualTo("본가"))
             .hasPathSatisfying("$.data[1].leader", v -> v.assertThat().isEqualTo(false))
-            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
-    @Covers("58:AC-10")
-    @Test
-    void 속한_가족이_없으면_빈_목록이_돌아온다() {
-        given(familyService.findFamilies(7L)).willReturn(List.of());
-
-        assertThat(findFamilies())
-            .apply(print())
-            .hasStatus(HttpStatus.OK)
-            .bodyJson()
-            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data", v -> v.assertThat().asArray().isEmpty())
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 

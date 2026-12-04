@@ -44,6 +44,18 @@ class MemberTest {
         assertThat(member.getNickname().value()).isEqualTo("콩이 누나");
     }
 
+    @Covers("18:AC-3")
+    @Test
+    void 지금과_같은_닉네임과_프로필_아이콘으로_바꿔도_그대로다() {
+        Member member = member();
+
+        member.changeNickname(new Nickname("콩이 누나"));
+        member.changeProfileIcon(ProfileIcon.ICON_2);
+
+        assertThat(member.getNickname().value()).isEqualTo("콩이 누나");
+        assertThat(member.getProfileIcon()).isEqualTo(ProfileIcon.ICON_2);
+    }
+
     @Covers({"20:AC-1", "R-MEMBER-4"})
     @Test
     void 탈퇴하면_닉네임과_프로필_아이콘이_남지_않고_탈퇴한_시각이_남는다() {

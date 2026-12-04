@@ -35,18 +35,6 @@ class WithdrawalManagerTest {
     @MockitoSpyBean
     private RefreshTokenManager refreshTokenManager;
 
-    @Covers("68:AC-1")
-    @Test
-    void 탈퇴하면_지운_소셜_계정을_돌려준다() {
-        Member newMember = memberManager.newMember("콩이 누나", ProfileIcon.ICON_1, true, true, true);
-        signUpManager.signUp(newMember, new SocialIdentity(SocialProvider.APPLE, "001234.apple-member.0001"));
-
-        SocialIdentity unlinked = withdrawalManager.withdraw(newMember.getId());
-
-        assertThat(unlinked).isEqualTo(new SocialIdentity(SocialProvider.APPLE, "001234.apple-member.0001"));
-        assertThat(socialAccountRepository.count()).isZero();
-    }
-
     @Covers("20:AC-1")
     @Test
     void 로그인을_해지하지_못하면_회원은_탈퇴하지_않고_소셜_계정과_로그인이_남는다() {

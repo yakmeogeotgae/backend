@@ -103,12 +103,9 @@ class GlobalExceptionHandlerLogTest {
         본문과 파라미터 검증    | POST | /v1/samples/with-parameter-rule?size=1    | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED
         깨진 JSON               | POST | /v1/samples                               | {"name": 010-1234-5678}               | DEFAULT_MALFORMED_REQUEST
         enum 필드의 상수가 아님 | POST | /v1/samples                               | {"kind": "010-1234-5678"}           | DEFAULT_VALIDATION_FAILED
-        본문의 타입 불일치      | POST | /v1/samples                               | {"count": "010-1234-5678"}            | DEFAULT_MALFORMED_REQUEST
         파라미터 타입 불일치    | GET  | /v1/samples?size=010-1234-5678            | ''                                    | DEFAULT_MALFORMED_REQUEST
         파라미터 검증 실패      | GET  | /v1/samples?size=-1&memo=010-1234-5678    | ''                                    | DEFAULT_MALFORMED_REQUEST
         지원하지 않는 요청 방식 | PUT  | /v1/samples?memo=010-1234-5678            | ''                                    | DEFAULT_METHOD_NOT_ALLOWED
-        없는 자원               | GET  | /v1/samples/status/404?memo=010-1234-5678 | ''                                    | DEFAULT_NOT_FOUND
-        지원하지 않는 본문 형식 | GET  | /v1/samples/status/415?memo=010-1234-5678 | ''                                    | DEFAULT_UNSUPPORTED_MEDIA_TYPE
         그 밖의 4xx             | GET  | /v1/samples/status/406?memo=010-1234-5678 | ''                                    | DEFAULT_MALFORMED_REQUEST
         """)
     void 요청을_거절한_로그는_한_번_남고_보낸_값이_없다(

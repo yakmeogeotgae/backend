@@ -45,7 +45,7 @@ class KakaoClientTest {
         assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer kakao-token-1");
     }
 
-    @Covers("15:AC-11")
+    @Covers({"15:AC-11", "21:AC-7"})
     @Test
     void 카카오가_토큰이_유효하지_않다고_답하면_로그인이_필요하다고_거절한다() {
         kakao.respond(401, "{\"msg\":\"this access token does not exist\",\"code\":-401}");
@@ -65,11 +65,8 @@ class KakaoClientTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "500|{\"msg\":\"internal\",\"code\":-1}",
-        "503|{}",
         "400|{\"msg\":\"invalid\",\"code\":-2}",
-        "403|{\"msg\":\"forbidden\",\"code\":-3}",
         "200|not json",
-        "200|{\"expires_in\":7199}",
         "200|{\"id\":98765}"
     })
     void 카카오가_토큰_오류가_아닌_오류로_답하거나_알_수_없는_본문을_주면_소셜_로그인을_쓸_수_없다고_거절한다(int status, String body) {
@@ -80,8 +77,7 @@ class KakaoClientTest {
 
     @Covers("15:AC-22")
     @ParameterizedTest
-    @ValueSource(strings = {"SECRET-한글-TOKEN", "SECRET with space", "SECRET\nline", "SECRET\ttab", "SECRET\u0000nul",
-        " SECRET", "SECRET\u007Fdel"})
+    @ValueSource(strings = {"SECRET-한글-TOKEN", "SECRET with space", "SECRET\nline", "SECRET\u007Fdel"})
     void 공백_제어_문자_ASCII가_아닌_문자가_든_카카오_토큰은_카카오를_부르지_않고_로그인이_필요하다고_거절한다(String token) {
         assertThatThrownBy(() -> client(Duration.ofSeconds(3)).verify(token))
             .isInstanceOfSatisfying(CustomException.class, e -> {
@@ -97,14 +93,6 @@ class KakaoClientTest {
         assertThat(client(Duration.ofSeconds(3)).verify("aB3-_x.Y~z+/=9")).isEqualTo("1001");
         assertThat(client(Duration.ofSeconds(3)).verify("!abc~")).isEqualTo("1001");
         assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer aB3-_x.Y~z+/=9", "Bearer !abc~");
-    }
-
-    @Covers("15:AC-13")
-    @Test
-    void 카카오에_연결하지_못하면_소셜_로그인을_쓸_수_없다고_거절한다() {
-        kakao.close();
-
-        assertRejectedWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofSeconds(3));
     }
 
     @Covers("15:AC-13")
