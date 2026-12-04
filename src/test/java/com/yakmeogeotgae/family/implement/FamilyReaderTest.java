@@ -112,7 +112,18 @@ class FamilyReaderTest {
         assertRejected(() -> familyReader.findForLeader(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers({"62:AC-5", "64:AC-4"})
+    @Covers("64:AC-4")
+    @Test
+    void 삭제한_가족의_가족장이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
+        var leaderId = saveMember();
+        var family = saveFamily(leaderId);
+        family.delete(List.of(), LocalDateTime.now());
+        familyRepository.saveAndFlush(family);
+
+        assertRejected(() -> familyReader.findForLeader(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("62:AC-5")
     @Test
     void 삭제된_가족을_관리할_가족으로_찾으면_가족을_찾을_수_없다고_거절한다() {
         Long leaderId = saveMember();
