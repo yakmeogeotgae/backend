@@ -26,7 +26,9 @@ public class KakaoClient implements SocialTokenClient {
 
     public KakaoClient(KakaoProperties properties) {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
-            HttpClient.newBuilder().connectTimeout(properties.timeout()).build()
+            HttpClient.newBuilder()
+                .connectTimeout(properties.timeout())
+                .build()
         );
         requestFactory.setReadTimeout(properties.timeout());
 

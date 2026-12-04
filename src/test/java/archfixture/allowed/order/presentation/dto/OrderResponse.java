@@ -11,7 +11,9 @@ public record OrderResponse(
 ) {
 
     public static OrderResponse from(Item item) {
-        return OrderResponse.builder().item(item).build();
+        return OrderResponse.builder()
+            .item(item)
+            .build();
     }
 
     @Builder(access = AccessLevel.PRIVATE)
@@ -21,7 +23,9 @@ public record OrderResponse(
     ) {
 
         public static Item from(String name) {
-            return Item.builder().name(name).build();
+            return Item.builder()
+                .name(name)
+                .build();
         }
 
     }
