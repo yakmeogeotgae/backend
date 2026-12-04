@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.shared.Covers;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
 class MemberTest {
@@ -41,6 +42,20 @@ class MemberTest {
 
         assertThat(member.getProfileIcon()).isEqualTo(ProfileIcon.ICON_3);
         assertThat(member.getNickname().value()).isEqualTo("콩이 누나");
+    }
+
+    @Covers({"20:AC-1", "R-MEMBER-4"})
+    @Test
+    void 탈퇴하면_닉네임과_프로필_아이콘이_남지_않고_탈퇴한_시각이_남는다() {
+        Member member = member();
+        LocalDateTime now = LocalDateTime.of(2026, 12, 3, 9, 0);
+
+        member.withdraw(now);
+
+        assertThat(member.getNickname()).isNull();
+        assertThat(member.getProfileIcon()).isNull();
+        assertThat(member.isDeleted()).isTrue();
+        assertThat(member.getDeletedAt()).isEqualTo(now);
     }
 
     // 정보 변경 테스트는 바꾸지 않은 값이 이 값 그대로인지 확인한다.

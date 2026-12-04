@@ -11,4 +11,6 @@ public interface SocialAccountRepository extends JpaRepository<SocialAccount, Lo
 
     Optional<SocialAccount> findByProviderAndProviderMemberId(SocialProvider provider, String providerMemberId);
 
+    void deleteByMemberId(Long memberId);
+
 }
