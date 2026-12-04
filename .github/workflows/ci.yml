@@ -37,6 +37,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Claude의 훅과 보고 화면 검사는 Gradle의 테스트가 아니다. 러너에 있는 python3로 실행한다.
+      - name: Test hooks and report scripts
+        run: |
+          python3 -m unittest discover -s .claude/hooks
+          python3 -m unittest discover -s .claude/skills/report/scripts
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
