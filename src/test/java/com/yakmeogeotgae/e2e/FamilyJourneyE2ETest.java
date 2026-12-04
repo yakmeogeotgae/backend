@@ -11,6 +11,7 @@ import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
 import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
 import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.shared.Covers;
@@ -27,7 +28,7 @@ import org.springframework.test.json.JsonContent;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import tools.jackson.databind.ObjectMapper;
 
-/** 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 초대 코드로 다른 회원을 맞이한다. 카카오는 fake다. */
+/** 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 초대 코드로 다른 회원을 맞이하고, 내보냈다가 다시 맞이한다. 카카오는 fake다. */
 @E2ETest
 @RequiredArgsConstructor
 class FamilyJourneyE2ETest {
@@ -93,6 +94,59 @@ class FamilyJourneyE2ETest {
         assertThat(new JsonContent(members)).extractingPath("$.data[*].nickname")
             .asArray()
             .containsExactlyInAnyOrder("콩이 엄마", "콩이 형");
+    }
+
+    @Covers({"62:AC-1", "62:AC-6", "62:AC-8", "62:AC-9", "62:AC-11", "62:AC-12", "62:AC-15"})
+    @Test
+    void 내보내진_회원은_안내를_확인해도_참여하지_못하고_가족장이_차단을_풀면_다시_참여한다() {
+        var leader = signUp("kakao-token-1", "98765", "콩이 누나");
+        var removed = signUp("kakao-token-2", "12345", "콩이 형");
+        var myInfo = send(HttpMethod.GET, "/v1/members/me", removed, null, 200);
+        var removedId = dataOf(objectMapper, myInfo, MemberResponse.class).id();
+        var create = new FamilyCreateRequest("우리 가족");
+        var created = send(HttpMethod.POST, "/v1/families", leader, json(create), 201);
+        var familyId = dataOf(objectMapper, created, FamilyResponse.class).id();
+        var issued = send(HttpMethod.POST, "/v1/families/%s/invite-code".formatted(familyId), leader, null, 201);
+        var code = dataOf(objectMapper, issued, InviteCodeResponse.class).code();
+        var membersPath = "/v1/families/%s/members".formatted(familyId);
+        var check = json(new InviteCodeCheckRequest(code));
+        var join = json(new FamilyJoinRequest(code));
+        send(HttpMethod.POST, membersPath, removed, join, 201);
+
+        send(HttpMethod.DELETE, membersPath + "/" + removedId, leader, null, 200);
+        var membersAfterRemoval = send(HttpMethod.GET, membersPath, leader, null, 200);
+        var notices = send(HttpMethod.GET, "/v1/removal-notices", removed, null, 200);
+        send(HttpMethod.DELETE, "/v1/removal-notices/" + familyId, removed, null, 200);
+        var noticesAfterConfirm = send(HttpMethod.GET, "/v1/removal-notices", removed, null, 200);
+        var checkRefused = send(HttpMethod.POST, "/v1/invite-code-checks", removed, check, 403);
+        var joinRefused = send(HttpMethod.POST, membersPath, removed, join, 403);
+        var bansPath = "/v1/families/%s/bans".formatted(familyId);
+        var bans = send(HttpMethod.GET, bansPath, leader, null, 200);
+        send(HttpMethod.DELETE, bansPath + "/" + removedId, leader, null, 200);
+        var bansAfterUnban = send(HttpMethod.GET, bansPath, leader, null, 200);
+        send(HttpMethod.POST, membersPath, removed, join, 201);
+        var members = send(HttpMethod.GET, membersPath, leader, null, 200);
+
+        assertThat(new JsonContent(membersAfterRemoval)).extractingPath("$.data[*].nickname")
+            .asArray()
+            .containsExactly("콩이 누나");
+        assertThat(new JsonContent(notices)).extractingPath("$.data[*].familyName")
+            .asArray()
+            .containsExactly("우리 가족");
+        assertThat(new JsonContent(noticesAfterConfirm)).extractingPath("$.data")
+            .asArray()
+            .isEmpty();
+        assertThat(new JsonContent(checkRefused)).extractingPath("$.error.code").isEqualTo("FAMILY_BANNED");
+        assertThat(new JsonContent(joinRefused)).extractingPath("$.error.code").isEqualTo("FAMILY_BANNED");
+        assertThat(new JsonContent(bans)).extractingPath("$.data[*].nickname")
+            .asArray()
+            .containsExactly("콩이 형");
+        assertThat(new JsonContent(bansAfterUnban)).extractingPath("$.data")
+            .asArray()
+            .isEmpty();
+        assertThat(new JsonContent(members)).extractingPath("$.data[*].nickname")
+            .asArray()
+            .containsExactlyInAnyOrder("콩이 누나", "콩이 형");
     }
 
     /** 가입하고 액세스 토큰을 돌려준다. */
