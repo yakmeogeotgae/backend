@@ -8,6 +8,7 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +24,11 @@ public class FamilyReader {
         return familyRepository.findJoinedBy(memberId, EntityStatus.ACTIVE);
     }
 
+    /** 회원이 확인하지 않은 내보내짐 안내가 있는 가족을 찾는다(R-FAMILY-10). */
+    public List<Family> findWithRemovalNotice(Long memberId) {
+        return familyRepository.findByRemovalNotice(memberId, true, EntityStatus.ACTIVE);
+    }
+
     /** 가족을 찾는다. 가족이 없거나 삭제됐으면 리소스를 찾을 수 없다고 거절한다. */
     public Family find(Long familyId) {
         return familyRepository.findByIdAndStatus(familyId, EntityStatus.ACTIVE)
@@ -32,6 +38,16 @@ public class FamilyReader {
     /** 회원이 가족의 구성원인지 확인한다. */
     public boolean existsMember(Long familyId, Long memberId) {
         return familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE);
+    }
+
+    /** 초대받은 회원이 이미 구성원인지 확인한다. 그 가족에서 차단된 회원은 거절한다(R-FAMILY-3). */
+    public boolean existsMemberForInvite(Long familyId, Long memberId) {
+        Optional<FamilyMember> familyMember = familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId);
+
+        familyMember.ifPresent(FamilyMember::validateNotBanned);
+
+        return familyMember.filter(FamilyMember::isActive)
+            .isPresent();
     }
 
     /** 회원이 구성원인 가족을 찾는다. 가족이 없거나 삭제됐거나 회원이 구성원이 아니면 리소스를 찾을 수 없다고 거절한다. */
@@ -46,6 +62,14 @@ public class FamilyReader {
     /** 가족의 구성원인 회원의 ID를 찾는다. */
     public List<Long> findMemberIds(Long familyId) {
         return familyMemberRepository.findAllByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE)
+            .stream()
+            .map(FamilyMember::getMemberId)
+            .toList();
+    }
+
+    /** 가족에서 차단된 회원의 ID를 찾는다. */
+    public List<Long> findBannedMemberIds(Long familyId) {
+        return familyMemberRepository.findAllByFamilyIdAndBanned(familyId, true)
             .stream()
             .map(FamilyMember::getMemberId)
             .toList();

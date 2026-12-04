@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.domain.FamilyMember;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
+import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -14,6 +16,8 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,7 @@ class FamilyReaderTest {
 
     private final FamilyReader familyReader;
     private final FamilyRepository familyRepository;
+    private final FamilyMemberRepository familyMemberRepository;
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
 
@@ -95,6 +100,100 @@ class FamilyReaderTest {
         Long strangerId = saveMember();
 
         assertRejected(() -> familyReader.findForLeader(family.getId(), strangerId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("62:AC-5")
+    @Test
+    void 내보내진_회원이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
+        Family family = saveFamily(saveMember());
+        Long removedId = saveMember();
+        saveRemovedMember(family.getId(), removedId);
+
+        assertRejected(() -> familyReader.findForLeader(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("62:AC-5")
+    @Test
+    void 삭제된_가족을_관리할_가족으로_찾으면_가족을_찾을_수_없다고_거절한다() {
+        Long leaderId = saveMember();
+        Family family = saveFamily(leaderId);
+        family.delete(LocalDateTime.now());
+        familyRepository.saveAndFlush(family);
+
+        assertRejected(() -> familyReader.findForLeader(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("61:AC-2")
+    @Test
+    void 구성원인_회원은_초대를_확인할_때_구성원이다() {
+        Family family = saveFamily(saveMember());
+        Long memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
+
+        boolean joined = familyReader.existsMemberForInvite(family.getId(), memberId);
+
+        assertThat(joined).isTrue();
+    }
+
+    @Covers("62:AC-11")
+    @Test
+    void 차단이_풀린_회원은_초대를_확인할_때_구성원이_아니다() {
+        Family family = saveFamily(saveMember());
+        Long memberId = saveMember();
+        FamilyMember familyMember = saveRemovedMember(family.getId(), memberId);
+        familyMember.unban();
+        familyMemberRepository.saveAndFlush(familyMember);
+
+        boolean joined = familyReader.existsMemberForInvite(family.getId(), memberId);
+
+        assertThat(joined).isFalse();
+    }
+
+    @Covers("62:AC-8")
+    @Test
+    void 그_가족에서_차단된_회원의_ID만_찾는다() {
+        Family family = saveFamily(saveMember());
+        Long bannedId = saveMember();
+        saveRemovedMember(family.getId(), bannedId);
+        Long unbannedId = saveMember();
+        FamilyMember unbanned = saveRemovedMember(family.getId(), unbannedId);
+        unbanned.unban();
+        familyMemberRepository.saveAndFlush(unbanned);
+        saveRemovedMember(saveFamily(saveMember()).getId(), saveMember());
+
+        List<Long> memberIds = familyReader.findBannedMemberIds(family.getId());
+
+        assertThat(memberIds).containsExactly(bannedId);
+    }
+
+    @Covers({"62:AC-12", "62:AC-13", "62:AC-14"})
+    @Test
+    void 회원의_확인하지_않은_안내가_있는_가족만_찾고_차단이_풀린_가족도_찾는다() {
+        Long memberId = saveMember();
+        Family removedFrom = saveFamily(saveMember());
+        saveRemovedMember(removedFrom.getId(), memberId);
+        Family unbannedFrom = saveFamily(saveMember());
+        FamilyMember unbanned = saveRemovedMember(unbannedFrom.getId(), memberId);
+        unbanned.unban();
+        familyMemberRepository.saveAndFlush(unbanned);
+        Family confirmed = saveFamily(saveMember());
+        FamilyMember confirmedMember = saveRemovedMember(confirmed.getId(), memberId);
+        confirmedMember.confirmRemovalNotice();
+        familyMemberRepository.saveAndFlush(confirmedMember);
+        saveFamily(memberId);
+        saveRemovedMember(saveFamily(saveMember()).getId(), saveMember());
+
+        List<Family> families = familyReader.findWithRemovalNotice(memberId);
+
+        assertThat(families).extracting(Family::getId)
+            .containsExactlyInAnyOrder(removedFrom.getId(), unbannedFrom.getId());
+    }
+
+    private FamilyMember saveRemovedMember(Long familyId, Long memberId) {
+        FamilyMember familyMember = FamilyMember.join(familyId, memberId);
+        familyMember.remove(LocalDateTime.now());
+
+        return familyMemberRepository.saveAndFlush(familyMember);
     }
 
     private void assertRejected(ThrowingCallable call, ErrorCode errorCode) {

@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.family.presentation;
 
+import com.yakmeogeotgae.family.presentation.dto.BannedMemberResponse;
 import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyJoinRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyMemberResponse;
@@ -7,6 +8,7 @@ import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
 import com.yakmeogeotgae.family.presentation.dto.InvitedFamilyResponse;
+import com.yakmeogeotgae.family.presentation.dto.RemovalNoticeResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -45,6 +47,69 @@ public abstract class FamilyControllerDocs {
         @Parameter(description = "가족 id", example = "1") Long familyId
     );
 
+    @Operation(summary = "구성원 내보내기", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)에서 구성원(`memberId`)을 내보낸다. 가족장만 한다.
+        내보낸 회원은 차단되어 다시 참여하지 못하고, 그 회원에게 내보내짐 안내가 남는다.
+
+        - 가족장이 자신을 내보내면 DEFAULT_CONFLICT(409)다.
+        - `memberId`가 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 가족장이 아닌 구성원이면 DEFAULT_FORBIDDEN(403)이다.
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<Void> removeMember(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        @Parameter(description = "내보낼 회원 id", example = "2") Long targetMemberId
+    );
+
+    @Operation(summary = "내보낸 사람 목록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)에서 차단된 회원을 본다. 가족장만 한다.
+        회원마다 회원 id, 닉네임, 프로필 아이콘을 알려 준다. 탈퇴한 회원은 목록에 없다. 차단된 회원이 없으면 빈 목록이다. 목록의 순서는 보장하지 않는다.
+
+        - 가족장이 아닌 구성원이면 DEFAULT_FORBIDDEN(403)이다.
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<List<BannedMemberResponse>> findBannedMembers(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId
+    );
+
+    @Operation(summary = "차단 해제", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)에서 회원(`memberId`)의 차단을 푼다. 가족장만 한다.
+        차단이 풀린 회원은 구성원이 아니고, 초대 코드로 다시 참여한다.
+
+        - `memberId`가 그 가족에서 차단된 회원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 가족장이 아닌 구성원이면 DEFAULT_FORBIDDEN(403)이다.
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<Void> unbanMember(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        @Parameter(description = "차단을 풀 회원 id", example = "2") Long targetMemberId
+    );
+
+    @Operation(summary = "내보내짐 안내 목록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 확인하지 않은 내보내짐 안내를 본다. 앱은 열 때 부른다.
+        안내마다 내보낸 가족의 id와 이름을 알려 준다. 확인하지 않은 안내는 차단이 풀려도 남는다. 안내가 없으면 빈 목록이다. 목록의 순서는 보장하지 않는다.
+
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<List<RemovalNoticeResponse>> findRemovalNotices(Long memberId);
+
+    @Operation(summary = "내보내짐 안내 확인", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 내보내짐 안내를 확인해 없앤다. 차단은 남는다.
+
+        - 요청한 회원에게 그 가족의 안내가 없으면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<Void> confirmRemovalNotice(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId
+    );
+
     @Operation(summary = "초대 코드 만들기", description = """
         요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 초대 코드를 만든다. 가족장만 한다.
         코드는 영문 대문자와 숫자로 된 6자리이고, 만든 시각의 24시간 뒤(`expiresAt`)부터 쓸 수 없다.
@@ -72,6 +137,7 @@ public abstract class FamilyControllerDocs {
         코드는 대문자와 소문자를 구분하지 않는다.
 
         - 어느 가족의 코드도 아니거나, 만료됐거나, 다시 발급하기 전의 코드거나, 삭제된 가족의 코드면 DEFAULT_NOT_FOUND(404)다.
+        - 요청한 회원이 코드의 가족에서 차단됐으면 FAMILY_BANNED(403)다.
         - `code`가 없거나 `null`이면 DEFAULT_VALIDATION_FAILED(400)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
@@ -83,6 +149,7 @@ public abstract class FamilyControllerDocs {
 
         - `code`가 그 가족의 쓸 수 있는 코드가 아니면 DEFAULT_NOT_FOUND(404)다. 만료됐거나 다시 발급하기 전의 코드, 다른 가족의 코드가 그렇다.
         - 가족이 없거나 삭제됐으면 DEFAULT_NOT_FOUND(404)다.
+        - 요청한 회원이 그 가족에서 차단됐으면 FAMILY_BANNED(403)다.
         - `code`가 없거나 `null`이면 DEFAULT_VALIDATION_FAILED(400)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
