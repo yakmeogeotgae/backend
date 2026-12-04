@@ -1,9 +1,16 @@
 package com.yakmeogeotgae.member;
 
+import static com.yakmeogeotgae.member.fixture.MemberSignUpRequestFixture.signUpRequest;
+import static com.yakmeogeotgae.shared.ResponseData.dataOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.auth.FakeAppleAuthorizationClient.Revocation;
 import com.yakmeogeotgae.auth.FakeSocialTokenClients;
+import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.presentation.dto.AuthLoginRequest;
+import com.yakmeogeotgae.auth.presentation.dto.AuthReissueRequest;
+import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
+import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
 import java.util.List;
@@ -19,7 +26,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.json.JsonContent;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import tools.jackson.databind.ObjectMapper;
 
 /** 가입한 회원이 탈퇴하고 같은 소셜 계정으로 다시 가입하는 시나리오다. 카카오와 Apple은 fake다. */
 @E2ETest
@@ -34,22 +43,9 @@ class WithdrawalE2ETest {
     private static final String IDENTITY_TOKEN = "eyJraWQiOiJhcHBsZSJ9.identity-token-for-withdrawal.signature";
 
     private static final String KAKAO_TOKEN = "kakao-token-1";
-    private static final String SIGN_UP_REQUEST = """
-        {
-          "provider": "KAKAO",
-          "providerToken": "kakao-token-1",
-          "nickname": "콩이 누나",
-          "profileIcon": "ICON_1",
-          "termsAgreed": true,
-          "privacyAgreed": true,
-          "ageConfirmed": true
-        }
-        """;
-    private static final String LOGIN_REQUEST = """
-        {"provider": "KAKAO", "providerToken": "kakao-token-1"}
-        """;
 
     private final FakeSocialTokenClients providers;
+    private final ObjectMapper objectMapper;
     private final JdbcTemplate jdbcTemplate;
 
     @LocalServerPort
@@ -68,16 +64,17 @@ class WithdrawalE2ETest {
     @Covers({"20:AC-1", "20:AC-5", "20:AC-6", "20:AC-7"})
     @Test
     void 탈퇴한_회원은_재발급도_로그인도_못_하고_다시_가입하면_새_회원이_된다() {
-        String first = post("/v1/members", SIGN_UP_REQUEST, 201);
-        String accessToken = string(first, "accessToken");
+        String body = post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN), 201);
+        SignUpResponse first = dataOf(objectMapper, body, SignUpResponse.class);
+        String accessToken = first.accessToken();
 
         send(HttpMethod.DELETE, "/v1/members/me", accessToken, 200);
 
         send(HttpMethod.GET, "/v1/members/me", accessToken, 404);
-        post("/v1/auth/reissue", "{\"refreshToken\": \"%s\"}".formatted(string(first, "refreshToken")), 401);
-        post("/v1/auth/login", LOGIN_REQUEST, 404);
-        String second = post("/v1/members", SIGN_UP_REQUEST, 201);
-        assertThat(string(second, "id")).isNotEqualTo(string(first, "id"));
+        post("/v1/auth/reissue", objectMapper.writeValueAsString(new AuthReissueRequest(first.refreshToken())), 401);
+        post("/v1/auth/login", loginRequest(), 404);
+        String second = post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN), 201);
+        assertThat(new JsonContent(second)).extractingPath("$.data.member.id").isNotEqualTo(first.member().id());
     }
 
     @Covers({"68:AC-1", "68:AC-8"})
@@ -85,20 +82,14 @@ class WithdrawalE2ETest {
     void Apple_회원이_인가_코드와_ID_토큰으로_탈퇴하면_Apple_토큰이_해지되고_두_값은_로그와_DB에_남지_않는다(CapturedOutput output) {
         providers.apple().confirm(APPLE_TOKEN, APPLE_MEMBER_ID);
         providers.appleAuthorization().confirm(IDENTITY_TOKEN, APPLE_MEMBER_ID, CLIENT_ID);
-        String signUp = post(
-            "/v1/members",
-            SIGN_UP_REQUEST.replace("KAKAO", "APPLE").replace(KAKAO_TOKEN, APPLE_TOKEN),
-            201
-        );
-        String accessToken = string(signUp, "accessToken");
+        String signUp = post("/v1/members", signUpBody(SocialProvider.APPLE, APPLE_TOKEN), 201);
+        String accessToken = dataOf(objectMapper, signUp, SignUpResponse.class).accessToken();
 
         client.method(HttpMethod.DELETE)
             .uri("/v1/members/me")
             .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""
-                {"authorizationCode": "%s", "identityToken": "%s"}
-                """.formatted(CODE, IDENTITY_TOKEN))
+            .body(objectMapper.writeValueAsString(new MemberWithdrawRequest(CODE, IDENTITY_TOKEN)))
             .exchange()
             .expectStatus()
             .isEqualTo(200);
@@ -107,6 +98,19 @@ class WithdrawalE2ETest {
         send(HttpMethod.GET, "/v1/members/me", accessToken, 404);
         assertThat(output.getAll()).doesNotContain(CODE, IDENTITY_TOKEN);
         assertNotStored(CODE, IDENTITY_TOKEN);
+    }
+
+    private String signUpBody(SocialProvider provider, String providerToken) {
+        var request = signUpRequest()
+            .provider(provider)
+            .providerToken(providerToken)
+            .create();
+
+        return objectMapper.writeValueAsString(request);
+    }
+
+    private String loginRequest() {
+        return objectMapper.writeValueAsString(new AuthLoginRequest(SocialProvider.KAKAO, KAKAO_TOKEN));
     }
 
     private void assertNotStored(String... values) {
@@ -149,13 +153,6 @@ class WithdrawalE2ETest {
             .exchange()
             .expectStatus()
             .isEqualTo(expectedStatus);
-    }
-
-    private String string(String json, String field) {
-        String prefix = "\"" + field + "\":\"";
-        int start = json.indexOf(prefix) + prefix.length();
-
-        return json.substring(start, json.indexOf('"', start));
     }
 
 }

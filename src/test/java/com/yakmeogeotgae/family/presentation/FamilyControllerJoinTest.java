@@ -1,7 +1,9 @@
 package com.yakmeogeotgae.family.presentation;
 
+import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.family.application.FamilyService;
@@ -10,19 +12,19 @@ import com.yakmeogeotgae.family.application.dto.InvitedFamily;
 import com.yakmeogeotgae.family.application.dto.JoinFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.presentation.dto.FamilyJoinRequest;
+import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.ObjectMapper;
 
 @ControllerSliceTest(FamilyController.class)
 @Import(ControllerSliceSecurity.class)
@@ -31,11 +33,9 @@ class FamilyControllerJoinTest {
 
     private static final Long MEMBER_ID = 7L;
     private static final Long FAMILY_ID = 3L;
-    private static final String BODY = """
-        {"code": "a1b2c3"}
-        """;
 
     private final MockMvcTester mvcTester;
+    private final ObjectMapper objectMapper;
     private final TokenIssuer tokenIssuer;
 
     @MockitoBean
@@ -47,17 +47,23 @@ class FamilyControllerJoinTest {
         given(familyService.findInvitedFamily(MEMBER_ID, CheckInviteCode.from("a1b2c3")))
             .willReturn(InvitedFamily.of(family(), false));
 
-        var result = post("/v1/invite-code-checks");
+        var request = new InviteCodeCheckRequest("a1b2c3");
 
-        assertThat(result).hasStatus(HttpStatus.OK)
+        assertThat(
+            mvcTester.post()
+                .uri("/v1/invite-code-checks")
+                .with(accessTokenOf(tokenIssuer, MEMBER_ID))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
             .bodyJson()
-            .isEqualTo("""
-                {
-                  "result": "SUCCESS",
-                  "data": {"id": "3", "name": "우리 가족", "joined": false},
-                  "error": null
-                }
-                """, JsonCompareMode.STRICT);
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
+            .hasPathSatisfying("$.data.joined", v -> v.assertThat().isEqualTo(false))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
     @Covers("61:AC-5")
@@ -65,26 +71,23 @@ class FamilyControllerJoinTest {
     void 코드로_참여하면_토큰의_회원과_경로의_가족과_본문의_코드를_넘기고_참여한_가족이_돌아온다() {
         given(familyService.joinFamily(MEMBER_ID, JoinFamily.of(FAMILY_ID, "a1b2c3"))).willReturn(family());
 
-        var result = post("/v1/families/3/members");
+        var request = new FamilyJoinRequest("a1b2c3");
 
-        assertThat(result).hasStatus(HttpStatus.CREATED)
+        assertThat(
+            mvcTester.post()
+                .uri("/v1/families/3/members")
+                .with(accessTokenOf(tokenIssuer, MEMBER_ID))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.CREATED)
             .bodyJson()
-            .isEqualTo("""
-                {
-                  "result": "SUCCESS",
-                  "data": {"id": "3", "name": "우리 가족", "leader": false},
-                  "error": null
-                }
-                """, JsonCompareMode.STRICT);
-    }
-
-    private MvcTestResult post(String uri) {
-        return mvcTester.post()
-            .uri(uri)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenIssuer.issueAccessToken(MEMBER_ID, 11L))
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(BODY)
-            .exchange();
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
+            .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(false))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
     private Family family() {
