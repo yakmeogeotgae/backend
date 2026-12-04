@@ -7,6 +7,7 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
@@ -33,6 +34,12 @@ public class SocialAccountManager {
         } catch (DataIntegrityViolationException e) {
             throw new CustomException(ErrorCode.MEMBER_ALREADY_SIGNED_UP);
         }
+    }
+
+    /** 회원의 소셜 계정을 행까지 지운다. 삭제 상태로 남기면 로그인 연결 정보가 남고(R-AUTH-3), 같은 계정이 다시 가입하지 못한다. */
+    @Transactional
+    public void unlink(Long memberId) {
+        socialAccountRepository.deleteByMemberId(memberId);
     }
 
 }

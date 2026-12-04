@@ -2,6 +2,7 @@ package com.yakmeogeotgae.auth.implement;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
+import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.Clock;
@@ -46,6 +47,15 @@ public class RefreshTokenManager {
         String accessToken = tokenIssuer.issueAccessToken(saved.getMemberId(), saved.getId());
 
         return TokenResponse.of(accessToken, newRefreshToken);
+    }
+
+    /** 회원의 모든 로그인을 해지한다. 이미 끝난 로그인은 끝난 시각을 바꾸지 않는다. 행은 재발급과 같이 쓰기 잠금으로 읽어, 해지하는 동안 온 재발급은 해지한 결과를 본다. */
+    @Transactional
+    public void revokeAll(Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+
+        refreshTokenRepository.findForUpdateByMemberIdAndStatus(memberId, EntityStatus.ACTIVE)
+            .forEach(saved -> saved.revoke(now));
     }
 
     /**
