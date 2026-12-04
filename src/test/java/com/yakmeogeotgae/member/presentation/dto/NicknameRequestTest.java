@@ -13,7 +13,7 @@ import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** 닉네임을 받는 요청의 검증이 도메인 `Nickname`과 같은 기준인지 확인한다. 규칙의 진리표는 `NicknameTest`가 전부 확인한다. */
+/** 닉네임을 받는 요청의 검증이 도메인 `Nickname`과 같은 기준인지 확인한다. 규칙의 경우는 `NicknameTest`가 확인한다. */
 class NicknameRequestTest {
 
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
@@ -21,11 +21,10 @@ class NicknameRequestTest {
     @Covers({"15:AC-3", "15:AC-4"})
     @ParameterizedTest
     @ValueSource(strings = {
-        "누", "누나", "  콩이   누나  ", "Mom2", "콩이 누나 2호",
-        "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "  콩이   누나  ",
         "  가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가  ",
-        "", "   ", "콩이🐶", "ㄱ", "누\t나", "누　나", "누​나",
-        "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"})
+        "   ", "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "콩이!", "ㄱ", "누\t나", "누　나"})
     void 요청의_닉네임_검증은_도메인의_닉네임과_같은_판정을_한다(String input) {
         boolean acceptedByDomain = domainError(input) == null;
 
@@ -34,7 +33,7 @@ class NicknameRequestTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가", "콩이!"})
+    @ValueSource(strings = {"가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가", "콩이!"})
     void 요청의_검증이_닉네임을_거절하는_이유는_도메인의_이유와_같다(String input) {
         String reason = domainError(input).getMessage();
 

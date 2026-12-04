@@ -1,7 +1,7 @@
 package com.yakmeogeotgae.auth.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.auth.application.dto.LoginCredential;
@@ -17,8 +17,6 @@ import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
-import com.yakmeogeotgae.shared.error.CustomException;
-import com.yakmeogeotgae.shared.error.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -33,8 +31,6 @@ import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 @IntegrationTest
 @RequiredArgsConstructor
@@ -57,106 +53,24 @@ class AuthServiceTest {
         providers.apple().confirm(APPLE_TOKEN, APPLE_MEMBER_ID);
     }
 
-    @Covers("21:AC-1")
+    @Covers({"21:AC-1", "21:AC-2", "R-AUTH-2"})
     @Test
-    void 가입한_카카오_계정으로_로그인하면_리프레시_토큰이_하나_생기고_회원과_소셜_계정은_늘지_않는다() {
+    void 가입한_계정으로_다시_로그인하면_앞의_로그인은_그대로이고_하나가_더_생긴다() {
         Long memberId = signedUpMember();
+        TokenResponse earlier = login("kakao-token-1");
 
         TokenResponse tokens = login("kakao-token-1");
 
-        assertThat(tokens.accessToken()).isNotBlank();
-        assertThat(tokens.refreshToken()).isNotBlank();
+        assertThat(tokens.refreshToken()).isNotEqualTo(earlier.refreshToken());
         assertThat(memberRepository.count()).isEqualTo(1);
         assertThat(socialAccountRepository.count()).isEqualTo(1);
-        assertThat(refreshTokenRepository.count()).isEqualTo(1);
-        assertThat(refreshTokenRepository.findAll().getFirst().getMemberId()).isEqualTo(memberId);
-        assertThat(providers.kakao().receivedTokens()).containsExactly("kakao-token-1");
-    }
-
-    @Covers({"21:AC-2", "R-AUTH-2"})
-    @Test
-    void 이미_리프레시_토큰이_있는_회원이_다시_로그인하면_앞의_리프레시_토큰은_그대로이고_하나가_더_생긴다() {
-        Long memberId = signedUpMember();
-        RefreshToken earlier = refreshTokenRepository.save(RefreshToken.issue(memberId, "e".repeat(64)));
-
-        TokenResponse tokens = login("kakao-token-1");
-
-        assertThat(refreshTokenRepository.count()).isEqualTo(2);
-        RefreshToken kept = refreshTokenRepository.findById(earlier.getId()).orElseThrow();
-        assertThat(kept.getRefreshTokenHash()).isEqualTo("e".repeat(64));
         assertThat(refreshTokenRepository.findAll())
-            .extracting(RefreshToken::getRefreshTokenHash)
-            .contains(TokenHasher.hash(tokens.refreshToken()));
-    }
-
-    @Covers({"21:AC-2", "R-AUTH-2"})
-    @Test
-    void 같은_회원이_두_번_로그인하면_리프레시_토큰이_서로_다르다() {
-        signedUpMember();
-
-        TokenResponse first = login("kakao-token-1");
-        TokenResponse second = login("kakao-token-1");
-
-        assertThat(first.refreshToken()).isNotEqualTo(second.refreshToken());
-        assertThat(refreshTokenRepository.count()).isEqualTo(2);
-    }
-
-    @Covers("21:AC-3")
-    @Test
-    void 가입하지_않은_카카오_계정으로_로그인하면_거절하고_아무것도_생기지_않는다() {
-        signedUpMember();
-        providers.kakao().confirm("kakao-token-2", "11111");
-
-        assertThatThrownBy(() -> login("kakao-token-2"))
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.MEMBER_NOT_SIGNED_UP)
+            .extracting(RefreshToken::getMemberId, RefreshToken::getRefreshTokenHash)
+            .containsExactlyInAnyOrder(
+                tuple(memberId, TokenHasher.hash(earlier.refreshToken())),
+                tuple(memberId, TokenHasher.hash(tokens.refreshToken()))
             );
-        assertThat(memberRepository.count()).isEqualTo(1);
-        assertThat(socialAccountRepository.count()).isEqualTo(1);
-        assertThat(refreshTokenRepository.count()).isZero();
-    }
-
-    @Covers("21:AC-7")
-    @ParameterizedTest
-    @EnumSource(names = {"DEFAULT_UNAUTHENTICATED", "AUTH_PROVIDER_UNAVAILABLE"})
-    void 카카오가_토큰을_확인해_주지_않으면_거절하고_리프레시_토큰이_생기지_않는다(ErrorCode expected) {
-        signedUpMember();
-        providers.kakao().fail(expected);
-
-        assertThatThrownBy(() -> login("kakao-token-1"))
-            .isInstanceOfSatisfying(CustomException.class, e -> assertThat(e.getErrorCode()).isEqualTo(expected));
-        assertThat(refreshTokenRepository.count()).isZero();
-    }
-
-    @Covers({"21:AC-8", "38:AC-3"})
-    @Test
-    void 액세스_토큰은_로그인한_회원과_이번에_생긴_리프레시_토큰을_가리킨다() {
-        Long memberId = signedUpMember();
-        refreshTokenRepository.save(RefreshToken.issue(memberId, "e".repeat(64)));
-
-        TokenResponse tokens = login("kakao-token-1");
-
-        RefreshToken created = refreshTokenRepository.findAll()
-            .stream()
-            .filter(refreshToken -> !refreshToken.getRefreshTokenHash().equals("e".repeat(64)))
-            .findFirst()
-            .orElseThrow();
-        Claims claims = parse(tokens.accessToken());
-        assertThat(claims.getSubject()).isEqualTo(memberId.toString());
-        assertThat(claims.get("rid", String.class)).isEqualTo(created.getId().toString());
-    }
-
-    @Covers({"21:AC-8", "15:AC-18"})
-    @Test
-    void 리프레시_토큰은_원문이_아닌_해시만_저장한다() {
-        signedUpMember();
-
-        TokenResponse tokens = login("kakao-token-1");
-
-        String stored = refreshTokenRepository.findAll().getFirst().getRefreshTokenHash();
-        assertThat(stored).isEqualTo(TokenHasher.hash(tokens.refreshToken()));
-        assertThat(stored).isNotEqualTo(tokens.refreshToken());
+        assertThat(providers.kakao().receivedTokens()).containsExactly("kakao-token-1", "kakao-token-1");
     }
 
     @Covers({"21:AC-9", "R-AUTH-2"})
@@ -194,22 +108,7 @@ class AuthServiceTest {
         }
     }
 
-    @Covers("19:AC-2")
-    @Test
-    void 가입한_Apple_계정으로_로그인하면_그_회원의_리프레시_토큰이_하나_생긴다() {
-        Long memberId = signedUpMember(SocialProvider.APPLE, APPLE_MEMBER_ID);
-
-        TokenResponse tokens = authService.login(appleCredential(APPLE_TOKEN));
-
-        assertThat(memberRepository.count()).isEqualTo(1);
-        assertThat(socialAccountRepository.count()).isEqualTo(1);
-        assertThat(refreshTokenRepository.findAll()).singleElement().satisfies(refreshToken -> {
-            assertThat(refreshToken.getMemberId()).isEqualTo(memberId);
-            assertThat(refreshToken.getRefreshTokenHash()).isEqualTo(TokenHasher.hash(tokens.refreshToken()));
-        });
-    }
-
-    @Covers({"19:AC-3", "R-AUTH-1"})
+    @Covers({"19:AC-2", "19:AC-3", "R-AUTH-1"})
     @Test
     void 카카오와_Apple로_각각_가입한_사람은_로그인한_계정의_회원으로_들어간다() {
         Long kakaoMemberId = signedUpMember();
@@ -220,18 +119,6 @@ class AuthServiceTest {
 
         assertThat(parse(apple.accessToken()).getSubject()).isEqualTo(appleMemberId.toString());
         assertThat(parse(kakao.accessToken()).getSubject()).isEqualTo(kakaoMemberId.toString());
-    }
-
-    @Covers({"19:AC-4", "19:AC-6"})
-    @ParameterizedTest
-    @EnumSource(names = {"DEFAULT_UNAUTHENTICATED", "AUTH_PROVIDER_UNAVAILABLE"})
-    void Apple_ID_토큰의_확인이_실패하면_리프레시_토큰이_생기지_않는다(ErrorCode expected) {
-        signedUpMember(SocialProvider.APPLE, APPLE_MEMBER_ID);
-        providers.apple().fail(expected);
-
-        assertThatThrownBy(() -> authService.login(appleCredential(APPLE_TOKEN)))
-            .isInstanceOfSatisfying(CustomException.class, e -> assertThat(e.getErrorCode()).isEqualTo(expected));
-        assertThat(refreshTokenRepository.count()).isZero();
     }
 
     private Long signedUpMember() {

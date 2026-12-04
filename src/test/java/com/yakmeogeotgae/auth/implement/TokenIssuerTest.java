@@ -18,6 +18,8 @@ import java.time.ZoneId;
 import java.util.Date;
 import javax.crypto.SecretKey;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class TokenIssuerTest {
 
@@ -43,14 +45,16 @@ class TokenIssuerTest {
         assertThat(parsed.getPayload().get("type", String.class)).isEqualTo("access");
     }
 
-    @Covers("15:AC-16")
-    @Test
-    void 액세스_토큰은_발급한_지_1시간이_지나기_직전까지_쓰고_직후에는_만료된다() {
-        String token = tokenIssuer.issueAccessToken(7L, 11L);
+    @Covers({"15:AC-16", "15:AC-17"})
+    @ParameterizedTest
+    @CsvSource({"access, PT1H", "refresh, P14D"})
+    void 토큰은_종류마다_정한_기간이_지나기_직전까지_쓰고_직후에는_만료된다(String type, Duration lifetime) {
+        String token = "access".equals(type)
+            ? tokenIssuer.issueAccessToken(7L, 11L)
+            : tokenIssuer.issueRefreshToken(7L);
 
-        assertThatCode(() -> parseAt(token, ISSUED_AT.plus(Duration.ofHours(1)).minusSeconds(1)))
-            .doesNotThrowAnyException();
-        assertThatThrownBy(() -> parseAt(token, ISSUED_AT.plus(Duration.ofHours(1)).plusSeconds(1)))
+        assertThatCode(() -> parseAt(token, ISSUED_AT.plus(lifetime).minusSeconds(1))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> parseAt(token, ISSUED_AT.plus(lifetime).plusSeconds(1)))
             .isInstanceOf(ExpiredJwtException.class);
     }
 
@@ -63,27 +67,7 @@ class TokenIssuerTest {
         assertThat(parsed.getHeader().getAlgorithm()).isEqualTo("HS256");
         assertThat(parsed.getPayload().getSubject()).isEqualTo("7");
         assertThat(parsed.getPayload().get("rid")).isNull();
-    }
-
-    @Covers("15:AC-17")
-    @Test
-    void 리프레시_토큰은_발급한_지_14일이_지나기_직전까지_쓰고_직후에는_만료된다() {
-        String token = tokenIssuer.issueRefreshToken(7L);
-
-        assertThatCode(() -> parseAt(token, ISSUED_AT.plus(Duration.ofDays(14)).minusSeconds(1)))
-            .doesNotThrowAnyException();
-        assertThatThrownBy(() -> parseAt(token, ISSUED_AT.plus(Duration.ofDays(14)).plusSeconds(1)))
-            .isInstanceOf(ExpiredJwtException.class);
-    }
-
-    @Covers("15:AC-17")
-    @Test
-    void 액세스_토큰과_리프레시_토큰은_종류가_달라_서로_대신_쓰지_못한다() {
-        String access = tokenIssuer.issueAccessToken(7L, 11L);
-        String refresh = tokenIssuer.issueRefreshToken(7L);
-
-        assertThat(parseAt(access, ISSUED_AT).getPayload().get("type")).isEqualTo("access");
-        assertThat(parseAt(refresh, ISSUED_AT).getPayload().get("type")).isEqualTo("refresh");
+        assertThat(parsed.getPayload().get("type", String.class)).isEqualTo("refresh");
     }
 
     @Covers("15:AC-17")

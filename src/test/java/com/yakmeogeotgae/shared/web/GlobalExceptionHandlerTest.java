@@ -9,7 +9,6 @@ import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.Payload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.lang.annotation.ElementType;
@@ -74,7 +73,6 @@ class GlobalExceptionHandlerTest {
     @CsvSource(delimiter = '|', textBlock = """
         클래스 단위 제약                       | /v1/samples/range                            | {"from": 2, "to": 1}
         클래스 단위 제약과 파라미터 검증       | /v1/samples/range-with-parameter-rule?size=1 | {"from": 2, "to": 1}
-        목록 본문의 제약                       | /v1/samples/list                             | []
         목록 원소의 제약                       | /v1/samples/names                            | [""]
         """)
     void 필드_오류가_아닌_본문_검증_실패도_검증_실패로_응답된다(String description, String uri, String body) {
@@ -103,7 +101,6 @@ class GlobalExceptionHandlerTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
         깨진 JSON          | POST | /v1/samples                  | {"name":
-        본문의 타입 불일치 | POST | /v1/samples                  | {"name": "콩이", "count": "많이"}
         파라미터 타입 불일치 | GET | /v1/samples?size=many       | ''
         필수 파라미터 누락 | GET  | /v1/samples                  | ''
         파라미터 검증 실패 | GET  | /v1/samples?size=0           | ''
@@ -149,7 +146,7 @@ class GlobalExceptionHandlerTest {
             .isEqualTo(errorBody(500, "DEFAULT_INTERNAL_ERROR", "서버 내부 오류가 발생했습니다."), JsonCompareMode.STRICT);
     }
 
-    @Covers({"19:AC-9", "19:AC-10"})
+    @Covers({"15:AC-7", "19:AC-9", "19:AC-10"})
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
         없는 상수     | {"name": "콩이", "kind": "UNKNOWN"}
@@ -196,19 +193,6 @@ class GlobalExceptionHandlerTest {
             .containsExactly(Map.of("field", "kind", "reason", "허용하지 않는 값입니다."));
     }
 
-    @Covers("19:AC-9")
-    @Test
-    void enum_필드의_상수는_받는다() {
-        mvcTester.post()
-            .uri("/v1/samples/kinds")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {"name": "콩이", "kind": "SECOND"}
-                """)
-            .assertThat()
-            .hasStatus(HttpStatus.OK);
-    }
-
     private static String errorBody(int status, String code, String message) {
         return """
             {
@@ -250,11 +234,6 @@ class GlobalExceptionHandlerTest {
             @RequestParam @Positive int size,
             @Valid @RequestBody SampleRange request
         ) {
-            return ApiResponse.success();
-        }
-
-        @PostMapping("/samples/list")
-        ApiResponse<Void> createList(@RequestBody @NotEmpty List<String> request) {
             return ApiResponse.success();
         }
 

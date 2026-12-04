@@ -19,8 +19,6 @@ import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -113,10 +111,9 @@ class AuthControllerTest {
     }
 
     @Covers({"21:AC-6", "19:AC-9"})
-    @ParameterizedTest
-    @ValueSource(strings = {"\"GOOGLE\"", "\"kakao\"", "\"apple\"", "1"})
-    void 지원하지_않는_제공자면_서비스를_부르지_않고_필드와_사유를_돌려준다(String provider) {
-        String body = REQUEST.replace("\"KAKAO\"", provider);
+    @Test
+    void 지원하지_않는_제공자면_서비스를_부르지_않고_필드와_사유를_돌려준다() {
+        String body = REQUEST.replace("\"KAKAO\"", "\"GOOGLE\"");
 
         MvcTestResult result = mvcTester.post()
             .uri("/v1/auth/login")

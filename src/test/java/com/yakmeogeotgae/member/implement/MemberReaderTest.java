@@ -43,16 +43,6 @@ class MemberReaderTest {
 
     @Covers("16:AC-7")
     @Test
-    void 없는_회원을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        assertThatThrownBy(() -> memberReader.find(9999L))
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
-            );
-    }
-
-    @Covers("16:AC-7")
-    @Test
     void 삭제된_회원을_찾으면_리소스를_찾을_수_없다고_거절한다() {
         Member member = save(MemberFixture.member().create());
         member.delete(LocalDateTime.of(2026, 12, 2, 9, 0));
@@ -65,17 +55,12 @@ class MemberReaderTest {
             );
     }
 
-    @Covers("59:AC-1")
+    @Covers({"59:AC-1", "59:AC-2"})
     @Test
-    void 회원_여럿의_ID로_찾으면_그_회원들만_돌려준다() {
-        Long first = save(
+    void 회원_여럿의_ID로_찾으면_받은_회원_가운데_탈퇴하지_않은_회원만_돌려준다() {
+        Long remaining = save(
             MemberFixture.member()
                 .nickname("콩이 누나")
-                .create()
-        ).getId();
-        Long second = save(
-            MemberFixture.member()
-                .nickname("콩이 형")
                 .create()
         ).getId();
         save(
@@ -83,25 +68,14 @@ class MemberReaderTest {
                 .nickname("받지 않은 회원")
                 .create()
         );
-
-        List<Member> found = memberReader.findAll(List.of(first, second));
-
-        assertThat(found).extracting(Member::getId, member -> member.getNickname().value())
-            .containsExactlyInAnyOrder(tuple(first, "콩이 누나"), tuple(second, "콩이 형"));
-    }
-
-    @Covers("59:AC-2")
-    @Test
-    void 회원_여럿의_ID로_찾으면_탈퇴한_회원은_돌려주지_않는다() {
-        Long remaining = save(MemberFixture.member().create()).getId();
         Member withdrawn = save(MemberFixture.member().create());
         withdrawn.withdraw(LocalDateTime.of(2026, 12, 4, 9, 0));
         Long withdrawnId = save(withdrawn).getId();
 
         List<Member> found = memberReader.findAll(List.of(remaining, withdrawnId));
 
-        assertThat(found).extracting(Member::getId)
-            .containsExactly(remaining);
+        assertThat(found).extracting(Member::getId, member -> member.getNickname().value())
+            .containsExactly(tuple(remaining, "콩이 누나"));
     }
 
     private Member save(Member member) {

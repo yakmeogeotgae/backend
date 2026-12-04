@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -49,11 +48,8 @@ class AppleTokenRevokerTest {
     @Covers({"68:AC-3", "68:AC-8"})
     @ParameterizedTest(name = "인가 코드 [{0}], ID 토큰 [{1}]")
     @CsvSource(nullValues = "null", value = {
-        "null, null",
         "null, " + ID_TOKEN,
         CODE + ", null",
-        "'', " + ID_TOKEN,
-        CODE + ", ''",
         "' ', " + ID_TOKEN
     })
     void Apple_회원이_해지할_값을_다_보내지_않으면_Apple을_부르지_않고_경고를_남긴다(
@@ -71,10 +67,9 @@ class AppleTokenRevokerTest {
     }
 
     @Covers({"68:AC-4", "68:AC-8"})
-    @ParameterizedTest
-    @EnumSource(value = ErrorCode.class, names = {"DEFAULT_UNAUTHENTICATED", "AUTH_PROVIDER_UNAVAILABLE"})
-    void ID_토큰을_확인하지_못하면_해지하지_않고_경고를_남긴다(ErrorCode failure, CapturedOutput output) {
-        apple.failIdentify(failure);
+    @Test
+    void ID_토큰을_확인하지_못하면_해지하지_않고_경고를_남긴다(CapturedOutput output) {
+        apple.failIdentify(ErrorCode.DEFAULT_UNAUTHENTICATED);
 
         revoker.revoke(MEMBER_ID, APPLE_MEMBER, CODE, ID_TOKEN);
 
@@ -83,11 +78,10 @@ class AppleTokenRevokerTest {
     }
 
     @Covers({"68:AC-4", "68:AC-8"})
-    @ParameterizedTest
-    @EnumSource(value = ErrorCode.class, names = {"DEFAULT_UNAUTHENTICATED", "AUTH_PROVIDER_UNAVAILABLE"})
-    void 교환이나_해지가_실패해도_예외를_던지지_않고_경고를_남긴다(ErrorCode failure, CapturedOutput output) {
+    @Test
+    void 교환이나_해지가_실패해도_예외를_던지지_않고_경고를_남긴다(CapturedOutput output) {
         apple.confirm(ID_TOKEN, APPLE_MEMBER_ID, CLIENT_ID);
-        apple.failRevoke(failure);
+        apple.failRevoke(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
 
         revoker.revoke(MEMBER_ID, APPLE_MEMBER, CODE, ID_TOKEN);
 

@@ -23,6 +23,7 @@ class InviteCodeManagerTest {
     private static final long SEED = 20261204L;
     private static final String PREVIOUS_CODE = "A1B2C3";
 
+    private final InviteCodeManager inviteCodeManager;
     private final InviteCodeRepository inviteCodeRepository;
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
@@ -39,17 +40,29 @@ class InviteCodeManagerTest {
                 .create()
         );
         String newCode = new InviteCodeGenerator(new Random(SEED)).generate();
-        InviteCodeManager inviteCodeManager = new InviteCodeManager(
+        InviteCodeManager seededManager = new InviteCodeManager(
             inviteCodeRepository,
             new InviteCodeGenerator(new Random(SEED))
         );
 
-        // 직접 만든 객체에는 트랜잭션이 걸리지 않아, 서비스가 부를 때처럼 트랜잭션 안에서 부른다.
-        transactionTemplate.executeWithoutResult(status -> inviteCodeManager.issue(familyId));
+        // 직접 만든 객체에는 트랜잭션이 걸리지 않아 트랜잭션 안에서 부른다.
+        transactionTemplate.executeWithoutResult(status -> seededManager.issue(familyId));
 
         assertThat(newCode).isNotEqualTo(PREVIOUS_CODE);
         assertThat(inviteCodeRepository.findAll()).singleElement()
             .satisfies(saved -> assertThat(saved.getCode()).isEqualTo(newCode));
+    }
+
+    @Covers("R-FAMILY-4")
+    @Test
+    void 초대_코드가_있는_가족에_다시_발급하면_돌려준_코드가_DB에_남는다() {
+        var familyId = saveFamily();
+        inviteCodeManager.issue(familyId);
+
+        var reissued = inviteCodeManager.issue(familyId);
+
+        assertThat(inviteCodeRepository.findAll()).singleElement()
+            .satisfies(saved -> assertThat(saved.getCode()).isEqualTo(reissued.getCode()));
     }
 
     private Long saveFamily() {

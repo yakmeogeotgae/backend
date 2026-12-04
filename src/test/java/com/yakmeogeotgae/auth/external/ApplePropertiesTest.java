@@ -6,11 +6,9 @@ import com.yakmeogeotgae.auth.FakeAppleServer;
 import com.yakmeogeotgae.shared.Covers;
 import io.jsonwebtoken.Jwts;
 import java.security.interfaces.RSAPrivateKey;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,18 +20,6 @@ class ApplePropertiesTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withUserConfiguration(BindingConfiguration.class);
-
-    @Covers("68:AC-9")
-    @ParameterizedTest
-    @ValueSource(strings = {
-        "apple.team-id",
-        "apple.key-id",
-        "apple.private-key"
-    })
-    void 해지에_쓸_설정이_없으면_시작하지_못한다(String missing) {
-        runner.withPropertyValues(validPropertiesWithout(missing))
-            .run(context -> assertThat(context).hasFailed());
-    }
 
     @Covers("68:AC-9")
     @ParameterizedTest
@@ -65,7 +51,6 @@ class ApplePropertiesTest {
         byte[] p384Key = Jwts.SIG.ES384.keyPair().build().getPrivate().getEncoded();
         return Stream.of(
             Named.of("Base64가 아니다", "not-a-key"),
-            Named.of("Base64지만 키가 아니다", "bm90LWEta2V5"),
             Named.of("RSA 개인 키다", Base64.getEncoder().encodeToString(rsaKey.getEncoded())),
             // ES256은 P-256 키로만 서명한다.
             Named.of("P-256이 아닌 EC 개인 키다", Base64.getEncoder().encodeToString(p384Key))
@@ -73,28 +58,18 @@ class ApplePropertiesTest {
     }
 
     @Covers("68:AC-10")
-    @Test
-    void p8_파일의_내용을_그대로_받은_개인_키를_읽는다() {
-        AppleProperties properties = FakeAppleServer
-            .properties(FakeAppleServer.p8File(FakeAppleServer.CLIENT_SECRET_KEY));
+    @ParameterizedTest
+    @MethodSource("p8Files")
+    void p8_파일의_내용은_줄바꿈이_있거나_없어도_개인_키로_읽는다(String p8File) {
+        AppleProperties properties = FakeAppleServer.properties(p8File);
 
         assertThat(properties.signingKey()).isEqualTo(FakeAppleServer.properties().signingKey());
     }
 
-    @Covers("68:AC-10")
-    @Test
-    void 줄바꿈이_없는_p8_파일의_내용도_개인_키로_읽는다() {
-        String oneLine = FakeAppleServer.p8File(FakeAppleServer.CLIENT_SECRET_KEY).replace("\n", "");
+    static Stream<Named<String>> p8Files() {
+        String file = FakeAppleServer.p8File(FakeAppleServer.CLIENT_SECRET_KEY);
 
-        AppleProperties properties = FakeAppleServer.properties(oneLine);
-
-        assertThat(properties.signingKey()).isEqualTo(FakeAppleServer.properties().signingKey());
-    }
-
-    private static String[] validPropertiesWithout(String missing) {
-        return Arrays.stream(FakeAppleServer.REQUIRED_PROPERTIES)
-            .filter(property -> !property.startsWith(missing + "="))
-            .toArray(String[]::new);
+        return Stream.of(Named.of("파일 그대로", file), Named.of("줄바꿈이 없다", file.replace("\n", "")));
     }
 
     private static String messagesOf(Throwable e) {

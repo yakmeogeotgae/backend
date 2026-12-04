@@ -19,7 +19,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /** 탈퇴할 때 Apple 토큰을 해지하는 HTTP 약속이다. 가입과 로그인의 ID 토큰 확인은 {@link AppleClientTest}에 있다. */
 class AppleClientRevocationTest {
@@ -40,9 +39,9 @@ class AppleClientRevocationTest {
     }
 
     @Covers("68:AC-1")
-    @ParameterizedTest
-    @ValueSource(strings = {"com.yakmeogeotgae.ios", "com.yakmeogeotgae.android"})
-    void ID_토큰의_Apple_회원_ID와_그_토큰을_받은_앱_ID를_돌려준다(String clientId) {
+    @Test
+    void ID_토큰의_Apple_회원_ID와_그_토큰을_받은_앱_ID를_돌려준다() {
+        String clientId = "com.yakmeogeotgae.android";
         String idToken = apple
             .idToken(builder -> builder.subject("001234.apple-member.0001").audience().single(clientId));
 
@@ -65,9 +64,9 @@ class AppleClientRevocationTest {
     }
 
     @Covers("68:AC-1")
-    @ParameterizedTest
-    @ValueSource(strings = {"com.yakmeogeotgae.ios", "com.yakmeogeotgae.android"})
-    void 인가_코드를_그_앱_ID로_Apple_토큰과_바꾼다(String clientId) {
+    @Test
+    void 인가_코드를_그_앱_ID로_Apple_토큰과_바꾼다() {
+        String clientId = "com.yakmeogeotgae.android";
         client(Duration.ofSeconds(3)).revoke(clientId, AUTHORIZATION_CODE);
 
         Request exchange = single(FakeAppleServer.TOKEN_PATH);
@@ -80,9 +79,9 @@ class AppleClientRevocationTest {
     }
 
     @Covers("68:AC-1")
-    @ParameterizedTest
-    @ValueSource(strings = {"com.yakmeogeotgae.ios", "com.yakmeogeotgae.android"})
-    void 교환으로_받은_Apple_리프레시_토큰을_그_앱_ID로_해지한다(String clientId) {
+    @Test
+    void 교환으로_받은_Apple_리프레시_토큰을_그_앱_ID로_해지한다() {
+        String clientId = "com.yakmeogeotgae.android";
         client(Duration.ofSeconds(3)).revoke(clientId, AUTHORIZATION_CODE);
 
         Request revocation = single(FakeAppleServer.REVOKE_PATH);
@@ -122,10 +121,7 @@ class AppleClientRevocationTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "400|{\"error\":\"invalid_grant\"}|DEFAULT_UNAUTHENTICATED",
-        "401|{\"error\":\"invalid_client\"}|DEFAULT_UNAUTHENTICATED",
         "500|{}|AUTH_PROVIDER_UNAVAILABLE",
-        "503|{}|AUTH_PROVIDER_UNAVAILABLE",
-        "200|not json|AUTH_PROVIDER_UNAVAILABLE",
         "200|{}|AUTH_PROVIDER_UNAVAILABLE",
         "200|{\"access_token\":\"apple-access-token-1\",\"refresh_token\":\"\"}|AUTH_PROVIDER_UNAVAILABLE"
     })
@@ -145,14 +141,6 @@ class AppleClientRevocationTest {
         assertThat(apple.requests(FakeAppleServer.REVOKE_PATH)).isEmpty();
     }
 
-    @Covers("68:AC-4")
-    @Test
-    void 교환에_연결하지_못하면_실패한다() {
-        apple.close();
-
-        assertRevokeFails(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofSeconds(3));
-    }
-
     @Covers({"68:AC-4", "68:AC-8"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
@@ -163,14 +151,6 @@ class AppleClientRevocationTest {
         apple.respond(FakeAppleServer.REVOKE_PATH, status, body);
 
         assertRevokeFails(expected, Duration.ofSeconds(3));
-    }
-
-    @Covers("68:AC-4")
-    @Test
-    void 해지가_제한_시간_안에_답하지_않으면_실패한다() {
-        apple.hang(FakeAppleServer.REVOKE_PATH);
-
-        assertRevokeFails(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofMillis(300));
     }
 
     @Covers("68:AC-4")

@@ -14,7 +14,6 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
-/** 사전 확인을 거치지 않고 저장소의 유일 제약이 거절하는 경로(동시 가입에서 진 쪽이 지난다)를 확인한다. */
 @IntegrationTest
 @RequiredArgsConstructor
 class SocialAccountManagerTest {
@@ -23,6 +22,20 @@ class SocialAccountManagerTest {
     private final SocialAccountRepository socialAccountRepository;
     private final MemberRepository memberRepository;
 
+    @Covers({"15:AC-14", "R-AUTH-1"})
+    @Test
+    void 이미_가입한_소셜_계정은_가입_확인에서_거절한다() {
+        var identity = new SocialIdentity(SocialProvider.KAKAO, "1001");
+        socialAccountManager.append(saveMember(), identity);
+
+        assertThatThrownBy(() -> socialAccountManager.rejectSignedUp(identity))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.MEMBER_ALREADY_SIGNED_UP)
+            );
+    }
+
+    /** 사전 확인을 거치지 않고 저장소의 유일 제약이 거절하는 경로(동시 가입에서 진 쪽이 지난다)를 확인한다. */
     @Covers({"15:AC-14", "15:AC-15", "R-AUTH-1"})
     @Test
     void 이미_저장된_소셜_계정을_다른_회원에게_저장하려_하면_이미_가입한_회원이라고_거절하고_기존_계정은_남는다() {

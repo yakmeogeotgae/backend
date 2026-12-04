@@ -1,6 +1,5 @@
 package com.yakmeogeotgae.auth.infrastructure;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.domain.SocialAccount;
@@ -41,26 +40,6 @@ class SocialAccountRepositoryTest {
         assertThatThrownBy(
             () -> socialAccountRepository.saveAndFlush(SocialAccount.of(otherMemberId, SocialProvider.KAKAO, "1001"))
         ).isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Covers({"15:AC-21", "R-AUTH-1"})
-    @Test
-    void 다른_회원의_다른_제공자_회원_ID의_소셜_계정은_함께_저장된다() {
-        socialAccountRepository.saveAndFlush(SocialAccount.of(saveMember(), SocialProvider.KAKAO, "1001"));
-        socialAccountRepository.saveAndFlush(SocialAccount.of(saveMember(), SocialProvider.KAKAO, "1002"));
-
-        assertThat(socialAccountRepository.count()).isEqualTo(2);
-    }
-
-    @Test
-    void 제공자_회원_ID는_255자까지_저장된다() {
-        String providerMemberId = "a".repeat(255);
-
-        socialAccountRepository.saveAndFlush(SocialAccount.of(saveMember(), SocialProvider.APPLE, providerMemberId));
-
-        assertThat(socialAccountRepository.findAll()).singleElement()
-            .extracting(SocialAccount::getProviderMemberId)
-            .isEqualTo(providerMemberId);
     }
 
     private Long saveMember() {

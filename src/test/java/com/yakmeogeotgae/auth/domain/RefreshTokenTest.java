@@ -18,17 +18,6 @@ class RefreshTokenTest {
 
     @Covers("R-AUTH-4")
     @Test
-    void 재발급하면_해시가_새_것으로_바뀌고_앞의_것은_직전의_것으로_남는다() {
-        RefreshToken refreshToken = RefreshToken.issue(7L, FIRST);
-
-        refreshToken.reissue(SECOND);
-
-        assertThat(refreshToken.getRefreshTokenHash()).isEqualTo(SECOND);
-        assertThat(refreshToken.getPreviousRefreshTokenHash()).isEqualTo(FIRST);
-    }
-
-    @Covers("R-AUTH-4")
-    @Test
     void 두_번_재발급하면_직전의_것_하나만_남는다() {
         RefreshToken refreshToken = RefreshToken.issue(7L, FIRST);
 
@@ -41,10 +30,13 @@ class RefreshTokenTest {
 
     @Covers("R-AUTH-5")
     @Test
-    void 로그아웃한_로그인은_재발급하지_못하고_해시가_바뀌지_않는다() {
+    void 로그아웃하면_끝난_시각이_남고_재발급하지_못해_해시가_바뀌지_않는다() {
         RefreshToken refreshToken = RefreshToken.issue(7L, FIRST);
+
         refreshToken.logout(NOW);
 
+        assertThat(refreshToken.isDeleted()).isTrue();
+        assertThat(refreshToken.getDeletedAt()).isEqualTo(NOW);
         assertThatThrownBy(() -> refreshToken.reissue(SECOND))
             .isInstanceOfSatisfying(
                 CustomException.class,
@@ -67,17 +59,6 @@ class RefreshTokenTest {
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED)
             );
-    }
-
-    @Covers("R-AUTH-5")
-    @Test
-    void 로그아웃하면_로그인이_끝난_시각이_남는다() {
-        RefreshToken refreshToken = RefreshToken.issue(7L, FIRST);
-
-        refreshToken.logout(NOW);
-
-        assertThat(refreshToken.isDeleted()).isTrue();
-        assertThat(refreshToken.getDeletedAt()).isEqualTo(NOW);
     }
 
 }
