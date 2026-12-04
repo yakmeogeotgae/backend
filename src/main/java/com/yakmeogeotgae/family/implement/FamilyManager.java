@@ -9,6 +9,7 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ public class FamilyManager {
 
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
+    private final FamilyReader familyReader;
 
     /** 가족과 첫 구성원인 가족장을 함께 저장한다. */
     @Transactional
@@ -70,6 +72,24 @@ public class FamilyManager {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
 
         familyMember.confirmRemovalNotice();
+    }
+
+    @Transactional
+    public Family rename(Long familyId, String name) {
+        Family family = familyReader.find(familyId);
+
+        family.rename(new FamilyName(name));
+
+        return family;
+    }
+
+    /** 가족과 구성원 기록을 삭제한다. 다른 구성원이 있으면 거절한다(R-FAMILY-7). */
+    @Transactional
+    public void delete(Long familyId) {
+        Family family = familyReader.find(familyId);
+        List<FamilyMember> members = familyMemberRepository.findAllByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE);
+
+        family.delete(members, LocalDateTime.now());
     }
 
 }

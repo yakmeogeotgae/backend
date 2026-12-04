@@ -30,4 +30,10 @@ public class InviteCodeManager {
             .orElseGet(() -> inviteCodeRepository.save(InviteCode.issue(familyId, code, now)));
     }
 
+    /** 가족의 초대 코드 행을 지운다. 초대 코드가 없으면 아무것도 하지 않는다. */
+    public void delete(Long familyId) {
+        inviteCodeRepository.findByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE)
+            .ifPresent(inviteCodeRepository::delete);
+    }
+
 }

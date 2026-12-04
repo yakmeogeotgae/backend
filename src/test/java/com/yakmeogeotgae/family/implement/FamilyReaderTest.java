@@ -93,7 +93,7 @@ class FamilyReaderTest {
         assertRejected(() -> familyReader.findForLeader(family.getId(), memberId), ErrorCode.DEFAULT_FORBIDDEN);
     }
 
-    @Covers("60:AC-7")
+    @Covers({"60:AC-7", "64:AC-4"})
     @Test
     void 구성원이_아닌_회원이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
         Family family = saveFamily(saveMember());
@@ -110,6 +110,17 @@ class FamilyReaderTest {
         saveRemovedMember(family.getId(), removedId);
 
         assertRejected(() -> familyReader.findForLeader(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("64:AC-4")
+    @Test
+    void 삭제한_가족의_가족장이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
+        var leaderId = saveMember();
+        var family = saveFamily(leaderId);
+        family.delete(List.of(), LocalDateTime.now());
+        familyRepository.saveAndFlush(family);
+
+        assertRejected(() -> familyReader.findForLeader(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers("62:AC-5")
@@ -187,6 +198,21 @@ class FamilyReaderTest {
 
         assertThat(families).extracting(Family::getId)
             .containsExactlyInAnyOrder(removedFrom.getId(), unbannedFrom.getId());
+    }
+
+    @Covers({"64:AC-8", "R-FAMILY-10"})
+    @Test
+    void 삭제한_가족의_확인하지_않은_안내도_찾는다() {
+        var memberId = saveMember();
+        var family = saveFamily(saveMember());
+        saveRemovedMember(family.getId(), memberId);
+        family.delete(LocalDateTime.now());
+        familyRepository.saveAndFlush(family);
+
+        var families = familyReader.findWithRemovalNotice(memberId);
+
+        assertThat(families).extracting(Family::getId)
+            .containsExactly(family.getId());
     }
 
     private FamilyMember saveRemovedMember(Long familyId, Long memberId) {

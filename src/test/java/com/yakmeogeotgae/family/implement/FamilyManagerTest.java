@@ -105,6 +105,47 @@ class FamilyManagerTest {
         assertThat(familyRepository.count()).isZero();
     }
 
+    @Covers("64:AC-1")
+    @Test
+    void 가족_이름을_바꾸면_정리한_새_이름이_남는다() {
+        var familyId = saveFamily();
+
+        familyManager.rename(familyId, "  콩이네   본가  ");
+
+        assertThat(familyRepository.findById(familyId))
+            .hasValueSatisfying(family -> assertThat(family.getName().value()).isEqualTo("콩이네 본가"));
+    }
+
+    @Covers("64:AC-5")
+    @Test
+    void 구성원이_가족장뿐인_가족을_삭제하면_가족과_구성원_기록이_삭제한_것으로_남는다() {
+        var familyId = createFamily(saveMember());
+
+        familyManager.delete(familyId);
+
+        assertThat(familyRepository.findById(familyId))
+            .hasValueSatisfying(family -> assertThat(family.isDeleted()).isTrue());
+        assertThat(familyMemberRepository.findAll()).singleElement()
+            .satisfies(member -> assertThat(member.isDeleted()).isTrue());
+    }
+
+    @Covers({"64:AC-6", "R-FAMILY-7"})
+    @Test
+    void 다른_구성원이_있는_가족은_삭제를_거절하고_그대로_남는다() {
+        var familyId = createFamily(saveMember());
+        FamilyMemberRows.insert(jdbcTemplate, familyId, saveMember());
+
+        assertThatThrownBy(() -> familyManager.delete(familyId))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FAMILY_HAS_OTHER_MEMBERS)
+            );
+        assertThat(familyRepository.findById(familyId))
+            .hasValueSatisfying(family -> assertThat(family.isActive()).isTrue());
+        assertThat(familyMemberRepository.findAll()).hasSize(2)
+            .allMatch(FamilyMember::isActive);
+    }
+
     @Covers({"62:AC-1", "R-FAMILY-3"})
     @Test
     void 구성원을_내보내면_구성원_기록이_차단된_삭제_상태로_남는다() {
@@ -272,6 +313,10 @@ class FamilyManagerTest {
         assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isRemovalNoticePending)
             .extracting(FamilyMember::getMemberId)
             .containsExactly(removedId);
+    }
+
+    private Long createFamily(Long leaderId) {
+        return familyManager.create(leaderId, "우리 가족").getId();
     }
 
     private void saveUnbannedMember(Long familyId, Long memberId) {

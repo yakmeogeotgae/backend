@@ -9,6 +9,7 @@ import com.yakmeogeotgae.family.presentation.dto.BannedMemberResponse;
 import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyJoinRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyMemberResponse;
+import com.yakmeogeotgae.family.presentation.dto.FamilyRenameRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
@@ -22,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -55,6 +57,26 @@ class FamilyController extends FamilyControllerDocs {
             .toList();
 
         return ApiResponse.success(families);
+    }
+
+    @Override
+    @PatchMapping("/families/{familyId}")
+    public ApiResponse<FamilyResponse> renameFamily(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @Valid @RequestBody FamilyRenameRequest request
+    ) {
+        Family family = familyService.renameFamily(memberId, request.toRenameFamily(familyId));
+
+        return ApiResponse.success(FamilyResponse.of(family, memberId));
+    }
+
+    @Override
+    @DeleteMapping("/families/{familyId}")
+    public ApiResponse<Void> deleteFamily(@AuthMember Long memberId, @PathVariable Long familyId) {
+        familyService.deleteFamily(memberId, familyId);
+
+        return ApiResponse.success();
     }
 
     @Override

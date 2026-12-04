@@ -18,7 +18,7 @@ class FamilyNameRequestTest {
 
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
-    @Covers({"58:AC-2", "58:AC-3", "58:AC-4"})
+    @Covers({"58:AC-2", "58:AC-3", "58:AC-4", "64:AC-1", "64:AC-2"})
     @ParameterizedTest
     @ValueSource(strings = {
         "  우리   가족  ",
@@ -26,17 +26,23 @@ class FamilyNameRequestTest {
         "   ", "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
         "우리집!", "ㄱ", "우리\t집", "우리　집"})
     void 요청의_가족_이름_검증은_도메인의_가족_이름과_같은_판정을_한다(String input) {
-        assertThat(requestReasons(input).isEmpty()).isEqualTo(domainError(input) == null);
+        var accepted = domainError(input) == null;
+
+        assertThat(requestReasons(FamilyCreateRequest.class, input).isEmpty()).isEqualTo(accepted);
+        assertThat(requestReasons(FamilyRenameRequest.class, input).isEmpty()).isEqualTo(accepted);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가", "우리집!"})
     void 요청의_검증이_가족_이름을_거절하는_이유는_도메인의_이유와_같다(String input) {
-        assertThat(requestReasons(input)).containsExactly(domainError(input).getMessage());
+        var reason = domainError(input).getMessage();
+
+        assertThat(requestReasons(FamilyCreateRequest.class, input)).containsExactly(reason);
+        assertThat(requestReasons(FamilyRenameRequest.class, input)).containsExactly(reason);
     }
 
-    private List<String> requestReasons(String input) {
-        return validator.validateValue(FamilyCreateRequest.class, "name", input)
+    private List<String> requestReasons(Class<?> requestType, String input) {
+        return validator.validateValue(requestType, "name", input)
             .stream()
             .map(ConstraintViolation::getMessage)
             .toList();
