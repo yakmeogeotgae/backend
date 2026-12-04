@@ -36,6 +36,7 @@ com.yakmeogeotgae/
 - 도메인은 `auth`, `member`, `family`, `pet`, `medication`, `notification`이다.
 - JPA 엔티티가 도메인 모델이다. 도메인 계층에 리포지토리 인터페이스를 두지 않는다(ADR-0002).
 - 모든 엔티티는 삭제 상태를 가진 `BaseEntity`를 상속한다(ADR-0008).
+- 가족과 구성원은 JPA 연관관계 없이 ID로 잇는다(ADR-0012).
 
 ## 의존 방향
 
