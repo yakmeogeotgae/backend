@@ -6,9 +6,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.family.application.FamilyService;
+import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.application.dto.NewFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.member.domain.Member;
+import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
@@ -114,6 +118,35 @@ class FamilyControllerTest {
                 """, JsonCompareMode.STRICT);
     }
 
+    @Covers("59:AC-1")
+    @Test
+    void 구성원_목록은_경로의_가족과_토큰의_회원을_넘기고_구성원마다_닉네임과_프로필_아이콘과_가족장인지가_돌아온다() {
+        Family family = family(3L, "우리 가족", 7L);
+        List<Member> members = List.of(
+            member(7L, "콩이 누나", ProfileIcon.ICON_1),
+            member(8L, "콩이 형", ProfileIcon.ICON_2)
+        );
+        given(familyService.findMembers(7L, 3L)).willReturn(FamilyWithMembers.of(family, members));
+
+        MvcTestResult result = mvcTester.get()
+            .uri("/v1/families/3/members")
+            .header(HttpHeaders.AUTHORIZATION, bearerOf(7L))
+            .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .isEqualTo("""
+                {
+                  "result": "SUCCESS",
+                  "data": [
+                    {"id": "7", "nickname": "콩이 누나", "profileIcon": "ICON_1", "leader": true},
+                    {"id": "8", "nickname": "콩이 형", "profileIcon": "ICON_2", "leader": false}
+                  ],
+                  "error": null
+                }
+                """, JsonCompareMode.STRICT);
+    }
+
     private MvcTestResult create(String body) {
         return mvcTester.post()
             .uri("/v1/families")
@@ -142,6 +175,14 @@ class FamilyControllerTest {
 
     private String bearerOf(Long memberId) {
         return "Bearer " + tokenIssuer.issueAccessToken(memberId, 11L);
+    }
+
+    private Member member(Long id, String nickname, ProfileIcon profileIcon) {
+        return MemberFixture.member()
+            .id(id)
+            .nickname(nickname)
+            .profileIcon(profileIcon)
+            .create();
     }
 
     private Family family(Long id, String name, Long leaderId) {

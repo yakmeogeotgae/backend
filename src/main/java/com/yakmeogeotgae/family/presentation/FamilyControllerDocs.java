@@ -1,9 +1,11 @@
 package com.yakmeogeotgae.family.presentation;
 
 import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
+import com.yakmeogeotgae.family.presentation.dto.FamilyMemberResponse;
 import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
@@ -26,5 +28,17 @@ public abstract class FamilyControllerDocs {
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
     public abstract ApiResponse<List<FamilyResponse>> findFamilies(Long memberId);
+
+    @Operation(summary = "구성원 목록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 가족의 구성원일 때 그 가족의 구성원을 돌려준다.
+        구성원마다 회원 id, 닉네임, 프로필 아이콘, 가족장인지를 알려 준다. 탈퇴한 회원은 목록에 없다. 목록의 순서는 보장하지 않는다.
+
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<List<FamilyMemberResponse>> findMembers(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId
+    );
 
 }

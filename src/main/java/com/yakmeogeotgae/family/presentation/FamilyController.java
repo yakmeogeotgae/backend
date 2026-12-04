@@ -1,8 +1,10 @@
 package com.yakmeogeotgae.family.presentation;
 
 import com.yakmeogeotgae.family.application.FamilyService;
+import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
+import com.yakmeogeotgae.family.presentation.dto.FamilyMemberResponse;
 import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
@@ -11,6 +13,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,6 +48,21 @@ class FamilyController extends FamilyControllerDocs {
             .toList();
 
         return ApiResponse.success(families);
+    }
+
+    @Override
+    @GetMapping("/{familyId}/members")
+    public ApiResponse<List<FamilyMemberResponse>> findMembers(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId
+    ) {
+        FamilyWithMembers familyWithMembers = familyService.findMembers(memberId, familyId);
+        List<FamilyMemberResponse> members = familyWithMembers.members()
+            .stream()
+            .map(member -> FamilyMemberResponse.of(member, familyWithMembers.family()))
+            .toList();
+
+        return ApiResponse.success(members);
     }
 
 }
