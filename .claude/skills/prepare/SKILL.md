@@ -5,7 +5,7 @@ description: "개발을 시작하기 전에 문서 뼈대 만들기, 비밀 값 
 
 # 개발 준비
 
-`docs/guide/documents.md`와 `.claude/rules/doc-style.md`를 읽고 시작한다.
+`docs/guide/documents.md`와 `.claude/rules/doc-style.md`를 Read 도구로 읽고 시작한다. 이미 이 대화에 들어와 있는 파일은 다시 읽지 않는다.
 
 ## Workflow
 1. 문서 뼈대를 확인한다. 없는 것만 만든다. **있는 파일은 덮어쓰지 않는다.** 이미 적어 둔 내용을 잃는다.
