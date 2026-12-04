@@ -28,16 +28,30 @@ class ArchitectureRulesTest {
 
         assertThatCode(() -> {
             ArchitectureRules.layers(root).check(classes);
-            ArchitectureRules.externalUsesImplementInterfacesOnly(root).check(classes);
+            ArchitectureRules.externalUsesImplementInterfacesAndRecordsOnly(root).check(classes);
         }).doesNotThrowAnyException();
     }
 
-    @Covers("19:AC-16")
+    @Covers("68:AC-11")
     @Test
-    void 외부_연동_계층이_구현_계층의_인터페이스가_아닌_클래스를_참조하면_외부_연동_검사가_실패한다() {
+    void 외부_연동_계층이_구현_계층의_인터페이스가_주고받는_record를_참조하면_외부_연동_검사를_통과한다() {
+        String root = "archfixture.externalrecord";
+        JavaClasses classes = classesIn(root);
+
+        assertThatCode(() -> {
+            ArchitectureRules.layers(root).check(classes);
+            ArchitectureRules.externalUsesImplementInterfacesAndRecordsOnly(root).check(classes);
+        }).doesNotThrowAnyException();
+    }
+
+    @Covers({"19:AC-16", "68:AC-11"})
+    @Test
+    void 외부_연동_계층이_구현_계층의_인터페이스와_record가_아닌_클래스를_참조하면_외부_연동_검사가_실패한다() {
         String root = "archfixture.layer.externaltoimplementclass";
 
-        assertThatThrownBy(() -> ArchitectureRules.externalUsesImplementInterfacesOnly(root).check(classesIn(root)))
+        assertThatThrownBy(
+            () -> ArchitectureRules.externalUsesImplementInterfacesAndRecordsOnly(root).check(classesIn(root))
+        )
             .isInstanceOf(AssertionError.class)
             .hasMessageContaining("Violator");
     }
