@@ -1,9 +1,12 @@
 package com.yakmeogeotgae.family.application;
 
+import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.application.dto.NewFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.implement.FamilyReader;
+import com.yakmeogeotgae.member.domain.Member;
+import com.yakmeogeotgae.member.implement.MemberReader;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +19,7 @@ public class FamilyService {
 
     private final FamilyReader familyReader;
     private final FamilyManager familyManager;
+    private final MemberReader memberReader;
 
     public Family createFamily(Long memberId, NewFamily newFamily) {
         Family family = familyManager.create(memberId, newFamily.name());
@@ -27,6 +31,14 @@ public class FamilyService {
 
     public List<Family> findFamilies(Long memberId) {
         return familyReader.findJoinedBy(memberId);
+    }
+
+    public FamilyWithMembers findMembers(Long memberId, Long familyId) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        List<Long> memberIds = familyReader.findMemberIds(familyId);
+        List<Member> members = memberReader.findAll(memberIds);
+
+        return FamilyWithMembers.of(family, members);
     }
 
 }
