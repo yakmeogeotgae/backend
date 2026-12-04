@@ -1,9 +1,12 @@
 package com.yakmeogeotgae.member.presentation;
 
+import static com.yakmeogeotgae.member.fixture.MemberSignUpRequestFixture.signUpRequest;
+import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
@@ -19,6 +22,8 @@ import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
+import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
@@ -39,9 +44,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.ObjectMapper;
 
 @ControllerSliceTest(MemberController.class)
 @Import(ControllerSliceSecurity.class)
@@ -62,15 +67,9 @@ class MemberControllerTest {
     private static final NewSignUpConsent CONSENT = NewSignUpConsent.of(true, true, true);
     private static final NewSocialAccount SOCIAL = NewSocialAccount.of(SocialProvider.KAKAO, "kakao-token-1");
     private static final NewMemberProfile PROFILE = NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1);
-    private static final String MEMBER_RESPONSE = """
-        {
-          "result": "SUCCESS",
-          "data": {"id": "7", "nickname": "콩이 누나", "profileIcon": "ICON_1"},
-          "error": null
-        }
-        """;
 
     private final MockMvcTester mvcTester;
+    private final ObjectMapper objectMapper;
     private final TokenIssuer tokenIssuer;
     private final JwtProperties jwtProperties;
 
@@ -83,24 +82,28 @@ class MemberControllerTest {
         given(memberService.signUp(CONSENT, SOCIAL, PROFILE))
             .willReturn(SignUpResult.of(member(7L), TokenResponse.of("access-1", "refresh-1")));
 
-        mvcTester.post()
-            .uri("/v1/members")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(SIGN_UP_REQUEST)
-            .assertThat()
+        var request = signUpRequest()
+            .providerToken("kakao-token-1")
+            .nickname("콩이 누나")
+            .profileIcon(ProfileIcon.ICON_1)
+            .create();
+
+        assertThat(
+            mvcTester.post()
+                .uri("/v1/members")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .apply(print())
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
-            .isEqualTo("""
-                {
-                  "result": "SUCCESS",
-                  "data": {
-                    "accessToken": "access-1",
-                    "refreshToken": "refresh-1",
-                    "member": {"id": "7", "nickname": "콩이 누나", "profileIcon": "ICON_1"}
-                  },
-                  "error": null
-                }
-                """, JsonCompareMode.STRICT);
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.accessToken", v -> v.assertThat().isEqualTo("access-1"))
+            .hasPathSatisfying("$.data.refreshToken", v -> v.assertThat().isEqualTo("refresh-1"))
+            .hasPathSatisfying("$.data.member.id", v -> v.assertThat().isEqualTo("7"))
+            .hasPathSatisfying("$.data.member.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
+            .hasPathSatisfying("$.data.member.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
     @Covers({"15:AC-3", "15:AC-4", "15:AC-6", "15:AC-7", "19:AC-9", "19:AC-10", "R-MEMBER-3"})
@@ -124,14 +127,14 @@ class MemberControllerTest {
             .content(body)
             .exchange();
 
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
-            .isLenientlyEqualTo(
-                """
-                    {"error": {"code": "DEFAULT_VALIDATION_FAILED", "data": [{"field": "%s"}]}}
-                    """.formatted(field)
-            );
-        assertThat(result).bodyJson().extractingPath("$.error.data[0].reason").asString().isNotBlank();
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo(field))
+            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
         verifyNoInteractions(memberService);
     }
 
@@ -140,13 +143,19 @@ class MemberControllerTest {
     void 내_정보를_조회하면_토큰의_회원의_ID_닉네임_프로필_아이콘이_돌아온다() {
         given(memberService.findMember(7L)).willReturn(member(7L));
 
-        mvcTester.get()
-            .uri("/v1/members/me")
-            .header(HttpHeaders.AUTHORIZATION, bearerOf(7L))
-            .assertThat()
+        assertThat(
+            mvcTester.get()
+                .uri("/v1/members/me")
+                .with(accessTokenOf(tokenIssuer, 7L))
+        )
+            .apply(print())
             .hasStatus(HttpStatus.OK)
             .bodyJson()
-            .isEqualTo(MEMBER_RESPONSE, JsonCompareMode.STRICT);
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("7"))
+            .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
+            .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
     @Covers("18:AC-1")
@@ -155,11 +164,19 @@ class MemberControllerTest {
         given(memberService.updateMember(7L, UpdateMemberProfile.of("콩이 누나", ProfileIcon.ICON_1)))
             .willReturn(member(7L));
 
-        MvcTestResult result = update(bodyOf("콩이 누나", "ICON_1"));
+        var request = new MemberUpdateRequest("콩이 누나", ProfileIcon.ICON_1);
 
-        assertThat(result).hasStatus(HttpStatus.OK)
+        MvcTestResult result = update(objectMapper.writeValueAsString(request));
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
             .bodyJson()
-            .isEqualTo(MEMBER_RESPONSE, JsonCompareMode.STRICT);
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("7"))
+            .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
+            .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
     @Covers("18:AC-5")
@@ -225,51 +242,57 @@ class MemberControllerTest {
     void 본문_없이_탈퇴하면_토큰의_회원을_해지할_값_없이_탈퇴시키고_빈_데이터가_돌아온다() {
         MvcTestResult result = mvcTester.delete()
             .uri("/v1/members/me")
-            .header(HttpHeaders.AUTHORIZATION, bearerOf(7L))
+            .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
 
-        assertThat(result).hasStatus(HttpStatus.OK)
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
             .bodyJson()
-            .isEqualTo("""
-                {"result": "SUCCESS", "data": null, "error": null}
-                """, JsonCompareMode.STRICT);
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
         verify(memberService).withdraw(7L, RevokeAppleToken.of(null, null));
     }
 
     @Covers("68:AC-1")
     @Test
     void 인가_코드와_ID_토큰을_담아_탈퇴하면_두_값으로_탈퇴시키고_빈_데이터가_돌아온다() {
+        var request = new MemberWithdrawRequest("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature");
+
         MvcTestResult result = mvcTester.delete()
             .uri("/v1/members/me")
-            .header(HttpHeaders.AUTHORIZATION, bearerOf(7L))
+            .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {"authorizationCode": "c1a2b3.0.abcd.code", "identityToken": "eyJraWQi.payload.signature"}
-                """)
+            .content(objectMapper.writeValueAsString(request))
             .exchange();
 
-        assertThat(result).hasStatus(HttpStatus.OK)
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
             .bodyJson()
-            .isEqualTo("""
-                {"result": "SUCCESS", "data": null, "error": null}
-                """, JsonCompareMode.STRICT);
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
         verify(memberService).withdraw(7L, RevokeAppleToken.of("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature"));
     }
 
     private void assertRejected(MvcTestResult result, String field) {
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
-            .isLenientlyEqualTo("""
-                {"error": {"code": "DEFAULT_VALIDATION_FAILED", "data": [{"field": "%s"}]}}
-                """.formatted(field));
-        assertThat(result).bodyJson().extractingPath("$.error.data[0].reason").asString().isNotBlank();
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo(field))
+            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
         verifyNoInteractions(memberService);
     }
 
     private MvcTestResult update(String body) {
         return mvcTester.patch()
             .uri("/v1/members/me")
-            .header(HttpHeaders.AUTHORIZATION, bearerOf(7L))
+            .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
             .exchange();
@@ -277,10 +300,6 @@ class MemberControllerTest {
 
     private String bodyOf(String nickname, String profileIcon) {
         return "{\"nickname\": \"%s\", \"profileIcon\": \"%s\"}".formatted(nickname, profileIcon);
-    }
-
-    private String bearerOf(Long memberId) {
-        return "Bearer " + tokenIssuer.issueAccessToken(memberId, 11L);
     }
 
     @Covers("16:AC-8")
@@ -302,7 +321,7 @@ class MemberControllerTest {
         Function<JwtProperties, String> none = properties -> null;
         Function<JwtProperties, String> invalid = properties -> "Bearer not-a-jwt";
         Function<JwtProperties, String> expired = properties -> {
-            Clock past = Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC);
+            var past = Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC);
 
             return "Bearer " + new TokenIssuer(properties, past).issueAccessToken(7L, 11L);
         };
@@ -318,14 +337,14 @@ class MemberControllerTest {
     private void assertSignUpReachesController(MockMvcTester.MockMvcRequestBuilder request) {
         MvcTestResult result = request.contentType(MediaType.APPLICATION_JSON).content("{}").exchange();
 
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
-            .isLenientlyEqualTo("""
-                {"error": {"code": "DEFAULT_VALIDATION_FAILED"}}
-                """);
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"));
     }
 
-    // 응답의 닉네임과 프로필 아이콘(MEMBER_RESPONSE 등)과 같은 값이다.
+    // 응답에서 확인하는 닉네임, 프로필 아이콘과 같은 값이다.
     private Member member(Long id) {
         return MemberFixture.member()
             .id(id)

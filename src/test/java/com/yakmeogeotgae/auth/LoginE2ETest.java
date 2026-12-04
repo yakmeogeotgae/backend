@@ -1,10 +1,16 @@
 package com.yakmeogeotgae.auth;
 
+import static com.yakmeogeotgae.member.fixture.MemberSignUpRequestFixture.signUpRequest;
+import static com.yakmeogeotgae.shared.ResponseData.dataOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
+import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
+import com.yakmeogeotgae.auth.presentation.dto.AuthLoginRequest;
+import com.yakmeogeotgae.auth.presentation.dto.LoginResponse;
+import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -19,6 +25,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import tools.jackson.databind.ObjectMapper;
 
 /** 가입한 뒤 로그인하는 시나리오를 요청부터 DB까지 잇고, 토큰이 저장되거나 로그에 남지 않는지 확인한다. 카카오는 fake다. */
 @E2ETest
@@ -31,12 +38,14 @@ class LoginE2ETest {
     private final JdbcTemplate jdbcTemplate;
     private final RefreshTokenRepository refreshTokenRepository;
     private final FakeSocialTokenClients providers;
+    private final ObjectMapper objectMapper;
 
     LoginE2ETest(
         @LocalServerPort int port,
         JdbcTemplate jdbcTemplate,
         RefreshTokenRepository refreshTokenRepository,
-        FakeSocialTokenClients providers
+        FakeSocialTokenClients providers,
+        ObjectMapper objectMapper
     ) {
         this.client = RestTestClient.bindToServer()
             .baseUrl("http://localhost:" + port)
@@ -44,6 +53,7 @@ class LoginE2ETest {
         this.jdbcTemplate = jdbcTemplate;
         this.refreshTokenRepository = refreshTokenRepository;
         this.providers = providers;
+        this.objectMapper = objectMapper;
     }
 
     @BeforeEach
@@ -54,12 +64,12 @@ class LoginE2ETest {
     @Covers({"21:AC-1", "21:AC-2", "21:AC-8"})
     @Test
     void 가입한_뒤_다시_로그인하면_같은_회원의_리프레시_토큰이_하나_더_생기고_앞의_리프레시_토큰은_그대로다() {
-        String signUpBody = post("/v1/members", signUpRequest(), 201);
-        String signUpRefreshToken = string(signUpBody, "\"refreshToken\":\"");
+        String signUpBody = post("/v1/members", signUpBody(), 201);
+        String signUpRefreshToken = dataOf(objectMapper, signUpBody, SignUpResponse.class).refreshToken();
 
         String loginBody = post("/v1/auth/login", loginRequest(KAKAO_TOKEN), 200);
 
-        String loginRefreshToken = string(loginBody, "\"refreshToken\":\"");
+        String loginRefreshToken = dataOf(objectMapper, loginBody, LoginResponse.class).refreshToken();
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM member", Integer.class)).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM social_account", Integer.class)).isEqualTo(1);
         List<RefreshToken> refreshTokens = refreshTokenRepository.findAll();
@@ -73,7 +83,7 @@ class LoginE2ETest {
     @Covers("21:AC-10")
     @Test
     void 로그인해도_카카오_토큰은_어디에도_저장하지_않는다() {
-        post("/v1/members", signUpRequest(), 201);
+        post("/v1/members", signUpBody(), 201);
         post("/v1/auth/login", loginRequest(KAKAO_TOKEN), 200);
 
         List<Map<String, Object>> columns = jdbcTemplate.queryForList("""
@@ -96,10 +106,11 @@ class LoginE2ETest {
     @Covers("21:AC-10")
     @Test
     void 로그인의_성공과_거절은_카카오_토큰과_서버_토큰의_원문을_로그에_남기지_않는다(CapturedOutput output) {
-        post("/v1/members", signUpRequest(), 201);
+        post("/v1/members", signUpBody(), 201);
         String body = post("/v1/auth/login", loginRequest(KAKAO_TOKEN), 200);
-        String accessToken = string(body, "\"accessToken\":\"");
-        String refreshToken = string(body, "\"refreshToken\":\"");
+        LoginResponse tokens = dataOf(objectMapper, body, LoginResponse.class);
+        String accessToken = tokens.accessToken();
+        String refreshToken = tokens.refreshToken();
 
         // 가입하지 않은 계정(404), 입력 거절(400), 카카오의 거절(401), 카카오의 장애(503)
         providers.kakao().confirm(KAKAO_TOKEN, "11111");
@@ -132,33 +143,16 @@ class LoginE2ETest {
             .getResponseBody();
     }
 
-    private String signUpRequest() {
-        return """
-            {
-              "provider": "KAKAO",
-              "providerToken": "%s",
-              "nickname": "콩이 누나",
-              "profileIcon": "ICON_1",
-              "termsAgreed": true,
-              "privacyAgreed": true,
-              "ageConfirmed": true
-            }
-            """.formatted(KAKAO_TOKEN);
+    private String signUpBody() {
+        var request = signUpRequest()
+            .providerToken(KAKAO_TOKEN)
+            .create();
+
+        return objectMapper.writeValueAsString(request);
     }
 
     private String loginRequest(String providerToken) {
-        return """
-            {
-              "provider": "KAKAO",
-              "providerToken": "%s"
-            }
-            """.formatted(providerToken);
-    }
-
-    private String string(String json, String prefix) {
-        int start = json.indexOf(prefix) + prefix.length();
-
-        return json.substring(start, json.indexOf('"', start));
+        return objectMapper.writeValueAsString(new AuthLoginRequest(SocialProvider.KAKAO, providerToken));
     }
 
 }
