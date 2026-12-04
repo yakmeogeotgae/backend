@@ -28,12 +28,10 @@ public class RefreshToken extends BaseEntity {
     private String previousRefreshTokenHash;
 
     public static RefreshToken issue(Long memberId, String refreshTokenHash) {
-        validate(memberId, refreshTokenHash);
-
         RefreshToken refreshToken = new RefreshToken();
 
-        refreshToken.memberId = memberId;
-        refreshToken.refreshTokenHash = refreshTokenHash;
+        refreshToken.memberId = requireNonNull(memberId, "memberId");
+        refreshToken.refreshTokenHash = requireNonNull(refreshTokenHash, "refreshTokenHash");
 
         return refreshToken;
     }
@@ -43,7 +41,7 @@ public class RefreshToken extends BaseEntity {
         if (isDeleted()) {
             throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
         }
-        validate(memberId, refreshTokenHash);
+        requireNonNull(refreshTokenHash, "refreshTokenHash");
 
         this.previousRefreshTokenHash = this.refreshTokenHash;
         this.refreshTokenHash = refreshTokenHash;
@@ -56,11 +54,6 @@ public class RefreshToken extends BaseEntity {
     /** 이 로그인을 더 쓸 수 없게 한다. 회원이 탈퇴할 때 모든 로그인을 해지한다. */
     public void revoke(LocalDateTime now) {
         delete(now);
-    }
-
-    private static void validate(Long memberId, String refreshTokenHash) {
-        requireNonNull(memberId, "memberId");
-        requireNonNull(refreshTokenHash, "refreshTokenHash");
     }
 
 }

@@ -31,20 +31,13 @@ public class SocialAccount extends BaseEntity {
     private String providerMemberId;
 
     public static SocialAccount of(Long memberId, SocialProvider provider, String providerMemberId) {
-        validate(memberId, providerMemberId);
-
         SocialAccount socialAccount = new SocialAccount();
 
-        socialAccount.memberId = memberId;
+        socialAccount.memberId = requireNonNull(memberId, "memberId");
         socialAccount.provider = requireNonNull(provider, "provider");
-        socialAccount.providerMemberId = providerMemberId;
+        socialAccount.providerMemberId = requireNonNull(providerMemberId, "providerMemberId");
 
         return socialAccount;
-    }
-
-    private static void validate(Long memberId, String providerMemberId) {
-        requireNonNull(memberId, "memberId");
-        requireNonNull(providerMemberId, "providerMemberId");
     }
 
 }
