@@ -66,6 +66,8 @@ com.yakmeogeotgae/
 
 - `member`는 `auth`를 참조**할 수 있다**.
 - `auth`는 `member`를 **절대** 참조해서는 안 된다. `auth`는 회원을 식별자로만 가리킨다.
+- `family`는 `member`를 참조**할 수 있다**(ADR-0014).
+- `member`는 `family`를 **절대** 참조해서는 안 된다(ADR-0014).
 
 다른 도메인 사이의 참조 방향은 정하지 않았다.
 
