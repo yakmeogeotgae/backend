@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 /** 회원이 직접 정하는 이름. 규칙은 {@code policy/member.md}의 MEM-7(길이)과 MEM-8(문자)이다. */
 @Embeddable
 public record Nickname(
-    @Column(name = "nickname", nullable = false, length = Nickname.MAX_LENGTH)
+    @Column(name = "nickname", length = Nickname.MAX_LENGTH)
     String value
 ) {
 

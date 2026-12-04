@@ -54,6 +54,21 @@ class RefreshTokenTest {
         assertThat(refreshToken.getPreviousRefreshTokenHash()).isNull();
     }
 
+    @Covers("20:AC-3")
+    @Test
+    void 해지한_로그인은_재발급하지_못하고_해지한_시각이_남는다() {
+        RefreshToken refreshToken = RefreshToken.issue(7L, FIRST);
+
+        refreshToken.revoke(NOW);
+
+        assertThat(refreshToken.getDeletedAt()).isEqualTo(NOW);
+        assertThatThrownBy(() -> refreshToken.reissue(SECOND))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED)
+            );
+    }
+
     @Covers("R-AUTH-5")
     @Test
     void 로그아웃하면_로그인이_끝난_시각이_남는다() {
