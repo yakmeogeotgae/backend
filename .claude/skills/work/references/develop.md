@@ -1,6 +1,6 @@
 # TDD 개발
 
-spec, plan, `docs/architecture.md`를 읽고 시작한다. 테스트를 쓰는 방법은 `.claude/rules/testing.md`가 기준이다. 명령은 `docs/project.md`를 따른다.
+spec, plan, `docs/architecture.md`, spec의 `관련`이 가리키는 domain과 ADR을 읽고 시작한다. `/clear` 뒤의 새 대화에는 문서를 쓰며 읽은 domain이 없다. 테스트를 쓰는 방법은 `.claude/rules/testing.md`가 기준이다. 명령은 `docs/project.md`를 따른다.
 
 ## TDD
 plan의 작업을 하나씩 한다. 작업마다 멈추지 않고 끝까지 간다.

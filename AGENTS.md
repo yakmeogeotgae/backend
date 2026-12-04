@@ -7,6 +7,8 @@ AI는 작업을 시작하기 전에 아래 파일을 **반드시** 읽어야 한
 - `docs/project.md`: 프로젝트 설정
 - `docs/guide/collaboration.md`: 협업 방식, AI의 권한, 하면 안 되는 것
 
+Claude Code에서는 `CLAUDE.md`가 두 파일을 `@`로 불러와, AI는 두 파일을 이미 읽은 것이다.
+
 ## 필요할 때 읽는 파일
 | 파일 | 내용 |
 |---|---|
