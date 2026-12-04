@@ -7,6 +7,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -40,6 +41,11 @@ public class InviteCode extends BaseEntity {
         inviteCode.expiresAt = requireNonNull(now, "now").plus(LIFETIME);
 
         return inviteCode;
+    }
+
+    /** 입력한 코드를 저장한 코드의 모양으로 바꾼다. 입력은 대문자와 소문자를 구분하지 않는다. */
+    public static String normalize(String entered) {
+        return entered.toUpperCase(Locale.ROOT);
     }
 
     /** 이전 코드는 남지 않는다. */

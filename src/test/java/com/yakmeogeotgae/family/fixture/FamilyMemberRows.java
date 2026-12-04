@@ -2,7 +2,7 @@ package com.yakmeogeotgae.family.fixture;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** 참여 기능이 아직 없어, 가족장이 아닌 구성원과 삭제된 구성원 기록은 DB에 직접 만든다. */
+/** 가족장이 아닌 구성원과 삭제된 구성원 기록을 참여 흐름 없이 DB에 직접 만든다. */
 public final class FamilyMemberRows {
 
     private FamilyMemberRows() {
