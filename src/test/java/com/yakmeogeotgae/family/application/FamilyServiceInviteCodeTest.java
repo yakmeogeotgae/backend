@@ -16,7 +16,7 @@ import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -108,38 +108,38 @@ class FamilyServiceInviteCodeTest {
         assertThat(inviteCodeRepository.count()).isZero();
     }
 
-    @Covers("60:AC-3")
+    @Covers("89:AC-1")
     @Test
-    void 쓸_수_있는_코드가_있는_가족의_가족장이_코드를_보면_그_코드_하나를_본다() {
+    void 쓸_수_있는_코드가_있는_가족의_가족장이_코드를_보면_그_코드를_본다() {
         Long leaderId = saveMember();
         Long familyId = createFamily(leaderId);
         InviteCode issued = familyService.issueInviteCode(leaderId, familyId);
 
-        List<InviteCode> found = familyService.findInviteCodes(leaderId, familyId);
+        Optional<InviteCode> found = familyService.findInviteCode(leaderId, familyId);
 
-        assertThat(found).singleElement().satisfies(inviteCode -> {
+        assertThat(found).hasValueSatisfying(inviteCode -> {
             assertThat(inviteCode.getCode()).isEqualTo(issued.getCode());
             assertThat(inviteCode.getFamilyId()).isEqualTo(familyId);
         });
     }
 
-    @Covers({"60:AC-4", "R-FAMILY-5"})
+    @Covers({"89:AC-2", "R-FAMILY-5"})
     @Test
-    void 만료된_코드만_있는_가족의_가족장이_코드를_보면_빈_목록을_본다() {
+    void 만료된_코드만_있는_가족의_가족장이_코드를_보면_코드가_없다() {
         Long leaderId = saveMember();
         Long familyId = createFamily(leaderId);
         savePreviousCode(familyId, LocalDateTime.now().minusHours(25));
 
-        assertThat(familyService.findInviteCodes(leaderId, familyId)).isEmpty();
+        assertThat(familyService.findInviteCode(leaderId, familyId)).isEmpty();
     }
 
-    @Covers("60:AC-5")
+    @Covers("89:AC-2")
     @Test
-    void 초대_코드를_만든_적이_없는_가족의_가족장이_코드를_보면_빈_목록을_본다() {
+    void 초대_코드를_만든_적이_없는_가족의_가족장이_코드를_보면_코드가_없다() {
         Long leaderId = saveMember();
         Long familyId = createFamily(leaderId);
 
-        assertThat(familyService.findInviteCodes(leaderId, familyId)).isEmpty();
+        assertThat(familyService.findInviteCode(leaderId, familyId)).isEmpty();
     }
 
     @Covers({"60:AC-6", "R-FAMILY-8"})
@@ -150,7 +150,7 @@ class FamilyServiceInviteCodeTest {
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
         savePreviousCode(familyId, LocalDateTime.now());
 
-        assertRejected(() -> familyService.findInviteCodes(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
+        assertRejected(() -> familyService.findInviteCode(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
     }
 
     @Covers("60:AC-7")
@@ -160,7 +160,7 @@ class FamilyServiceInviteCodeTest {
         Long strangerId = saveMember();
         savePreviousCode(familyId, LocalDateTime.now());
 
-        assertRejected(() -> familyService.findInviteCodes(strangerId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyService.findInviteCode(strangerId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     private void assertRejected(ThrowingCallable call, ErrorCode errorCode) {

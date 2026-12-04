@@ -76,23 +76,23 @@ class FamilyE2ETest {
         assertThat(new JsonContent(rejected)).extractingPath("$.error.code").isEqualTo("DEFAULT_NOT_FOUND");
     }
 
-    @Covers({"60:AC-1", "60:AC-2", "60:AC-3", "60:AC-5"})
+    @Covers({"60:AC-1", "60:AC-2", "89:AC-1", "89:AC-2", "89:AC-3"})
     @Test
-    void 가족장은_빈_목록에서_시작해_만든_코드를_보고_다시_만들면_새_코드_하나만_본다() {
+    void 가족장은_코드가_없는_가족에서_시작해_만든_코드를_보고_다시_만들면_새_코드를_본다() {
         var authorization = "Bearer " + signUp();
         String familyId = create(authorization, "우리 가족");
-        String before = findInviteCodes(authorization, familyId);
+        String before = findInviteCode(authorization, familyId);
 
         String issued = dataOf(objectMapper, issueInviteCode(authorization, familyId), InviteCodeResponse.class).code();
-        String afterIssue = findInviteCodes(authorization, familyId);
+        String afterIssue = findInviteCode(authorization, familyId);
         String reissued = dataOf(objectMapper, issueInviteCode(authorization, familyId), InviteCodeResponse.class)
             .code();
-        String afterReissue = findInviteCodes(authorization, familyId);
+        String afterReissue = findInviteCode(authorization, familyId);
 
-        assertThat(new JsonContent(before)).extractingPath("$.data").asArray().isEmpty();
+        assertThat(new JsonContent(before)).extractingPath("$.data").isNull();
         assertThat(issued).matches("[A-Z0-9]{6}");
-        assertThat(new JsonContent(afterIssue)).extractingPath("$.data[*].code").asArray().containsExactly(issued);
-        assertThat(new JsonContent(afterReissue)).extractingPath("$.data[*].code").asArray().containsExactly(reissued);
+        assertThat(new JsonContent(afterIssue)).extractingPath("$.data.code").isEqualTo(issued);
+        assertThat(new JsonContent(afterReissue)).extractingPath("$.data.code").isEqualTo(reissued);
     }
 
     @Covers({"61:AC-1", "61:AC-2", "61:AC-3", "61:AC-4", "61:AC-5", "61:AC-8"})
@@ -211,7 +211,7 @@ class FamilyE2ETest {
 
     private String issueInviteCode(String authorization, String familyId) {
         return client.post()
-            .uri("/v1/families/{familyId}/invite-codes", familyId)
+            .uri("/v1/families/{familyId}/invite-code", familyId)
             .header(HttpHeaders.AUTHORIZATION, authorization)
             .exchange()
             .expectStatus()
@@ -221,9 +221,9 @@ class FamilyE2ETest {
             .getResponseBody();
     }
 
-    private String findInviteCodes(String authorization, String familyId) {
+    private String findInviteCode(String authorization, String familyId) {
         return client.get()
-            .uri("/v1/families/{familyId}/invite-codes", familyId)
+            .uri("/v1/families/{familyId}/invite-code", familyId)
             .header(HttpHeaders.AUTHORIZATION, authorization)
             .exchange()
             .expectStatus()
