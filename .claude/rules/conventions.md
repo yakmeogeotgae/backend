@@ -1,6 +1,12 @@
+---
+paths:
+  - "src/**/*.java"
+  - "src/main/resources/db/migration/*.sql"
+---
+
 # 컨벤션
 
-"작업하는 사람"은 사람과 AI를 모두 가리킨다. 의존 방향, 계층의 책임, 트랜잭션은 `docs/architecture.md`에, API의 약속은 `docs/api-design.md`에, 테스트 규칙은 `docs/testing.md`에 있다.
+"작업하는 사람"은 사람과 AI를 모두 가리킨다. 의존 방향, 계층의 책임, 트랜잭션은 `docs/architecture.md`에, API의 약속은 `.claude/rules/api-design.md`에, 테스트 규칙은 `.claude/rules/testing.md`에 있다.
 
 - 쓰는 사람은 이 문서에 코드 작성 방법을 **반드시** 적어야 한다.
 - 쓰는 사람은 의존 방향을 이 문서가 아닌 `docs/architecture.md`에 **반드시** 적어야 한다.
@@ -43,7 +49,7 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 - 서버는 오류 응답에 스택 트레이스와 내부 예외의 메시지를 **절대** 담아서는 안 된다.
 
 ## 이 프로젝트
-언어, 프레임워크, 구조에 따른 규칙을 적는다. 규칙은 `docs/guide/doc-style.md`의 키워드로 적는다.
+언어, 프레임워크, 구조에 따른 규칙을 적는다. 규칙은 `.claude/rules/doc-style.md`의 키워드로 적는다.
 
 첫 기능 티켓의 코드는 이후의 기준 코드다. 참고 저장소는 https://github.com/Team-KTP/sample/tree/ttadak 이고, 커밋은 `66318f1`이다. 규칙의 설명은 https://github.com/Team-KTP/sample/blob/66318f1/docs/ttadak-apply-guide.md 에 있다.
 
@@ -52,7 +58,7 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 - 작업하는 사람은 새 클래스를 쓰기 전에 이 저장소의 같은 계층 클래스를 **반드시** 열어 봐야 한다.
 - 이 저장소에 같은 계층 클래스가 없으면, 작업하는 사람은 참고 저장소의 같은 계층 클래스를 **반드시** 열어 봐야 한다.
 - 작업하는 사람은 컨벤션, 아키텍처, API 설계가 정하지 않은 모양을 그 클래스에 맞추는 것을 **권장한다**.
-- 이 문서, `docs/architecture.md`, `docs/api-design.md`가 그 클래스와 다르면, 작업하는 사람은 문서를 **반드시** 따라야 한다. 예: 참고 저장소의 입력 DTO(`NewProductSales`)에는 빌더가 없지만, 이 프로젝트의 입력 DTO에는 빌더를 붙인다.
+- 이 문서, `docs/architecture.md`, `.claude/rules/api-design.md`가 그 클래스와 다르면, 작업하는 사람은 문서를 **반드시** 따라야 한다. 예: 참고 저장소의 입력 DTO(`NewProductSales`)에는 빌더가 없지만, 이 프로젝트의 입력 DTO에는 빌더를 붙인다.
 
 아래는 코드가 보여 주지 않는 규칙이다.
 

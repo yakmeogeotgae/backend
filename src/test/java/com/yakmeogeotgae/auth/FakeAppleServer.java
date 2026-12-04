@@ -29,7 +29,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * Apple의 공개 키 목록 조회, 인가 코드의 교환, 토큰의 해지를 대신하는 가짜 서버. 테스트가 만든 RSA 키의 공개 키를 내려 주고, 같은 키로 서명한 ID 토큰을 만든다.
- * 받은 요청을 기록한다. 테스트는 실제 Apple을 호출하지 않는다(`docs/testing.md`의 "대역").
+ * 받은 요청을 기록한다. 테스트는 실제 Apple을 호출하지 않는다(`.claude/rules/testing.md`의 "대역").
  */
 public final class FakeAppleServer implements AutoCloseable {
 
