@@ -14,6 +14,8 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -88,13 +90,24 @@ class FamilyReaderTest {
         assertRejected(() -> familyReader.findForLeader(family.getId(), memberId), ErrorCode.DEFAULT_FORBIDDEN);
     }
 
-    @Covers("60:AC-7")
+    @Covers({"60:AC-7", "64:AC-4"})
     @Test
     void 구성원이_아닌_회원이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
         Family family = saveFamily(saveMember());
         Long strangerId = saveMember();
 
         assertRejected(() -> familyReader.findForLeader(family.getId(), strangerId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("64:AC-4")
+    @Test
+    void 삭제한_가족의_가족장이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
+        var leaderId = saveMember();
+        var family = saveFamily(leaderId);
+        family.delete(List.of(), LocalDateTime.now());
+        familyRepository.saveAndFlush(family);
+
+        assertRejected(() -> familyReader.findForLeader(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     private void assertRejected(ThrowingCallable call, ErrorCode errorCode) {

@@ -1,7 +1,9 @@
 package com.yakmeogeotgae.family.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
+import com.yakmeogeotgae.family.domain.InviteCode;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
@@ -63,6 +65,28 @@ class InviteCodeManagerTest {
 
         assertThat(inviteCodeRepository.findAll()).singleElement()
             .satisfies(saved -> assertThat(saved.getCode()).isEqualTo(reissued.getCode()));
+    }
+
+    @Covers("64:AC-5")
+    @Test
+    void 가족의_초대_코드를_지우면_그_가족의_행만_없어진다() {
+        var familyId = saveFamily();
+        inviteCodeManager.issue(familyId);
+        var otherFamilyId = saveFamily();
+        inviteCodeManager.issue(otherFamilyId);
+
+        inviteCodeManager.delete(familyId);
+
+        assertThat(inviteCodeRepository.findAll()).extracting(InviteCode::getFamilyId)
+            .containsExactly(otherFamilyId);
+    }
+
+    @Covers("64:AC-5")
+    @Test
+    void 초대_코드가_없는_가족의_초대_코드를_지워도_성공한다() {
+        var familyId = saveFamily();
+
+        assertThatCode(() -> inviteCodeManager.delete(familyId)).doesNotThrowAnyException();
     }
 
     private Long saveFamily() {

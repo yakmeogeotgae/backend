@@ -3,9 +3,13 @@ package com.yakmeogeotgae.family.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.yakmeogeotgae.shared.entity.BaseEntity;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import java.time.LocalDateTime;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -34,6 +38,20 @@ public class Family extends BaseEntity {
 
     public boolean isLeader(Long memberId) {
         return leaderId.equals(memberId);
+    }
+
+    public void rename(FamilyName name) {
+        this.name = requireNonNull(name, "name");
+    }
+
+    /** 가족과 구성원을 삭제한다. 구성원에 가족장이 아닌 회원이 있으면 거절한다(R-FAMILY-7). */
+    public void delete(List<FamilyMember> members, LocalDateTime now) {
+        if (!members.stream().allMatch(member -> isLeader(member.getMemberId()))) {
+            throw new CustomException(ErrorCode.FAMILY_HAS_OTHER_MEMBERS);
+        }
+
+        delete(now);
+        members.forEach(member -> member.delete(now));
     }
 
 }

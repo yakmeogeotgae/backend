@@ -5,6 +5,7 @@ import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.application.dto.InvitedFamily;
 import com.yakmeogeotgae.family.application.dto.JoinFamily;
 import com.yakmeogeotgae.family.application.dto.NewFamily;
+import com.yakmeogeotgae.family.application.dto.RenameFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.InviteCode;
 import com.yakmeogeotgae.family.implement.FamilyManager;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
@@ -48,6 +50,26 @@ public class FamilyService {
         List<Member> members = memberReader.findAll(memberIds);
 
         return FamilyWithMembers.of(family, members);
+    }
+
+    public Family renameFamily(Long memberId, RenameFamily renameFamily) {
+        Family family = familyReader.findForLeader(renameFamily.familyId(), memberId);
+        Family renamed = familyManager.rename(family.getId(), renameFamily.name());
+
+        log.info("[FamilyService] 가족 이름 변경 - familyId={}, memberId={}", family.getId(), memberId);
+
+        return renamed;
+    }
+
+    /** 가족의 삭제와 초대 코드의 삭제를 함께 저장한다. */
+    @Transactional
+    public void deleteFamily(Long memberId, Long familyId) {
+        Family family = familyReader.findForLeader(familyId, memberId);
+
+        familyManager.delete(family.getId());
+        inviteCodeManager.delete(family.getId());
+
+        log.info("[FamilyService] 가족 삭제 - familyId={}, memberId={}", family.getId(), memberId);
     }
 
     public InviteCode issueInviteCode(Long memberId, Long familyId) {

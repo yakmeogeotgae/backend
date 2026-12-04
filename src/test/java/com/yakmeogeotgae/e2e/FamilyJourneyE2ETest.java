@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyJoinRequest;
+import com.yakmeogeotgae.family.presentation.dto.FamilyRenameRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
@@ -27,7 +28,7 @@ import org.springframework.test.json.JsonContent;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import tools.jackson.databind.ObjectMapper;
 
-/** 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 초대 코드로 다른 회원을 맞이한다. 카카오는 fake다. */
+/** 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 초대 코드로 다른 회원을 맞이한다. 가족의 이름을 바꾸고, 혼자인 가족은 삭제한다. 카카오는 fake다. */
 @E2ETest
 @RequiredArgsConstructor
 class FamilyJourneyE2ETest {
@@ -49,9 +50,9 @@ class FamilyJourneyE2ETest {
 
     @Covers({"96:AC-6", "15:AC-1", "18:AC-1", "58:AC-1", "59:AC-1", "60:AC-1", "61:AC-1", "61:AC-2", "61:AC-3",
         "61:AC-5",
-        "89:AC-1", "89:AC-3"})
+        "89:AC-1", "89:AC-3", "64:AC-1", "64:AC-5", "64:AC-6", "64:AC-7"})
     @Test
-    void 가입한_회원이_가족을_만들어_초대하면_초대받은_회원이_참여해_구성원_목록에_둘이_보인다() {
+    void 가족장은_초대한_회원과_함께하는_가족의_이름을_바꾸고_혼자인_가족만_삭제한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나");
 
         var update = new MemberUpdateRequest("콩이 엄마", ProfileIcon.ICON_2);
@@ -76,6 +77,24 @@ class FamilyJourneyE2ETest {
         var checkedAgain = send(HttpMethod.POST, "/v1/invite-code-checks", invitee, json(check), 200);
         var members = send(HttpMethod.GET, membersPath, leader, null, 200);
 
+        var familyPath = "/v1/families/%s".formatted(familyId);
+        var rename = new FamilyRenameRequest("콩이네");
+        var renamed = send(HttpMethod.PATCH, familyPath, leader, json(rename), 200);
+        var renamedFamilies = send(HttpMethod.GET, "/v1/families", invitee, null, 200);
+        var refused = send(HttpMethod.DELETE, familyPath, leader, null, 409);
+
+        var createSolo = new FamilyCreateRequest("본가");
+        var solo = send(HttpMethod.POST, "/v1/families", leader, json(createSolo), 201);
+        var soloId = dataOf(objectMapper, solo, FamilyResponse.class).id();
+        var soloPath = "/v1/families/%s".formatted(soloId);
+        var soloIssued = send(HttpMethod.POST, soloPath + "/invite-code", leader, null, 201);
+        var soloCode = dataOf(objectMapper, soloIssued, InviteCodeResponse.class).code();
+        send(HttpMethod.DELETE, soloPath, leader, null, 200);
+        var remainingFamilies = send(HttpMethod.GET, "/v1/families", leader, null, 200);
+        send(HttpMethod.GET, soloPath + "/members", leader, null, 404);
+        send(HttpMethod.POST, "/v1/invite-code-checks", invitee, json(new InviteCodeCheckRequest(soloCode)), 404);
+        send(HttpMethod.POST, soloPath + "/members", invitee, json(new FamilyJoinRequest(soloCode)), 404);
+
         assertThat(new JsonContent(myInfo))
             .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 엄마"))
             .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_2"));
@@ -93,6 +112,14 @@ class FamilyJourneyE2ETest {
         assertThat(new JsonContent(members)).extractingPath("$.data[*].nickname")
             .asArray()
             .containsExactlyInAnyOrder("콩이 엄마", "콩이 형");
+        assertThat(new JsonContent(renamed)).extractingPath("$.data.name").isEqualTo("콩이네");
+        assertThat(new JsonContent(renamedFamilies)).extractingPath("$.data[*].name")
+            .asArray()
+            .containsExactly("콩이네");
+        assertThat(new JsonContent(refused)).extractingPath("$.error.code").isEqualTo("FAMILY_HAS_OTHER_MEMBERS");
+        assertThat(new JsonContent(remainingFamilies)).extractingPath("$.data[*].id")
+            .asArray()
+            .containsExactly(familyId);
     }
 
     /** 가입하고 액세스 토큰을 돌려준다. */
