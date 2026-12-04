@@ -14,6 +14,7 @@ import com.yakmeogeotgae.family.implement.InviteCodeReader;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberReader;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -58,13 +59,10 @@ public class FamilyService {
         return inviteCode;
     }
 
-    /** 쓸 수 있는 초대 코드는 많아야 하나다(R-FAMILY-4). */
-    public List<InviteCode> findInviteCodes(Long memberId, Long familyId) {
+    public Optional<InviteCode> findInviteCode(Long memberId, Long familyId) {
         Family family = familyReader.findForLeader(familyId, memberId);
 
-        return inviteCodeReader.findUsable(family.getId())
-            .stream()
-            .toList();
+        return inviteCodeReader.findUsable(family.getId());
     }
 
     /** 코드를 확인한 것만으로는 참여하지 않는다. */

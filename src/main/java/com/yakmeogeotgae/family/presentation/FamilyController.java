@@ -70,7 +70,7 @@ class FamilyController extends FamilyControllerDocs {
     }
 
     @Override
-    @PostMapping("/families/{familyId}/invite-codes")
+    @PostMapping("/families/{familyId}/invite-code")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<InviteCodeResponse> issueInviteCode(@AuthMember Long memberId, @PathVariable Long familyId) {
         InviteCode inviteCode = familyService.issueInviteCode(memberId, familyId);
@@ -79,17 +79,13 @@ class FamilyController extends FamilyControllerDocs {
     }
 
     @Override
-    @GetMapping("/families/{familyId}/invite-codes")
-    public ApiResponse<List<InviteCodeResponse>> findInviteCodes(
-        @AuthMember Long memberId,
-        @PathVariable Long familyId
-    ) {
-        List<InviteCodeResponse> inviteCodes = familyService.findInviteCodes(memberId, familyId)
-            .stream()
+    @GetMapping("/families/{familyId}/invite-code")
+    public ApiResponse<InviteCodeResponse> findInviteCode(@AuthMember Long memberId, @PathVariable Long familyId) {
+        InviteCodeResponse inviteCode = familyService.findInviteCode(memberId, familyId)
             .map(InviteCodeResponse::from)
-            .toList();
+            .orElse(null);
 
-        return ApiResponse.success(inviteCodes);
+        return ApiResponse.success(inviteCode);
     }
 
     @Override
