@@ -24,22 +24,16 @@ public class Family extends BaseEntity {
     private Long leaderId;
 
     public static Family create(FamilyName name, Long memberId) {
-        validate(memberId);
-
         Family family = new Family();
 
         family.name = requireNonNull(name, "name");
-        family.leaderId = memberId;
+        family.leaderId = requireNonNull(memberId, "memberId");
 
         return family;
     }
 
     public boolean isLeader(Long memberId) {
         return leaderId.equals(memberId);
-    }
-
-    private static void validate(Long memberId) {
-        requireNonNull(memberId, "memberId");
     }
 
 }
