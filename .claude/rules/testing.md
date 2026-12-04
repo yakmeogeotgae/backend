@@ -183,7 +183,7 @@ given은 준비, when은 실행, then은 검증이다. when은 보통 한 줄이
 ### 추가 테스트 종류
 | 종류 | 확인하는 것 |
 |---|---|
-| 구조 검사 | ArchUnit으로 `docs/architecture.md`의 의존 방향, 순환 금지, 응용 계층의 `TransactionTemplate` 금지, `.claude/rules/conventions.md`의 엔티티, 값 객체, 컨트롤러, DTO, 응용 계층 클래스의 이름, `Reader`의 모양, `@Covers`의 값을 확인한다 |
+| 구조 검사 | ArchUnit으로 `docs/architecture.md`의 의존 방향, 순환 금지, 응용 계층의 `TransactionTemplate` 금지, `.claude/rules/conventions.md`의 엔티티, 값 객체, 컨트롤러, DTO, 응용 계층 클래스의 이름, `Reader`의 모양, 구현 계층 메서드 이름의 인프라 용어, 도메인 객체의 현재 시각, `@Covers`의 값, 테스트 코드의 비활성화 표시, `sleep`, 롤백되는 트랜잭션을 확인한다. 소스를 읽어 테스트 코드 밖의 `var`와, 빌더와 Fixture 체이닝의 줄바꿈을 확인한다 |
 | 문서 검사 | 지금의 사실을 적는 문서가 가리키는 경로, 링크, 절, 규칙 번호, ADR 번호와, 문서의 상태, ADR의 대체 관계를 확인한다 |
 | 표현 계층 테스트 | 컨트롤러, 필터, 직렬화의 HTTP 약속만 확인하는 통합 테스트. 응용 계층은 대역이다 |
 | 마이그레이션 확인 | CI에서 PostgreSQL에 Flyway를 적용하고, 스키마 검증을 켠 앱이 시작하는지 확인한다 |
