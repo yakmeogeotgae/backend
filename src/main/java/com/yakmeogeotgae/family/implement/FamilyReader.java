@@ -24,9 +24,9 @@ public class FamilyReader {
         return familyRepository.findJoinedBy(memberId, EntityStatus.ACTIVE);
     }
 
-    /** 회원이 확인하지 않은 내보내짐 안내가 있는 가족을 찾는다(R-FAMILY-10). */
+    /** 회원이 확인하지 않은 내보내짐 안내가 있는 가족을 찾는다. 삭제한 가족도 찾는다(R-FAMILY-10). */
     public List<Family> findWithRemovalNotice(Long memberId) {
-        return familyRepository.findByRemovalNotice(memberId, true, EntityStatus.ACTIVE);
+        return familyRepository.findByRemovalNotice(memberId, true);
     }
 
     /** 가족을 찾는다. 가족이 없거나 삭제됐으면 리소스를 찾을 수 없다고 거절한다. */

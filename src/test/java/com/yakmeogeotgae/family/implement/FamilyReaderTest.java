@@ -189,6 +189,21 @@ class FamilyReaderTest {
             .containsExactlyInAnyOrder(removedFrom.getId(), unbannedFrom.getId());
     }
 
+    @Covers({"64:AC-8", "R-FAMILY-10"})
+    @Test
+    void 삭제한_가족의_확인하지_않은_안내도_찾는다() {
+        var memberId = saveMember();
+        var family = saveFamily(saveMember());
+        saveRemovedMember(family.getId(), memberId);
+        family.delete(LocalDateTime.now());
+        familyRepository.saveAndFlush(family);
+
+        var families = familyReader.findWithRemovalNotice(memberId);
+
+        assertThat(families).extracting(Family::getId)
+            .containsExactly(family.getId());
+    }
+
     private FamilyMember saveRemovedMember(Long familyId, Long memberId) {
         FamilyMember familyMember = FamilyMember.join(familyId, memberId);
         familyMember.remove(LocalDateTime.now());

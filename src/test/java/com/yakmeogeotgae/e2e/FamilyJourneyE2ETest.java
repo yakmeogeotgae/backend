@@ -30,7 +30,9 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 초대 코드로 다른 회원을 맞이한다. 가족의 이름을 바꾸고, 혼자인 가족은 삭제한다. 구성원을 내보냈다가 다시 맞이한다. 카카오는 fake다.
+ * 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 초대 코드로 다른 회원을 맞이한다. 가족의 이름을 바꾸고, 혼자인 가족은 삭제한다. 구성원을 내보냈다가 다시 맞이하고, 내보낸 가족을 삭제해도
+ * 안내는
+ * 남는다. 카카오는 fake다.
  */
 @E2ETest
 @RequiredArgsConstructor
@@ -125,9 +127,9 @@ class FamilyJourneyE2ETest {
             .containsExactly(familyId);
     }
 
-    @Covers({"62:AC-1", "62:AC-6", "62:AC-8", "62:AC-9", "62:AC-11", "62:AC-12", "62:AC-15"})
+    @Covers({"62:AC-1", "62:AC-6", "62:AC-8", "62:AC-9", "62:AC-11", "62:AC-12", "62:AC-15", "64:AC-8", "64:AC-9"})
     @Test
-    void 내보내진_회원은_안내를_확인해도_참여하지_못하고_가족장이_차단을_풀면_다시_참여한다() {
+    void 내보내진_회원은_차단이_풀리면_다시_참여하고_다시_내보낸_가족이_삭제돼도_안내를_확인한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나");
         var removed = signUp("kakao-token-2", "12345", "콩이 형");
         var myInfo = send(HttpMethod.GET, "/v1/members/me", removed, null, 200);
@@ -155,6 +157,11 @@ class FamilyJourneyE2ETest {
         var bansAfterUnban = send(HttpMethod.GET, bansPath, leader, null, 200);
         send(HttpMethod.POST, membersPath, removed, join, 201);
         var members = send(HttpMethod.GET, membersPath, leader, null, 200);
+        send(HttpMethod.DELETE, membersPath + "/" + removedId, leader, null, 200);
+        send(HttpMethod.DELETE, "/v1/families/" + familyId, leader, null, 200);
+        var noticesAfterDelete = send(HttpMethod.GET, "/v1/removal-notices", removed, null, 200);
+        send(HttpMethod.DELETE, "/v1/removal-notices/" + familyId, removed, null, 200);
+        var noticesAfterLastConfirm = send(HttpMethod.GET, "/v1/removal-notices", removed, null, 200);
 
         assertThat(new JsonContent(membersAfterRemoval)).extractingPath("$.data[*].nickname")
             .asArray()
@@ -176,6 +183,12 @@ class FamilyJourneyE2ETest {
         assertThat(new JsonContent(members)).extractingPath("$.data[*].nickname")
             .asArray()
             .containsExactlyInAnyOrder("콩이 누나", "콩이 형");
+        assertThat(new JsonContent(noticesAfterDelete)).extractingPath("$.data[*].familyName")
+            .asArray()
+            .containsExactly("우리 가족");
+        assertThat(new JsonContent(noticesAfterLastConfirm)).extractingPath("$.data")
+            .asArray()
+            .isEmpty();
     }
 
     /** 가입하고 액세스 토큰을 돌려준다. */
