@@ -4,8 +4,9 @@
 사용(저장소 최상위에서): python3 check_review.py [.review/review-data.js]
 검사: 문법, 필수 항목, 지적 수, 결정과 지적의 연결, 옮긴 코드가 실제 파일과 같은지,
 spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응답과 같은지, 적힌 테스트 이름이 테스트 파일에 있는지.
-문서 티켓(.review/diff.patch가 바꾼 파일에 테스트 파일이 없는 티켓)은 테스트 이름 대신 `경로:줄`, `경로:시작-끝` 형식의
-파일 위치를 근거로 쓸 수 있다. 테스트 파일을 바꾼 티켓에서도 spec의 상황 칸이 `[문서]`로 시작하는 기준은 파일 위치를 근거로 쓸 수 있다.
+문서 티켓(.review/diff.patch가 바꾼 파일에 테스트 파일도 제품 코드(`src/main/`)도 없는 티켓)은 테스트 이름 대신
+`경로:줄`, `경로:시작-끝` 형식의 파일 위치를 근거로 쓸 수 있다. 문서 티켓이 아니어도 spec의 상황 칸이 `[문서]`로 시작하는 기준은
+파일 위치를 근거로 쓸 수 있다.
 검사는 파일이 저장소 안에 있는지, 줄이 파일 안인지만 본다.
 리뷰할 때의 spec(.review/spec-reviewed.md)과 비교해, 그 뒤에 추가했거나 바꾼 수용 기준은 '확인 못 함'만 허용한다.
 테스트가 수용 기준을 제대로 검증하는지, 통과하는지는 확인하지 않는다.
@@ -84,13 +85,18 @@ def test_sources(root):
 LOCATION = re.compile(r"^(.+):(\d+)(?:-(\d+))?$")
 
 
+def is_product_path(relative):
+    """저장소 최상위의 `src/main/` 아래에 있는 파일이다."""
+    return relative.startswith("src/main/")
+
+
 def is_doc_ticket(root):
-    """.review/diff.patch가 바꾼 파일이 있고 그중에 테스트 파일이 없는 티켓이다. diff.patch가 없으면 아니다."""
+    """.review/diff.patch가 바꾼 파일이 있고 그중에 테스트 파일도 제품 코드도 없는 티켓이다. diff.patch가 없으면 아니다."""
     patch = root / ".review" / "diff.patch"
     if not patch.is_file():
         return False
     changed = re.findall(r'^diff --git .+ "?b/(.+?)"?$', patch.read_text(encoding="utf-8", errors="replace"), re.M)
-    return bool(changed) and not any(is_test_path(path) for path in changed)
+    return bool(changed) and not any(is_test_path(path) or is_product_path(path) for path in changed)
 
 
 def is_doc_criterion(cells):
