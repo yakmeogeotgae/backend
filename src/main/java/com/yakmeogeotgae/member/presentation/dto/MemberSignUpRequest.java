@@ -11,7 +11,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-/** 값의 규칙은 도메인이 지키고, 이 DTO는 같은 규칙을 요청 단계에서 미리 확인한다(`docs/conventions.md`의 "검증"). */
+/** 값의 규칙은 도메인이 지키고, 이 DTO는 같은 규칙을 요청 단계에서 미리 확인한다(`.claude/rules/conventions.md`의 "검증"). */
 public record MemberSignUpRequest(
     @NotNull(message = "provider는 필수입니다.")
     @Schema(description = "소셜 로그인 제공자", example = "KAKAO")
