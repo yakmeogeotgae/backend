@@ -8,4 +8,8 @@ public record SocialIdentity(
     String providerMemberId
 ) {
 
+    public boolean isAppleAccount() {
+        return provider == SocialProvider.APPLE;
+    }
+
 }
