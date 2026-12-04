@@ -8,7 +8,7 @@
    mkdir -p .review
    git diff origin/<기본 브랜치>...HEAD > .review/diff.patch
    ```
-4. 리뷰한 시점을 남긴다. 보고 검사가 리뷰 뒤에 바뀐 수용 기준을 가려내는 데 쓴다. spec이 없는 티켓은 둘째 줄만 실행한다.
+4. 리뷰한 시점을 남긴다. 보고 검사가 리뷰 뒤에 바뀐 수용 기준을 가려내고, 리뷰 뒤에 줄이 준 파일의 근거를 리뷰할 때의 파일로 보는 데 쓴다. spec이 없는 티켓은 둘째 줄만 실행한다.
    ```bash
    cp <이 티켓의 spec> .review/spec-reviewed.md
    git rev-parse HEAD > .review/reviewed-head
