@@ -12,6 +12,7 @@ import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,6 +56,14 @@ class MemberController extends MemberControllerDocs {
         Member member = memberService.updateMember(memberId, request.toUpdateMemberProfile());
 
         return ApiResponse.success(MemberResponse.from(member));
+    }
+
+    @Override
+    @DeleteMapping("/me")
+    public ApiResponse<Void> withdraw(@AuthMember Long memberId) {
+        memberService.withdraw(memberId);
+
+        return ApiResponse.success();
     }
 
 }

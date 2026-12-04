@@ -2,6 +2,7 @@ package com.yakmeogeotgae.member.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
@@ -216,6 +217,22 @@ class MemberControllerTest {
         MvcTestResult result = update(body);
 
         assertRejected(result, field);
+    }
+
+    @Covers("20:AC-1")
+    @Test
+    void 탈퇴하면_토큰의_회원을_탈퇴시키고_빈_데이터가_돌아온다() {
+        MvcTestResult result = mvcTester.delete()
+            .uri("/v1/members/me")
+            .header(HttpHeaders.AUTHORIZATION, bearerOf(7L))
+            .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .isEqualTo("""
+                {"result": "SUCCESS", "data": null, "error": null}
+                """, JsonCompareMode.STRICT);
+        verify(memberService).withdraw(7L);
     }
 
     private void assertRejected(MvcTestResult result, String field) {

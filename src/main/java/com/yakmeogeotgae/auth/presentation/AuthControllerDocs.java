@@ -28,7 +28,7 @@ public abstract class AuthControllerDocs {
         리프레시 토큰으로 액세스 토큰과 리프레시 토큰을 새로 받는다. 액세스 토큰은 필요 없다. 보낸 리프레시 토큰은 더 쓰지 못하므로 앱은 새 것을 저장한다.
 
         - refreshToken이 없거나 공백뿐이면 DEFAULT_VALIDATION_FAILED(400)다.
-        - 리프레시 토큰이 아니거나, 만료됐거나, 이미 교체했거나, 로그아웃한 것이면 DEFAULT_UNAUTHENTICATED(401)다. 앱은 로그인 화면으로 보낸다.
+        - 리프레시 토큰이 아니거나, 만료됐거나, 이미 교체했거나, 로그아웃하거나 탈퇴로 해지한 것이면 DEFAULT_UNAUTHENTICATED(401)다. 앱은 로그인 화면으로 보낸다.
         - 같은 리프레시 토큰의 요청 둘이 겹치면 하나만 성공한다. 다른 하나는 DEFAULT_UNAUTHENTICATED(401)다.
         """)
     public abstract ApiResponse<ReissueResponse> reissue(AuthReissueRequest request);

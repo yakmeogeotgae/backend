@@ -43,4 +43,14 @@ public abstract class MemberControllerDocs {
         """)
     public abstract ApiResponse<MemberResponse> updateMember(Long memberId, MemberUpdateRequest request);
 
+    @Operation(summary = "회원 탈퇴", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원을 바로 탈퇴시킨다. 닉네임, 프로필 아이콘, 소셜 계정을 지우고
+        모든 기기의 리프레시 토큰을 해지한다. 되돌릴 수 없다. 같은 소셜 계정으로 다시 가입하면 새 회원이다.
+        이미 발급한 액세스 토큰은 만료까지 통과하므로 앱은 토큰을 지운다.
+
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        - 토큰은 유효한데 그 회원이 없거나 이미 탈퇴했으면 DEFAULT_NOT_FOUND(404)다.
+        """)
+    public abstract ApiResponse<Void> withdraw(Long memberId);
+
 }
