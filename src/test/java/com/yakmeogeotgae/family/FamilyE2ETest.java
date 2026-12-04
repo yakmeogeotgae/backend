@@ -11,7 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** 가입한 회원이 가족을 만들고 내 가족 목록에서 확인하는 시나리오다. 카카오는 fake다. */
+/** 가입한 회원이 가족을 만들고 내 가족 목록에서 확인하는 시나리오와, 만든 가족의 초대 코드를 만들고 보는 시나리오다. 카카오는 fake다. */
 @E2ETest
 class FamilyE2ETest {
 
@@ -41,6 +41,26 @@ class FamilyE2ETest {
             .doesNotContain("\"leader\":false");
     }
 
+    @Covers({"60:AC-1", "60:AC-2", "60:AC-3", "60:AC-5"})
+    @Test
+    void 가족장은_빈_목록에서_시작해_만든_코드를_보고_다시_만들면_새_코드_하나만_본다() {
+        String authorization = "Bearer " + signUp();
+        String familyId = valueOf(create(authorization, "우리 가족"), "id");
+        String before = findInviteCodes(authorization, familyId);
+
+        String issued = valueOf(issueInviteCode(authorization, familyId), "code");
+        String afterIssue = findInviteCodes(authorization, familyId);
+        String reissued = valueOf(issueInviteCode(authorization, familyId), "code");
+        String afterReissue = findInviteCodes(authorization, familyId);
+
+        assertThat(before).contains("\"data\":[]");
+        assertThat(issued).matches("[A-Z0-9]{6}");
+        assertThat(afterIssue).containsOnlyOnce("\"code\":")
+            .contains("\"code\":\"%s\"".formatted(issued));
+        assertThat(afterReissue).containsOnlyOnce("\"code\":")
+            .contains("\"code\":\"%s\"".formatted(reissued));
+    }
+
     private String signUp() {
         providers.kakao().confirm("kakao-token-1", "98765");
         String body = client.post()
@@ -63,21 +83,54 @@ class FamilyE2ETest {
             .expectBody(String.class)
             .returnResult()
             .getResponseBody();
-        String prefix = "\"accessToken\":\"";
-        int start = body.indexOf(prefix) + prefix.length();
 
-        return body.substring(start, body.indexOf('"', start));
+        return valueOf(body, "accessToken");
     }
 
-    private void create(String authorization, String name) {
-        client.post()
+    private String create(String authorization, String name) {
+        return client.post()
             .uri("/v1/families")
             .header(HttpHeaders.AUTHORIZATION, authorization)
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"name\": \"%s\"}".formatted(name))
             .exchange()
             .expectStatus()
-            .isEqualTo(201);
+            .isEqualTo(201)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    }
+
+    private String issueInviteCode(String authorization, String familyId) {
+        return client.post()
+            .uri("/v1/families/{familyId}/invite-codes", familyId)
+            .header(HttpHeaders.AUTHORIZATION, authorization)
+            .exchange()
+            .expectStatus()
+            .isEqualTo(201)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    }
+
+    private String findInviteCodes(String authorization, String familyId) {
+        return client.get()
+            .uri("/v1/families/{familyId}/invite-codes", familyId)
+            .header(HttpHeaders.AUTHORIZATION, authorization)
+            .exchange()
+            .expectStatus()
+            .isEqualTo(200)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    }
+
+    /** 응답 본문에서 문자열 필드의 값을 꺼낸다. */
+    private static String valueOf(String body, String field) {
+        String prefix = "\"%s\":\"".formatted(field);
+        int start = body.indexOf(prefix) + prefix.length();
+
+        return body.substring(start, body.indexOf('"', start));
     }
 
     private String findFamilies(String authorization) {
