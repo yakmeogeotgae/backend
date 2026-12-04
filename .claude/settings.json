@@ -75,7 +75,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|NotebookEdit|Bash|SubagentHandback",
+        "matcher": "Edit|Write|NotebookEdit|Bash|Read|SubagentHandback",
         "hooks": [
           {
             "type": "command",
