@@ -7,7 +7,9 @@ import lombok.Builder;
 public record NewOrder(NewOrderLine line) {
 
     public static NewOrder from(NewOrderLine line) {
-        return NewOrder.builder().line(line).build();
+        return NewOrder.builder()
+            .line(line)
+            .build();
     }
 
 }

@@ -56,7 +56,9 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
 
     public AppleClient(AppleProperties properties) {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
-            HttpClient.newBuilder().connectTimeout(properties.timeout()).build()
+            HttpClient.newBuilder()
+                .connectTimeout(properties.timeout())
+                .build()
         );
         requestFactory.setReadTimeout(properties.timeout());
 

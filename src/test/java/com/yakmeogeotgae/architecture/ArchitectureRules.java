@@ -4,11 +4,14 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaConstructorCall;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -22,6 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import java.nio.file.Path;
+import java.util.Date;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,6 +37,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
  */
 final class ArchitectureRules {
 
+    private static final String INFRA_TERM_NAME = ".*(ForUpdate|WithLock|FetchJoin).*|(forUpdate|withLock|fetchJoin).*";
     private static final List<String> QUERY_VERBS = List.of("find", "exists", "count");
     private static final Pattern COVERS_CRITERION = Pattern.compile("(\\d+):(AC-\\d+)");
     private static final Pattern COVERS_RULE = Pattern.compile("R-[A-Z]+-\\d+");
@@ -93,6 +98,46 @@ final class ArchitectureRules {
                 root + "..infrastructure..",
                 root + "..external.."
             )
+            .allowEmptyShould(true);
+    }
+
+    /** 도메인 객체는 현재 시각을 인자로 받는다. 도메인 객체는 도메인 계층의 클래스와 모든 엔티티가 상속하는 {@code BaseEntity}다. */
+    static ArchRule domainReadsNoCurrentTime(String root) {
+        return noClasses().that(
+            JavaClass.Predicates.resideInAPackage(root + "..domain..")
+                .or(
+                    DescribedPredicate
+                        .describe("BaseEntity", c -> c.getName().equals(root + ".shared.entity.BaseEntity"))
+                )
+        )
+            .should()
+            .accessTargetWhere(readsCurrentTime())
+            .allowEmptyShould(true);
+    }
+
+    private static DescribedPredicate<JavaAccess<?>> readsCurrentTime() {
+        return DescribedPredicate.describe("reads the current time", access -> {
+            JavaClass owner = access.getTargetOwner();
+
+            if (owner.getPackageName().startsWith("java.time")) {
+                return access.getName().equals("now");
+            }
+            if (owner.isEquivalentTo(System.class)) {
+                return access.getName().equals("currentTimeMillis");
+            }
+
+            return owner.isEquivalentTo(Date.class) && access instanceof JavaConstructorCall call
+                && call.getTarget().getRawParameterTypes().isEmpty();
+        });
+    }
+
+    /** 구현 계층의 메서드 이름은 업무의 말로 짓는다. 인프라 계층의 메서드를 부르는 것은 대상이 아니다. */
+    static ArchRule implementMethodNamesHaveNoInfraTerms(String root) {
+        return noMethods().that()
+            .areDeclaredInClassesThat()
+            .resideInAPackage(root + "..implement..")
+            .should()
+            .haveNameMatching(INFRA_TERM_NAME)
             .allowEmptyShould(true);
     }
 

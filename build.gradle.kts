@@ -61,6 +61,8 @@ tasks.withType<Test> {
         fileTree(".github"),
         fileTree("config"),
     ).withPropertyName("documents").withPathSensitivity(PathSensitivity.RELATIVE)
+    // 소스를 읽는 검사의 파일이다. 컴파일 결과가 같은 변경(예: var를 타입으로 바꿈) 뒤에도 테스트가 다시 돈다.
+    inputs.files(fileTree("src")).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // 실행하는 jar는 bootJar 하나다. 일반 jar를 만들지 않아야 CI가 jar를 하나로 고른다.
