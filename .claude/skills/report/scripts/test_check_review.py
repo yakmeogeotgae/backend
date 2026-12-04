@@ -2,7 +2,7 @@
 
     python3 -m unittest discover -s .claude/skills/report/scripts
 
-기준은 docs/spec/33-doc-ticket-review-check.md와 docs/spec/51-small-cleanup.md의 수용 기준이다.
+기준은 docs/spec/33-doc-ticket-review-check.md, docs/spec/51-small-cleanup.md, docs/spec/73-require-test-evidence.md의 수용 기준이다.
 """
 import sys
 import tempfile
@@ -15,6 +15,8 @@ from check_review import check  # noqa: E402
 DOC = "docs/guide/flow.md"
 TEST_FILE = "src/test/java/example/FooTest.java"
 TEST_NAME = "처음 주문하면 주문이 저장된다"
+PRODUCT_FILE = "src/main/java/example/Foo.java"
+PRODUCT_RESOURCE = "src/main/resources/application.yml"
 
 SPEC = """# Spec: 예시
 
@@ -131,6 +133,24 @@ class CheckAcceptanceTest(unittest.TestCase):
         spec = SPEC + "| AC-2 | [문서] 상황 | 결과 |\n"
         problems = self.mixed_ticket_problems(f"{DOC}:3", spec=spec)
         self.assertIn(f"AC-1: 테스트 파일에서 찾지 못함: {DOC}:3", problems)
+
+    def product_ticket_problems(self, evidence, changed=PRODUCT_FILE, spec=SPEC):
+        """테스트 파일은 그대로 두고 제품 코드를 바꾼 티켓에서 evidence로 보고한 문제 목록을 돌려준다."""
+        self.write("docs/spec/9-example.md", spec)
+        self.write(TEST_FILE, f'void "{TEST_NAME}"() {{}}\n')
+        return self.problems(evidence, changed=(DOC, changed))
+
+    def test_제품_코드를_바꾼_티켓에서_위치만_근거로_적으면_거절된다(self):
+        for changed in (PRODUCT_FILE, PRODUCT_RESOURCE):
+            with self.subTest(changed=changed):
+                problems = self.product_ticket_problems(f"{DOC}:3", changed=changed)
+                self.assertIn(f"AC-1: 테스트 파일에서 찾지 못함: {DOC}:3", problems)
+
+    def test_제품_코드를_바꾼_티켓에서_바꾸지_않은_테스트_파일의_이름은_통과한다(self):
+        self.assertEqual([], self.product_ticket_problems(TEST_NAME))
+
+    def test_제품_코드를_바꾼_티켓에서_문서_기준의_위치_근거는_통과한다(self):
+        self.assertEqual([], self.product_ticket_problems(f"{DOC}:3", spec=MARKED_SPEC))
 
 
 if __name__ == "__main__":
