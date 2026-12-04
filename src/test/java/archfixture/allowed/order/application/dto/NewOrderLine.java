@@ -7,7 +7,9 @@ import lombok.Builder;
 public record NewOrderLine(String name) {
 
     public static NewOrderLine from(String name) {
-        return NewOrderLine.builder().name(name).build();
+        return NewOrderLine.builder()
+            .name(name)
+            .build();
     }
 
 }
