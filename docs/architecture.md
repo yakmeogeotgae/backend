@@ -12,7 +12,7 @@
 | 보일러플레이트 | Lombok |
 | 영속성 | Spring Data JPA |
 | DB | PostgreSQL 18 |
-| 스키마 변경 | Flyway |
+| 스키마 변경 | Flyway. 버전은 만든 일시(ADR-0013) |
 | 인증과 인가 | Spring Security. 서버가 발급하는 JWT와 DB에 저장하는 리프레시 토큰(ADR-0009, ADR-0011) |
 | API 문서 | springdoc과 문서 화면. 설정으로 켠 곳에서만 연다 |
 
