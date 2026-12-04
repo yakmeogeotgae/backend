@@ -1,0 +1,132 @@
+package com.yakmeogeotgae.e2e;
+
+import static com.yakmeogeotgae.member.fixture.MemberSignUpRequestFixture.signUpRequest;
+import static com.yakmeogeotgae.shared.ResponseData.dataOf;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.yakmeogeotgae.auth.FakeSocialTokenClients;
+import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
+import com.yakmeogeotgae.family.presentation.dto.FamilyJoinRequest;
+import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
+import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
+import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
+import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
+import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
+import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.E2ETest;
+import java.util.Locale;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonContent;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import tools.jackson.databind.ObjectMapper;
+
+/** 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 초대 코드로 다른 회원을 맞이한다. 카카오는 fake다. */
+@E2ETest
+@RequiredArgsConstructor
+class FamilyJourneyE2ETest {
+
+    private final FakeSocialTokenClients providers;
+    private final ObjectMapper objectMapper;
+
+    @LocalServerPort
+    private int port;
+
+    private RestTestClient client;
+
+    @BeforeEach
+    void setUp() {
+        client = RestTestClient.bindToServer()
+            .baseUrl("http://localhost:" + port)
+            .build();
+    }
+
+    @Covers({"96:AC-6", "15:AC-1", "18:AC-1", "58:AC-1", "59:AC-1", "60:AC-1", "61:AC-1", "61:AC-2", "61:AC-3",
+        "61:AC-5",
+        "89:AC-1", "89:AC-3"})
+    @Test
+    void 가입한_회원이_가족을_만들어_초대하면_초대받은_회원이_참여해_구성원_목록에_둘이_보인다() {
+        var leader = signUp("kakao-token-1", "98765", "콩이 누나");
+
+        var update = new MemberUpdateRequest("콩이 엄마", ProfileIcon.ICON_2);
+        send(HttpMethod.PATCH, "/v1/members/me", leader, json(update), 200);
+        var myInfo = send(HttpMethod.GET, "/v1/members/me", leader, null, 200);
+        var create = new FamilyCreateRequest("우리 가족");
+        var created = send(HttpMethod.POST, "/v1/families", leader, json(create), 201);
+        var familyId = dataOf(objectMapper, created, FamilyResponse.class).id();
+        var families = send(HttpMethod.GET, "/v1/families", leader, null, 200);
+        var inviteCodePath = "/v1/families/%s/invite-code".formatted(familyId);
+        var issued = send(HttpMethod.POST, inviteCodePath, leader, null, 201);
+        var code = dataOf(objectMapper, issued, InviteCodeResponse.class).code();
+        var shown = send(HttpMethod.GET, inviteCodePath, leader, null, 200);
+
+        var invitee = signUp("kakao-token-2", "12345", "콩이 형");
+        var entered = code.toLowerCase(Locale.ROOT);
+        var check = new InviteCodeCheckRequest(entered);
+        var checked = send(HttpMethod.POST, "/v1/invite-code-checks", invitee, json(check), 200);
+        var membersPath = "/v1/families/%s/members".formatted(familyId);
+        var join = new FamilyJoinRequest(entered);
+        var joined = send(HttpMethod.POST, membersPath, invitee, json(join), 201);
+        var checkedAgain = send(HttpMethod.POST, "/v1/invite-code-checks", invitee, json(check), 200);
+        var members = send(HttpMethod.GET, membersPath, leader, null, 200);
+
+        assertThat(new JsonContent(myInfo))
+            .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 엄마"))
+            .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_2"));
+        assertThat(new JsonContent(families))
+            .hasPathSatisfying("$.data[*].name", v -> v.assertThat().asArray().containsExactly("우리 가족"))
+            .hasPathSatisfying("$.data[0].leader", v -> v.assertThat().isEqualTo(true));
+        assertThat(new JsonContent(shown)).extractingPath("$.data.code").isEqualTo(code);
+        assertThat(new JsonContent(checked))
+            .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
+            .hasPathSatisfying("$.data.joined", v -> v.assertThat().isEqualTo(false));
+        assertThat(new JsonContent(joined))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(familyId))
+            .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(false));
+        assertThat(new JsonContent(checkedAgain)).extractingPath("$.data.joined").isEqualTo(true);
+        assertThat(new JsonContent(members)).extractingPath("$.data[*].nickname")
+            .asArray()
+            .containsExactlyInAnyOrder("콩이 엄마", "콩이 형");
+    }
+
+    /** 가입하고 액세스 토큰을 돌려준다. */
+    private String signUp(String providerToken, String providerMemberId, String nickname) {
+        providers.kakao().confirm(providerToken, providerMemberId);
+        var request = signUpRequest()
+            .providerToken(providerToken)
+            .nickname(nickname)
+            .create();
+        var body = send(HttpMethod.POST, "/v1/members", null, json(request), 201);
+
+        return dataOf(objectMapper, body, SignUpResponse.class).accessToken();
+    }
+
+    private String json(Object request) {
+        return objectMapper.writeValueAsString(request);
+    }
+
+    private String send(HttpMethod method, String path, String accessToken, String body, int expectedStatus) {
+        RestTestClient.RequestBodySpec spec = client.method(method).uri(path);
+        if (accessToken != null) {
+            spec = spec.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
+        }
+        RestTestClient.RequestHeadersSpec<?> request = spec;
+        if (body != null) {
+            request = spec.contentType(MediaType.APPLICATION_JSON).body(body);
+        }
+
+        return request.exchange()
+            .expectStatus()
+            .isEqualTo(expectedStatus)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    }
+
+}
