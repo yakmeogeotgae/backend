@@ -5,13 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** 가입한 회원이 가족을 만들고 내 가족 목록과 구성원 목록에서 확인하는 시나리오와, 만든 가족의 초대 코드를 만들고 보는 시나리오다. 카카오는 fake다. */
+/** 가입한 회원이 가족을 만들고 내 가족 목록과 구성원 목록에서 확인하는 시나리오, 만든 가족의 초대 코드를 만들고 보는 시나리오, 다른 회원이 초대 코드로 참여하는 시나리오다. 카카오는 fake다. */
 @E2ETest
 class FamilyE2ETest {
 
@@ -48,24 +49,8 @@ class FamilyE2ETest {
         String outsider = "Bearer " + signUp("kakao-token-2", "12345", "콩이 형");
         String familyId = create(leader, "우리 가족");
 
-        String members = client.get()
-            .uri("/v1/families/{familyId}/members", familyId)
-            .header(HttpHeaders.AUTHORIZATION, leader)
-            .exchange()
-            .expectStatus()
-            .isEqualTo(200)
-            .expectBody(String.class)
-            .returnResult()
-            .getResponseBody();
-        String rejected = client.get()
-            .uri("/v1/families/{familyId}/members", familyId)
-            .header(HttpHeaders.AUTHORIZATION, outsider)
-            .exchange()
-            .expectStatus()
-            .isEqualTo(404)
-            .expectBody(String.class)
-            .returnResult()
-            .getResponseBody();
+        String members = findMembers(leader, familyId, 200);
+        String rejected = findMembers(outsider, familyId, 404);
 
         assertThat(members).contains("\"nickname\":\"콩이 누나\"")
             .contains("\"profileIcon\":\"ICON_1\"")
@@ -92,6 +77,76 @@ class FamilyE2ETest {
             .contains("\"code\":\"%s\"".formatted(issued));
         assertThat(afterReissue).containsOnlyOnce("\"code\":")
             .contains("\"code\":\"%s\"".formatted(reissued));
+    }
+
+    @Covers({"61:AC-1", "61:AC-2", "61:AC-3", "61:AC-4", "61:AC-5", "61:AC-8"})
+    @Test
+    void 초대받은_회원은_소문자_코드로_가족을_확인한_뒤에_참여하고_다시_발급하기_전의_코드는_쓰지_못한다() {
+        var leader = "Bearer " + signUp("kakao-token-1", "98765", "콩이 누나");
+        var invitee = "Bearer " + signUp("kakao-token-2", "12345", "콩이 형");
+        var latecomer = "Bearer " + signUp("kakao-token-3", "55555", "콩이 동생");
+        var familyId = create(leader, "우리 가족");
+        var code = valueOf(issueInviteCode(leader, familyId), "code");
+        var entered = code.toLowerCase(Locale.ROOT);
+
+        var checked = checkInviteCode(invitee, entered, 200);
+        var beforeJoin = findFamilies(invitee);
+        var joined = join(invitee, familyId, entered, 201);
+        var members = findMembers(leader, familyId, 200);
+        var checkedAgain = checkInviteCode(invitee, entered, 200);
+        issueInviteCode(leader, familyId);
+        var checkedOld = checkInviteCode(latecomer, entered, 404);
+        var joinedOld = join(latecomer, familyId, entered, 404);
+
+        assertThat(checked).contains("\"name\":\"우리 가족\"")
+            .contains("\"joined\":false");
+        assertThat(beforeJoin).contains("\"data\":[]");
+        assertThat(joined).contains("\"id\":\"%s\"".formatted(familyId))
+            .contains("\"leader\":false");
+        assertThat(members).contains("\"nickname\":\"콩이 형\"");
+        assertThat(checkedAgain).contains("\"joined\":true");
+        assertThat(checkedOld).contains("\"code\":\"DEFAULT_NOT_FOUND\"");
+        assertThat(joinedOld).contains("\"code\":\"DEFAULT_NOT_FOUND\"");
+    }
+
+    private String checkInviteCode(String authorization, String code, int status) {
+        return client.post()
+            .uri("/v1/invite-code-checks")
+            .header(HttpHeaders.AUTHORIZATION, authorization)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{\"code\": \"%s\"}".formatted(code))
+            .exchange()
+            .expectStatus()
+            .isEqualTo(status)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    }
+
+    private String join(String authorization, String familyId, String code, int status) {
+        return client.post()
+            .uri("/v1/families/{familyId}/members", familyId)
+            .header(HttpHeaders.AUTHORIZATION, authorization)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{\"code\": \"%s\"}".formatted(code))
+            .exchange()
+            .expectStatus()
+            .isEqualTo(status)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    }
+
+    private String findMembers(String authorization, String familyId, int status) {
+        return client.get()
+            .uri("/v1/families/{familyId}/members", familyId)
+            .header(HttpHeaders.AUTHORIZATION, authorization)
+            .exchange()
+            .expectStatus()
+            .isEqualTo(status)
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
     }
 
     private String signUp() {
