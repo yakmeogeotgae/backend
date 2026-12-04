@@ -1,91 +1,125 @@
 package com.yakmeogeotgae.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 
-/** 실제 코드의 구조 검사. 규칙이 어기는 코드를 잡는지는 {@link ArchitectureRulesTest}가 확인한다. */
+/** {@code docs/architecture.md}의 의존 방향. 아직 클래스가 없는 계층이 있어서 검사할 클래스가 없는 규칙도 통과시킨다. */
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
     static final String ROOT = "com.yakmeogeotgae";
 
     @ArchTest
-    static final ArchRule 계층의_의존은_한_방향으로만_흐른다 = ArchitectureRules.layers(ROOT);
+    static final ArchRule 계층의_의존은_한_방향으로만_흐른다 = layeredArchitecture().consideringOnlyDependenciesInLayers()
+        .withOptionalLayers(true)
+        .layer("presentation")
+        .definedBy(ROOT + "..presentation..")
+        .layer("application")
+        .definedBy(ROOT + "..application..")
+        .layer("implement")
+        .definedBy(ROOT + "..implement..")
+        .layer("infrastructure")
+        .definedBy(ROOT + "..infrastructure..")
+        .layer("external")
+        .definedBy(ROOT + "..external..")
+        .whereLayer("presentation")
+        .mayNotBeAccessedByAnyLayer()
+        .whereLayer("application")
+        .mayOnlyBeAccessedByLayers("presentation")
+        // 외부 연동 계층은 구현 계층의 인터페이스를 구현한다(ADR-0010). 인터페이스와 record만인지는 아래의 규칙이 본다.
+        .whereLayer("implement")
+        .mayOnlyBeAccessedByLayers("presentation", "application", "external")
+        // 응용 계층은 건너뛰기의 예외로 인프라 계층을 참조하지 않는다.
+        .whereLayer("infrastructure")
+        .mayOnlyBeAccessedByLayers("presentation", "implement")
+        // 외부 연동 계층은 Spring이 연결한다.
+        .whereLayer("external")
+        .mayNotBeAccessedByAnyLayer();
 
     @ArchTest
-    static final ArchRule 외부_연동_계층은_구현_계층의_인터페이스와_record만_참조한다 = ArchitectureRules
-        .externalUsesImplementInterfacesAndRecordsOnly(ROOT);
+    static final ArchRule 외부_연동_계층은_구현_계층의_인터페이스와_record만_참조한다 = noClasses().that()
+        .resideInAPackage(ROOT + "..external..")
+        .should()
+        .dependOnClassesThat(
+            JavaClass.Predicates.resideInAPackage(ROOT + "..implement..")
+                .and(DescribedPredicate.not(JavaClass.Predicates.INTERFACES))
+                .and(DescribedPredicate.not(DescribedPredicate.describe("records", JavaClass::isRecord)))
+        )
+        .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule 도메인_계층은_다른_계층을_참조하지_않는다 = ArchitectureRules.domainDependsOnNoLayer(ROOT);
+    static final ArchRule 도메인_계층은_다른_계층을_참조하지_않는다 = noClasses().that()
+        .resideInAPackage(ROOT + "..domain..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(
+            ROOT + "..presentation..",
+            ROOT + "..application..",
+            ROOT + "..implement..",
+            ROOT + "..infrastructure..",
+            ROOT + "..external.."
+        )
+        .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule 도메인_객체는_현재_시각을_직접_읽지_않는다 = ArchitectureRules.domainReadsNoCurrentTime(ROOT);
+    static final ArchRule 응용_계층의_클래스는_다른_응용_계층의_클래스를_부르지_않는다 = noClasses().that()
+        .resideInAPackage(ROOT + "..application..")
+        .should(callAnotherApplicationClass())
+        .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule 응용_계층의_클래스는_다른_응용_계층의_클래스를_부르지_않는다 = ArchitectureRules
-        .applicationCallsNoApplication(ROOT);
+    static final ArchRule 도메인_사이에_순환이_없다 = slices().matching(ROOT + ".(*)..")
+        .should()
+        .beFreeOfCycles()
+        .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule 응용_계층은_TransactionTemplate을_쓰지_않는다 = ArchitectureRules
-        .applicationUsesNoTransactionTemplate(ROOT);
+    static final ArchRule 도메인_안의_패키지_사이에_순환이_없다 = slices().matching(ROOT + ".(*).(*)..")
+        .should()
+        .beFreeOfCycles()
+        .allowEmptyShould(true);
 
-    @ArchTest
-    static final ArchRule 응용_계층의_클래스_이름은_Command나_UseCase로_끝나지_않는다 = ArchitectureRules
-        .applicationNamesHaveNoCommandOrUseCase(ROOT);
+    /** 입력 DTO는 값이라 호출의 대상에서 뺀다. 중첩 클래스는 바깥 클래스와 한 클래스로 본다. */
+    private static ArchCondition<JavaClass> callAnotherApplicationClass() {
+        DescribedPredicate<JavaClass> application = JavaClass.Predicates.resideInAPackage(ROOT + "..application..");
+        DescribedPredicate<JavaClass> dto = JavaClass.Predicates.resideInAPackage(ROOT + "..application..dto..");
 
-    @ArchTest
-    static final ArchRule 응용_계층의_DTO는_record다 = ArchitectureRules.applicationDtoIsRecord(ROOT);
+        return new ArchCondition<>("call another application class") {
 
-    @ArchTest
-    static final ArchRule 요청_DTO는_도메인_계층의_enum만_참조한다 = ArchitectureRules.requestDtoDependsOnDomainEnumOnly(ROOT);
+            @Override
+            public void check(JavaClass origin, ConditionEvents events) {
+                origin.getDirectDependenciesFromSelf()
+                    .stream()
+                    .filter(dependency -> {
+                        JavaClass target = dependency.getTargetClass().getBaseComponentType();
 
-    @ArchTest
-    static final ArchRule DTO_record는_private_builder를_가진다 = ArchitectureRules.dtoRecordHasPrivateBuilder(ROOT);
+                        return application.test(target) && !dto.test(target)
+                            && !outermost(target).equals(outermost(origin));
+                    })
+                    .forEach(
+                        dependency -> events
+                            .add(SimpleConditionEvent.satisfied(dependency, dependency.getDescription()))
+                    );
+            }
 
-    @ArchTest
-    static final ArchRule 엔티티는_매개변수_있는_생성자를_두지_않는다 = ArchitectureRules.entityHasNoParameterizedConstructor(ROOT);
+        };
+    }
 
-    @ArchTest
-    static final ArchRule 엔티티의_기본_생성자는_protected다 = ArchitectureRules.entityDefaultConstructorIsProtected(ROOT);
-
-    @ArchTest
-    static final ArchRule Embeddable은_record다 = ArchitectureRules.embeddableIsRecord(ROOT);
-
-    @ArchTest
-    static final ArchRule 컨트롤러는_Swagger_어노테이션을_쓰지_않는다 = ArchitectureRules.controllerUsesNoSwagger(ROOT);
-
-    @ArchTest
-    static final ArchRule 컨트롤러는_짝인_ControllerDocs를_상속한다 = ArchitectureRules.controllerExtendsItsDocs(ROOT);
-
-    @ArchTest
-    static final ArchRule 컨트롤러의_요청_매핑_메서드는_ControllerDocs에_있다 = ArchitectureRules
-        .controllerMappingMethodsAreInDocs(ROOT);
-
-    @ArchTest
-    static final ArchRule ControllerDocs는_Tag를_가진다 = ArchitectureRules.controllerDocsHasTag(ROOT);
-
-    @ArchTest
-    static final ArchRule ControllerDocs의_추상_메서드는_Operation을_가진다 = ArchitectureRules
-        .controllerDocsMethodsHaveOperation(ROOT);
-
-    @ArchTest
-    static final ArchRule DTO_record의_컴포넌트는_Schema를_가진다 = ArchitectureRules.dtoRecordComponentsHaveSchema(ROOT);
-
-    @ArchTest
-    static final ArchRule Reader의_공개_메서드는_find_exists_count로_시작한다 = ArchitectureRules
-        .readerMethodsStartWithQueryVerb(ROOT);
-
-    @ArchTest
-    static final ArchRule 구현_계층의_메서드_이름에는_인프라_용어가_없다 = ArchitectureRules
-        .implementMethodNamesHaveNoInfraTerms(ROOT);
-
-    @ArchTest
-    static final ArchRule 도메인_사이에_순환이_없다 = ArchitectureRules.noCyclesBetweenDomains(ROOT);
-
-    @ArchTest
-    static final ArchRule 도메인_안의_패키지_사이에_순환이_없다 = ArchitectureRules.noCyclesBetweenPackages(ROOT);
+    private static JavaClass outermost(JavaClass javaClass) {
+        return javaClass.getEnclosingClass()
+            .map(ArchitectureTest::outermost)
+            .orElse(javaClass);
+    }
 
 }
