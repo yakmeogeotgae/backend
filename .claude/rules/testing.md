@@ -189,6 +189,52 @@ given은 준비, when은 실행, then은 검증이다. when은 보통 한 줄이
 | 마이그레이션 확인 | CI에서 PostgreSQL에 Flyway를 적용하고, 스키마 검증을 켠 앱이 시작하는지 확인한다 |
 | 마이그레이션 이름 검사 | 마이그레이션 파일의 이름이 `.claude/rules/conventions.md`의 "마이그레이션" 형식인지 확인한다 |
 
+### 코드 모양
+- 작업하는 사람은 테스트에서 타입이 오른쪽에 드러나면 `var`를 쓰는 것을 **권장한다**.
+
+### 컨트롤러 테스트와 E2E 테스트의 양식
+여기의 컨트롤러 테스트는 컨트롤러의 요청과 응답을 확인하는 표현 계층 테스트다.
+
+- 작업하는 사람은 응답 본문의 필드를 JSON 경로로 확인하는 것을 **권장한다**.
+- 확인할 필드가 여럿이면, 작업하는 사람은 `hasPathSatisfying`을 이어 쓰는 것을 **권장한다**.
+- 작업하는 사람은 요청 본문을 요청 DTO로 만드는 것을 **권장한다**.
+- 작업하는 사람은 컨트롤러 테스트의 액세스 토큰을 `.with()`로 넣는 것을 **권장한다**.
+- 작업하는 사람은 컨트롤러 테스트의 응답 확인에 `apply(print())`를 붙이는 것을 **권장한다**.
+- 작업하는 사람은 E2E 테스트에서 다음 단계에 쓸 값을 응답 DTO로 받는 것을 **권장한다**.
+
+작업하는 사람은 확인할 필드가 하나면 `extractingPath`를 쓴다. 작업하는 사람은 필드가 빠졌거나 타입과 값이 잘못된 요청을 DTO 대신 본문 문자열로 만든다. E2E 테스트는 실제 서버에 보내므로 `.with()`가 없고 토큰을 헤더로 보낸다. 작업하는 사람은 E2E 테스트와 로그를 확인하는 테스트에 `print()`를 붙이지 않는다. 토큰이 표준 출력에 찍혀 "로그에 토큰이 없다"는 확인이 깨진다.
+
+문자열 포함 여부로는 값이 어느 객체의 것인지와 개수를 확인하지 못한다. JSON 경로는 적은 경로만 보므로 응답에 필드가 더 생겨도 통과한다. 요청 DTO로 만든 본문은 필드의 이름이 바뀌어도 따라 바뀐다. 본문 전체의 비교와, 값이 본문과 로그 어디에도 없는지의 확인은 필드의 확인이 아니다. 공통 응답 형식 자체를 확인하는 `src/test/java/com/yakmeogeotgae/shared/web`의 테스트는 본문 전체를 비교한다.
+
+컨트롤러 테스트. `accessTokenOf`는 `BearerTokens`의 도우미다.
+
+```java
+var request = new FamilyCreateRequest("우리 가족");
+
+assertThat(
+    mvcTester.post()
+        .uri("/v1/families")
+        .with(accessTokenOf(tokenIssuer, 7L))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(request))
+)
+    .apply(print())
+    .hasStatus(HttpStatus.CREATED)
+    .bodyJson()
+    .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
+    .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(true));
+```
+
+E2E 테스트. `dataOf`는 `ResponseData`의 도우미다.
+
+```java
+SignUpResponse signUp = dataOf(objectMapper, body, SignUpResponse.class);
+
+assertThat(new JsonContent(body))
+    .hasPathSatisfying("$.data.member.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
+    .hasPathSatisfying("$.data.member.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"));
+```
+
 ### 테스트 DB
 - 로컬의 테스트는 Flyway를 끄고 JPA가 만든 스키마를 **반드시** 써야 한다.
 - CI의 테스트는 Flyway가 만든 스키마를 JPA의 검증(`ddl-auto=validate`)과 함께 **반드시** 써야 한다.
