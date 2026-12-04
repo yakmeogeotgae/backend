@@ -3,6 +3,7 @@ package com.yakmeogeotgae.member.presentation;
 import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
 import com.yakmeogeotgae.member.presentation.dto.MemberSignUpRequest;
 import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
+import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
 import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,9 +49,13 @@ public abstract class MemberControllerDocs {
         모든 기기의 리프레시 토큰을 해지한다. 되돌릴 수 없다. 같은 소셜 계정으로 다시 가입하면 새 회원이다.
         이미 발급한 액세스 토큰은 만료까지 통과하므로 앱은 토큰을 지운다.
 
+        본문은 선택이다. Apple 회원이면 앱은 Apple 로그인을 한 번 더 해서 받은 인가 코드와 ID 토큰을 담는다. 서버는 탈퇴한 뒤 그 값으로 Apple 토큰을 해지한다.
+        카카오 회원은 본문을 보내지 않는다. 값이 없거나, 다른 Apple 계정의 값이거나, Apple이 실패해도 해지만 건너뛰고 탈퇴는 200이다.
+        이 경우 응답이 Apple을 기다려 늦어진다.
+
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         - 토큰은 유효한데 그 회원이 없거나 이미 탈퇴했으면 DEFAULT_NOT_FOUND(404)다.
         """)
-    public abstract ApiResponse<Void> withdraw(Long memberId);
+    public abstract ApiResponse<Void> withdraw(Long memberId, MemberWithdrawRequest request);
 
 }

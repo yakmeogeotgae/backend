@@ -1,11 +1,13 @@
 package com.yakmeogeotgae.member.presentation;
 
 import com.yakmeogeotgae.member.application.MemberService;
+import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
 import com.yakmeogeotgae.member.presentation.dto.MemberSignUpRequest;
 import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
+import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
 import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
@@ -60,8 +62,14 @@ class MemberController extends MemberControllerDocs {
 
     @Override
     @DeleteMapping("/me")
-    public ApiResponse<Void> withdraw(@AuthMember Long memberId) {
-        memberService.withdraw(memberId);
+    public ApiResponse<Void> withdraw(
+        @AuthMember Long memberId,
+        @RequestBody(required = false) MemberWithdrawRequest request
+    ) {
+        RevokeAppleToken revokeAppleToken = request == null
+            ? RevokeAppleToken.of(null, null)
+            : request.toRevokeAppleToken();
+        memberService.withdraw(memberId, revokeAppleToken);
 
         return ApiResponse.success();
     }

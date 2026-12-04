@@ -16,6 +16,6 @@ public interface SocialAccountRepository extends JpaRepository<SocialAccount, Lo
         EntityStatus status
     );
 
-    void deleteByMemberId(Long memberId);
+    Optional<SocialAccount> findByMemberId(Long memberId);
 
 }
