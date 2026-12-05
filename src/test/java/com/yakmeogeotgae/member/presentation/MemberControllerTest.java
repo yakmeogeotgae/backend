@@ -4,6 +4,7 @@ import static com.yakmeogeotgae.member.fixture.MemberSignUpRequestFixture.signUp
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -12,6 +13,7 @@ import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.member.application.MemberService;
+import com.yakmeogeotgae.member.application.dto.ChooseNextLeaders;
 import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
@@ -23,9 +25,14 @@ import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
 import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
+import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest.NextLeader;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -185,13 +192,13 @@ class MemberControllerTest {
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-        verify(memberService).withdraw(7L, RevokeAppleToken.of(null, null));
+        verify(memberService).withdraw(7L, ChooseNextLeaders.from(Map.of()), RevokeAppleToken.of(null, null));
     }
 
     @Covers("68:AC-1")
     @Test
     void 인가_코드와_ID_토큰을_담아_탈퇴하면_두_값으로_탈퇴시키고_빈_데이터가_돌아온다() {
-        var request = new MemberWithdrawRequest("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature");
+        var request = new MemberWithdrawRequest("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature", null);
 
         MvcTestResult result = mvcTester.delete()
             .uri("/v1/members/me")
@@ -207,7 +214,66 @@ class MemberControllerTest {
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-        verify(memberService).withdraw(7L, RevokeAppleToken.of("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature"));
+        verify(memberService).withdraw(
+            7L,
+            ChooseNextLeaders.from(Map.of()),
+            RevokeAppleToken.of("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature")
+        );
+    }
+
+    @Covers("65:AC-4")
+    @Test
+    void 다음_가족장을_담아_탈퇴하면_가족마다_먼저_담은_구성원을_넘긴다() {
+        var request = new MemberWithdrawRequest(
+            null,
+            null,
+            List.of(new NextLeader(1L, 5L), new NextLeader(2L, 6L), new NextLeader(1L, 9L))
+        );
+
+        MvcTestResult result = withdraw(objectMapper.writeValueAsString(request));
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK);
+        verify(memberService)
+            .withdraw(7L, ChooseNextLeaders.from(Map.of(1L, 5L, 2L, 6L)), RevokeAppleToken.of(null, null));
+    }
+
+    @Covers("65:AC-5")
+    @Test
+    void 다음_가족장을_골라야_하는_탈퇴는_충돌과_그_사유의_코드로_거절한다() {
+        willThrow(new CustomException(ErrorCode.FAMILY_NEXT_LEADER_REQUIRED))
+            .given(memberService)
+            .withdraw(7L, ChooseNextLeaders.from(Map.of()), RevokeAppleToken.of(null, null));
+
+        MvcTestResult result = mvcTester.delete()
+            .uri("/v1/members/me")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .exchange();
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .extractingPath("$.error.code")
+            .isEqualTo("FAMILY_NEXT_LEADER_REQUIRED");
+    }
+
+    @Covers("65:AC-6")
+    @Test
+    void 다음_가족장의_항목이나_필드가_없는_탈퇴는_그_항목이나_필드를_알려_주고_거절한다() {
+        MvcTestResult result = withdraw("{\"nextLeaders\": [{\"memberId\": \"5\"}]}");
+
+        assertRejected(result, "nextLeaders[0].familyId");
+    }
+
+    private MvcTestResult withdraw(String body) {
+        return mvcTester.delete()
+            .uri("/v1/members/me")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
     }
 
     private void assertRejected(MvcTestResult result, String field) {

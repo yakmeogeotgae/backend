@@ -4,6 +4,7 @@ import com.yakmeogeotgae.auth.implement.AppleTokenRevoker;
 import com.yakmeogeotgae.auth.implement.ProviderTokenVerifier;
 import com.yakmeogeotgae.auth.implement.SocialIdentity;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
+import com.yakmeogeotgae.member.application.dto.ChooseNextLeaders;
 import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
@@ -57,8 +58,8 @@ public class MemberService {
     }
 
     /** 탈퇴를 먼저 저장하고, 트랜잭션 밖에서 Apple 토큰을 해지한다. 해지하지 못해도 탈퇴는 남는다. */
-    public void withdraw(Long memberId, RevokeAppleToken revokeAppleToken) {
-        SocialIdentity unlinked = withdrawalManager.withdraw(memberId);
+    public void withdraw(Long memberId, ChooseNextLeaders chooseNextLeaders, RevokeAppleToken revokeAppleToken) {
+        SocialIdentity unlinked = withdrawalManager.withdraw(memberId, chooseNextLeaders.nextLeaderIds());
 
         log.info("[MemberService] 탈퇴 - memberId={}", memberId);
 

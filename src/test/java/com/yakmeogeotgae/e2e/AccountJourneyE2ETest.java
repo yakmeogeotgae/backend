@@ -70,7 +70,7 @@ class AccountJourneyE2ETest {
         reissue(reissued.refreshToken(), 401);
         send(HttpMethod.GET, "/v1/members/me", reissued.accessToken(), null, 200);
 
-        var withdraw = new MemberWithdrawRequest(CODE, ID_TOKEN);
+        var withdraw = new MemberWithdrawRequest(CODE, ID_TOKEN, null);
         send(HttpMethod.DELETE, "/v1/members/me", phone.accessToken(), json(withdraw), 200);
         reissue(phone.refreshToken(), 401);
         send(HttpMethod.GET, "/v1/members/me", phone.accessToken(), null, 404);

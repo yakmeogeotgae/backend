@@ -78,10 +78,26 @@ class ArchitectureTest {
         .should(callAnotherApplicationClass())
         .allowEmptyShould(true);
 
+    /**
+     * {@code member}의 참조가 만드는 도메인 사이의 순환은 예외라 {@code member}가 다른 도메인을 참조하는 의존을 뺀다. {@code shared}는 도메인이 아니라 빼지
+     * 않는다(ADR-0015).
+     */
     @ArchTest
     static final ArchRule 도메인_사이에_순환이_없다 = slices().matching(ROOT + ".(*)..")
         .should()
         .beFreeOfCycles()
+        .ignoreDependency(
+            JavaClass.Predicates.resideInAPackage(ROOT + ".member.."),
+            DescribedPredicate.not(JavaClass.Predicates.resideInAPackage(ROOT + ".shared.."))
+        )
+        .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule auth는_member를_참조하지_않는다 = noClasses().that()
+        .resideInAPackage(ROOT + ".auth..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage(ROOT + ".member..")
         .allowEmptyShould(true);
 
     @ArchTest

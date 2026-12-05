@@ -36,6 +36,7 @@ public enum ErrorCode {
     FAMILY_HAS_OTHER_MEMBERS       (HttpStatus.CONFLICT, "다른 구성원이 있는 가족은 삭제할 수 없습니다.", LogLevel.INFO),
     FAMILY_BANNED                  (HttpStatus.FORBIDDEN, "이 가족에 참여할 수 없습니다. 가족장에게 확인해 주세요.", LogLevel.WARN),
     FAMILY_INVITE_ATTEMPT_LIMITED  (HttpStatus.TOO_MANY_REQUESTS, "초대 코드를 여러 번 틀렸습니다. 잠시 후 다시 시도해 주세요.", LogLevel.WARN),
+    FAMILY_NEXT_LEADER_REQUIRED    (HttpStatus.CONFLICT, "다음 가족장을 골라야 탈퇴할 수 있습니다.", LogLevel.INFO),
 
     // @formatter:on
     ;

@@ -11,11 +11,22 @@ import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.SocialIdentity;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
+import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.domain.FamilyMember;
+import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.InviteCodeManager;
+import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
+import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -31,6 +42,11 @@ class WithdrawalManagerTest {
     private final MemberRepository memberRepository;
     private final SocialAccountRepository socialAccountRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final FamilyManager familyManager;
+    private final InviteCodeManager inviteCodeManager;
+    private final FamilyRepository familyRepository;
+    private final FamilyMemberRepository familyMemberRepository;
+    private final InviteCodeRepository inviteCodeRepository;
 
     @MockitoSpyBean
     private RefreshTokenManager refreshTokenManager;
@@ -42,7 +58,7 @@ class WithdrawalManagerTest {
         signUpManager.signUp(newMember, new SocialIdentity(SocialProvider.KAKAO, "1001"));
         doThrow(new IllegalStateException("해지 실패")).when(refreshTokenManager).revokeAll(any());
 
-        assertThatThrownBy(() -> withdrawalManager.withdraw(newMember.getId()))
+        assertThatThrownBy(() -> withdrawalManager.withdraw(newMember.getId(), Map.of()))
             .isInstanceOf(IllegalStateException.class);
 
         Member remaining = memberRepository.findById(newMember.getId()).orElseThrow();
@@ -51,6 +67,54 @@ class WithdrawalManagerTest {
         assertThat(socialAccountRepository.count()).isOne();
         assertThat(refreshTokenRepository.findAll()).hasSize(1)
             .allMatch(RefreshToken::isActive);
+    }
+
+    @Covers("65:AC-2")
+    @Test
+    void 혼자인_가족_여럿의_가족장이_탈퇴하면_가족이_모두_삭제되고_초대_코드가_남지_않는다() {
+        var memberId = signUp();
+        var invitedFamilyId = familyManager.create(memberId, "우리 가족").getId();
+        inviteCodeManager.issue(invitedFamilyId);
+        familyManager.create(memberId, "본가");
+
+        withdrawalManager.withdraw(memberId, Map.of());
+
+        assertThat(familyRepository.findAll()).hasSize(2)
+            .allMatch(Family::isDeleted);
+        assertThat(inviteCodeRepository.findAll()).isEmpty();
+        assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
+    }
+
+    @Covers("65:AC-5")
+    @Test
+    void 다음_가족장을_고르지_않은_가족이_있으면_탈퇴를_거절하고_아무것도_바뀌지_않는다() {
+        var memberId = signUp();
+        var aloneId = familyManager.create(memberId, "본가").getId();
+        inviteCodeManager.issue(aloneId);
+        var ledId = familyManager.create(memberId, "우리 가족").getId();
+        familyManager.join(ledId, memberRepository.saveAndFlush(MemberFixture.member().create()).getId());
+
+        assertThatThrownBy(() -> withdrawalManager.withdraw(memberId, Map.of())).isInstanceOfSatisfying(
+            CustomException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FAMILY_NEXT_LEADER_REQUIRED)
+        );
+
+        assertThat(memberRepository.findById(memberId).orElseThrow().isActive()).isTrue();
+        assertThat(socialAccountRepository.count()).isOne();
+        assertThat(refreshTokenRepository.findAll()).hasSize(1)
+            .allMatch(RefreshToken::isActive);
+        assertThat(familyRepository.findAll()).hasSize(2)
+            .allMatch(Family::isActive);
+        assertThat(familyMemberRepository.findAll()).hasSize(3)
+            .allMatch(FamilyMember::isActive);
+        assertThat(inviteCodeRepository.count()).isOne();
+    }
+
+    private Long signUp() {
+        Member newMember = memberManager.newMember("콩이 누나", ProfileIcon.ICON_1, true, true, true);
+        signUpManager.signUp(newMember, new SocialIdentity(SocialProvider.KAKAO, "1001"));
+
+        return newMember.getId();
     }
 
 }
