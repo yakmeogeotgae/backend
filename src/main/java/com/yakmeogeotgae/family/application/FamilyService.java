@@ -12,6 +12,7 @@ import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.family.implement.InviteCodeManager;
 import com.yakmeogeotgae.family.implement.InviteCodeReader;
+import com.yakmeogeotgae.family.implement.InviteCodeVerifier;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberReader;
 import java.util.List;
@@ -31,6 +32,7 @@ public class FamilyService {
     private final MemberReader memberReader;
     private final InviteCodeReader inviteCodeReader;
     private final InviteCodeManager inviteCodeManager;
+    private final InviteCodeVerifier inviteCodeVerifier;
 
     public Family createFamily(Long memberId, NewFamily newFamily) {
         Family family = familyManager.create(memberId, newFamily.name());
@@ -132,7 +134,7 @@ public class FamilyService {
 
     /** 코드를 확인한 것만으로는 참여하지 않는다. */
     public InvitedFamily findInvitedFamily(Long memberId, CheckInviteCode checkInviteCode) {
-        InviteCode inviteCode = inviteCodeReader.findUsableByCode(checkInviteCode.code());
+        InviteCode inviteCode = inviteCodeVerifier.verify(memberId, checkInviteCode.code());
         Family family = familyReader.find(inviteCode.getFamilyId());
         boolean joined = familyReader.existsMemberForInvite(family.getId(), memberId);
 
@@ -140,7 +142,7 @@ public class FamilyService {
     }
 
     public Family joinFamily(Long memberId, JoinFamily joinFamily) {
-        InviteCode inviteCode = inviteCodeReader.findForJoin(joinFamily.familyId(), joinFamily.code());
+        InviteCode inviteCode = inviteCodeVerifier.verifyForJoin(memberId, joinFamily.familyId(), joinFamily.code());
         Family family = familyReader.find(inviteCode.getFamilyId());
 
         familyManager.join(family.getId(), memberId);
