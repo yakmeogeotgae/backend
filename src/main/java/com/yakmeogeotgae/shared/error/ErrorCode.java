@@ -37,6 +37,9 @@ public enum ErrorCode {
     FAMILY_BANNED                  (HttpStatus.FORBIDDEN, "이 가족에 참여할 수 없습니다. 가족장에게 확인해 주세요.", LogLevel.WARN),
     FAMILY_INVITE_ATTEMPT_LIMITED  (HttpStatus.TOO_MANY_REQUESTS, "초대 코드를 여러 번 틀렸습니다. 잠시 후 다시 시도해 주세요.", LogLevel.WARN),
 
+    // PET
+    PET_NAME_DUPLICATED            (HttpStatus.CONFLICT, "같은 이름의 반려동물이 이미 있습니다.", LogLevel.INFO),
+
     // @formatter:on
     ;
 

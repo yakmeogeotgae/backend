@@ -1,0 +1,60 @@
+package com.yakmeogeotgae.pet.fixture;
+
+import com.yakmeogeotgae.pet.domain.Pet;
+import com.yakmeogeotgae.pet.domain.PetIcon;
+import com.yakmeogeotgae.pet.domain.PetName;
+import com.yakmeogeotgae.pet.domain.PetType;
+import org.springframework.test.util.ReflectionTestUtils;
+
+public final class PetFixture {
+
+    private Long id;
+    private Long familyId = 1L;
+    private PetType type = PetType.DOG;
+    private String name = "보리";
+    private PetIcon icon = PetIcon.ICON_1;
+
+    private PetFixture() {
+    }
+
+    public static PetFixture pet() {
+        return new PetFixture();
+    }
+
+    /** 저장하지 않고 id가 있는 반려동물이 필요할 때 쓴다. 저장할 반려동물에는 쓰지 않는다. */
+    public PetFixture id(Long id) {
+        this.id = id;
+        return this;
+    }
+
+    public PetFixture familyId(Long familyId) {
+        this.familyId = familyId;
+        return this;
+    }
+
+    public PetFixture type(PetType type) {
+        this.type = type;
+        return this;
+    }
+
+    public PetFixture name(String name) {
+        this.name = name;
+        return this;
+    }
+
+    public PetFixture icon(PetIcon icon) {
+        this.icon = icon;
+        return this;
+    }
+
+    public Pet create() {
+        Pet pet = Pet.register(familyId, type, new PetName(name), icon);
+
+        if (id != null) {
+            ReflectionTestUtils.setField(pet, "id", id);
+        }
+
+        return pet;
+    }
+
+}
