@@ -12,6 +12,7 @@ import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
+import com.yakmeogeotgae.member.application.dto.ChooseNextLeaders;
 import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
 import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
@@ -24,6 +25,7 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -64,7 +66,7 @@ class MemberServiceWithdrawalConcurrencyTest {
         Long memberId = saveMember();
 
         Future<?> update = sendBeforeCommit(
-            () -> withdrawalManager.withdraw(memberId),
+            () -> withdrawalManager.withdraw(memberId, Map.of()),
             () -> update(memberId)
         );
 
@@ -82,7 +84,7 @@ class MemberServiceWithdrawalConcurrencyTest {
         Future<?> withdrawal = sendBeforeCommit(
             () -> memberManager.update(memberId, "누나", ProfileIcon.ICON_3),
             () -> {
-                memberService.withdraw(memberId, RevokeAppleToken.of(null, null));
+                memberService.withdraw(memberId, ChooseNextLeaders.from(Map.of()), RevokeAppleToken.of(null, null));
                 return null;
             }
         );
@@ -98,7 +100,7 @@ class MemberServiceWithdrawalConcurrencyTest {
         TokenResponse login = refreshTokenManager.issue(memberId);
 
         Future<?> reissue = sendBeforeCommit(
-            () -> withdrawalManager.withdraw(memberId),
+            () -> withdrawalManager.withdraw(memberId, Map.of()),
             () -> reissue(login.refreshToken())
         );
 
@@ -118,7 +120,7 @@ class MemberServiceWithdrawalConcurrencyTest {
         Future<?> withdrawal = sendBeforeCommit(
             () -> reissued.set(refreshTokenManager.reissue(login.refreshToken())),
             () -> {
-                memberService.withdraw(memberId, RevokeAppleToken.of(null, null));
+                memberService.withdraw(memberId, ChooseNextLeaders.from(Map.of()), RevokeAppleToken.of(null, null));
                 return null;
             }
         );

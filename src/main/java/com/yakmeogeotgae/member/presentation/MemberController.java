@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.member.presentation;
 
 import com.yakmeogeotgae.member.application.MemberService;
-import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
@@ -12,6 +11,7 @@ import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -64,12 +64,10 @@ class MemberController extends MemberControllerDocs {
     @DeleteMapping("/me")
     public ApiResponse<Void> withdraw(
         @AuthMember Long memberId,
-        @RequestBody(required = false) MemberWithdrawRequest request
+        @Valid @RequestBody(required = false) MemberWithdrawRequest request
     ) {
-        RevokeAppleToken revokeAppleToken = request == null
-            ? RevokeAppleToken.of(null, null)
-            : request.toRevokeAppleToken();
-        memberService.withdraw(memberId, revokeAppleToken);
+        MemberWithdrawRequest body = Objects.requireNonNullElseGet(request, MemberWithdrawRequest::empty);
+        memberService.withdraw(memberId, body.toChooseNextLeaders(), body.toRevokeAppleToken());
 
         return ApiResponse.success();
     }
