@@ -1,0 +1,41 @@
+package com.yakmeogeotgae.pet.presentation;
+
+import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
+import com.yakmeogeotgae.pet.presentation.dto.PetResponse;
+import com.yakmeogeotgae.shared.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+
+@Tag(name = "Pet", description = "반려동물")
+public abstract class PetControllerDocs {
+
+    @Operation(summary = "반려동물 등록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)에 반려동물을 등록한다. 가족의 구성원이면 가족장이 아니어도 한다.
+        반려동물 이름은 앞뒤 공백을 지우고 연속한 띄어쓰기를 한 칸으로 줄여 저장한다. 다른 가족의 반려동물과는 이름이 같아도 된다.
+
+        - `type`, `name`, `icon`이 없거나 `null`이거나 규칙에 맞지 않으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있고, 반려동물은 생기지 않는다.
+        - 같은 가족에 같은 이름이나 영문 대소문자만 다른 이름의 반려동물이 있으면 PET_NAME_DUPLICATED(409)이고, 반려동물은 생기지 않는다.
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<PetResponse> registerPet(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        PetRegisterRequest request
+    );
+
+    @Operation(summary = "가족의 반려동물 목록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 가족의 구성원일 때 그 가족의 반려동물을 돌려준다.
+        반려동물마다 id, 종류, 이름, 아이콘을 알려 준다. 반려동물이 없으면 빈 목록이다. 목록의 순서는 보장하지 않는다.
+
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<List<PetResponse>> findPets(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId
+    );
+
+}

@@ -4,7 +4,10 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import java.util.regex.Pattern;
 
-/** 규칙은 `policy/family.md`의 FAM-10과 `policy/member.md`의 MEM-7, MEM-8이다. 도메인의 이름 값 객체와 같은 기준이라 함께 바뀐다. */
+/**
+ * 규칙은 `policy/family.md`의 FAM-10, `policy/pet.md`의 PET-8과 `policy/member.md`의 MEM-7, MEM-8이다. 도메인의 이름 값 객체와 같은 기준이라 함께
+ * 바뀐다.
+ */
 public class NameFormatValidator implements ConstraintValidator<NameFormat, String> {
 
     private static final Pattern ALLOWED = Pattern.compile("[가-힣A-Za-z0-9]+( [가-힣A-Za-z0-9]+)*");
