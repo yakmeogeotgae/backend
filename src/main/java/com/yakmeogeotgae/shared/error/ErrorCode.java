@@ -38,6 +38,9 @@ public enum ErrorCode {
     FAMILY_INVITE_ATTEMPT_LIMITED  (HttpStatus.TOO_MANY_REQUESTS, "초대 코드를 여러 번 틀렸습니다. 잠시 후 다시 시도해 주세요.", LogLevel.WARN),
     FAMILY_NEXT_LEADER_REQUIRED    (HttpStatus.CONFLICT, "다음 가족장을 골라야 탈퇴할 수 있습니다.", LogLevel.INFO),
 
+    // PET
+    PET_NAME_DUPLICATED            (HttpStatus.CONFLICT, "같은 이름의 반려동물이 이미 있습니다.", LogLevel.INFO),
+
     // @formatter:on
     ;
 
