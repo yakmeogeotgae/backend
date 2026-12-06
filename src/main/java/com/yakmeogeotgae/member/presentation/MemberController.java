@@ -64,10 +64,10 @@ class MemberController extends MemberControllerDocs {
     @DeleteMapping("/me")
     public ApiResponse<Void> withdraw(
         @AuthMember Long memberId,
-        @Valid @RequestBody(required = false) MemberWithdrawRequest request
+        @Valid @RequestBody(required = false) MemberWithdrawRequest nullableRequest
     ) {
-        MemberWithdrawRequest body = Objects.requireNonNullElseGet(request, MemberWithdrawRequest::empty);
-        memberService.withdraw(memberId, body.toChooseNextLeaders(), body.toRevokeAppleToken());
+        MemberWithdrawRequest request = Objects.requireNonNullElseGet(nullableRequest, MemberWithdrawRequest::empty);
+        memberService.withdraw(memberId, request.toChooseNextLeaders(), request.toRevokeAppleToken());
 
         return ApiResponse.success();
     }
