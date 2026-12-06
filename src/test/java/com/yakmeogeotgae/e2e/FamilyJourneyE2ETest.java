@@ -14,9 +14,12 @@ import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
 import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
+import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
+import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest.NextLeader;
 import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
+import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +35,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 초대 코드로 다른 회원을 맞이한다. 가족의 이름을 바꾸고, 혼자인 가족은 삭제한다. 구성원을 내보냈다가 다시 맞이하고, 내보낸 가족을 삭제해도
  * 안내는
- * 남는다. 카카오는 fake다.
+ * 남는다. 가족장은 다음 가족장을 골라 탈퇴한다. 카카오는 fake다.
  */
 @E2ETest
 @RequiredArgsConstructor
@@ -55,9 +58,10 @@ class FamilyJourneyE2ETest {
 
     @Covers({"96:AC-6", "15:AC-1", "18:AC-1", "58:AC-1", "59:AC-1", "60:AC-1", "61:AC-1", "61:AC-2", "61:AC-3",
         "61:AC-5",
-        "89:AC-1", "89:AC-3", "64:AC-1", "64:AC-5", "64:AC-6", "64:AC-7"})
+        "89:AC-1", "89:AC-3", "64:AC-1", "64:AC-5", "64:AC-6", "64:AC-7",
+        "65:AC-3"})
     @Test
-    void 가족장은_초대한_회원과_함께하는_가족의_이름을_바꾸고_혼자인_가족만_삭제한다() {
+    void 가족장은_초대한_회원과_함께하는_가족의_이름을_바꾸고_혼자인_가족을_삭제한_뒤_다음_가족장을_골라_탈퇴한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나");
 
         var update = new MemberUpdateRequest("콩이 엄마", ProfileIcon.ICON_2);
@@ -100,6 +104,14 @@ class FamilyJourneyE2ETest {
         send(HttpMethod.POST, "/v1/invite-code-checks", invitee, json(new InviteCodeCheckRequest(soloCode)), 404);
         send(HttpMethod.POST, soloPath + "/members", invitee, json(new FamilyJoinRequest(soloCode)), 404);
 
+        var inviteeInfo = send(HttpMethod.GET, "/v1/members/me", invitee, null, 200);
+        var inviteeId = dataOf(objectMapper, inviteeInfo, MemberResponse.class).id();
+        var nextLeader = new NextLeader(Long.valueOf(familyId), Long.valueOf(inviteeId));
+        var withdraw = new MemberWithdrawRequest(null, null, List.of(nextLeader));
+        send(HttpMethod.DELETE, "/v1/members/me", leader, json(withdraw), 200);
+        var familiesAfterWithdrawal = send(HttpMethod.GET, "/v1/families", invitee, null, 200);
+        var membersAfterWithdrawal = send(HttpMethod.GET, membersPath, invitee, null, 200);
+
         assertThat(new JsonContent(myInfo))
             .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 엄마"))
             .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_2"));
@@ -125,6 +137,12 @@ class FamilyJourneyE2ETest {
         assertThat(new JsonContent(remainingFamilies)).extractingPath("$.data[*].id")
             .asArray()
             .containsExactly(familyId);
+        assertThat(new JsonContent(familiesAfterWithdrawal))
+            .hasPathSatisfying("$.data[*].id", v -> v.assertThat().asArray().containsExactly(familyId))
+            .hasPathSatisfying("$.data[0].leader", v -> v.assertThat().isEqualTo(true));
+        assertThat(new JsonContent(membersAfterWithdrawal)).extractingPath("$.data[*].nickname")
+            .asArray()
+            .containsExactly("콩이 형");
     }
 
     @Covers({"62:AC-1", "62:AC-6", "62:AC-8", "62:AC-9", "62:AC-11", "62:AC-12", "62:AC-15", "64:AC-8", "64:AC-9"})

@@ -10,6 +10,9 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FamilyTest {
 
@@ -77,6 +80,68 @@ class FamilyTest {
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_CONFLICT)
             );
+    }
+
+    @Covers("65:AC-1")
+    @Test
+    void 가족장이_아닌_구성원이_빠지면_차단과_안내_없이_그_구성원만_삭제_상태가_된다() {
+        var family = family();
+        var leader = member(CREATOR_ID);
+        var leaving = member(8L);
+
+        family.leave(8L, null, List.of(leader, leaving), NOW);
+
+        assertThat(leaving.getDeletedAt()).isEqualTo(NOW);
+        assertThat(leaving.isBanned()).isFalse();
+        assertThat(leaving.isRemovalNoticePending()).isFalse();
+        assertThat(leader.isDeleted()).isFalse();
+        assertThat(family.isDeleted()).isFalse();
+        assertThat(family.isLeader(CREATOR_ID)).isTrue();
+    }
+
+    @Covers("65:AC-2")
+    @Test
+    void 혼자인_가족의_가족장이_빠지면_가족과_구성원이_삭제_상태가_된다() {
+        var family = family();
+        var leader = member(CREATOR_ID);
+
+        family.leave(CREATOR_ID, null, List.of(leader), NOW);
+
+        assertThat(family.getDeletedAt()).isEqualTo(NOW);
+        assertThat(leader.getDeletedAt()).isEqualTo(NOW);
+    }
+
+    @Covers({"65:AC-3", "R-FAMILY-1"})
+    @Test
+    void 다른_구성원이_있는_가족의_가족장이_다음_가족장을_골라_빠지면_고른_구성원이_가족장이_된다() {
+        var family = family();
+        var leader = member(CREATOR_ID);
+        var next = member(8L);
+
+        family.leave(CREATOR_ID, 8L, List.of(leader, next), NOW);
+
+        assertThat(family.isLeader(8L)).isTrue();
+        assertThat(family.getName()).isEqualTo(new FamilyName("기본 가족"));
+        assertThat(family.isDeleted()).isFalse();
+        assertThat(leader.getDeletedAt()).isEqualTo(NOW);
+        assertThat(next.isDeleted()).isFalse();
+    }
+
+    @Covers({"65:AC-5", "R-FAMILY-1"})
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {7L, 99L})
+    void 다른_구성원이_있는_가족의_가족장은_다른_구성원을_고르지_않으면_빠지지_못한다(Long nextLeaderId) {
+        var family = family();
+        var members = List.of(member(CREATOR_ID), member(8L));
+
+        assertThatThrownBy(() -> family.leave(CREATOR_ID, nextLeaderId, members, NOW))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FAMILY_NEXT_LEADER_REQUIRED)
+            );
+        assertThat(family.isLeader(CREATOR_ID)).isTrue();
+        assertThat(members).noneMatch(FamilyMember::isDeleted);
     }
 
     private FamilyMember member(Long memberId) {

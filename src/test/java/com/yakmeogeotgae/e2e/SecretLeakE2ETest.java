@@ -148,12 +148,12 @@ class SecretLeakE2ETest {
         assertNotStored(notStored);
 
         // 탈퇴: 깨진 본문(400), 성공, 다시 탈퇴(404), Apple 해지의 실패(200)
-        var withdraw = json(new MemberWithdrawRequest(CODE, APPLE_TOKEN));
+        var withdraw = json(new MemberWithdrawRequest(CODE, APPLE_TOKEN, null));
         send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw.substring(1), 400);
         send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 200);
         var withdrawnAgain = send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 404);
         providers.appleAuthorization().failRevoke(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
-        var otherWithdraw = json(new MemberWithdrawRequest(CODE, OTHER_APPLE_TOKEN));
+        var otherWithdraw = json(new MemberWithdrawRequest(CODE, OTHER_APPLE_TOKEN, null));
         send(HttpMethod.DELETE, "/v1/members/me", otherApple.accessToken(), otherWithdraw, 200);
 
         assertNotStored(notStored);
