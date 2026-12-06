@@ -12,6 +12,8 @@ import com.yakmeogeotgae.auth.domain.SocialAccount;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
+import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.member.application.dto.ChooseNextLeaders;
 import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
 import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
 import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
@@ -26,6 +28,7 @@ import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,10 +43,12 @@ class MemberServiceWithdrawalTest {
     private static final String CLIENT_ID = "com.yakmeogeotgae.android";
     private static final String CODE = "c1a2b3d4e5f6.0.abcd.authorization-code";
     private static final String ID_TOKEN = "eyJraWQiOiJhcHBsZSJ9.identity-token.signature";
+    private static final ChooseNextLeaders NO_NEXT_LEADERS = ChooseNextLeaders.from(Map.of());
     private static final RevokeAppleToken WITHOUT_APPLE = RevokeAppleToken.of(null, null);
     private static final RevokeAppleToken WITH_APPLE = RevokeAppleToken.of(CODE, ID_TOKEN);
 
     private final MemberService memberService;
+    private final FamilyManager familyManager;
     private final AuthService authService;
     private final MemberRepository memberRepository;
     private final SocialAccountRepository socialAccountRepository;
@@ -62,7 +67,7 @@ class MemberServiceWithdrawalTest {
     void Apple_회원이_인가_코드와_ID_토큰으로_탈퇴하면_탈퇴하고_Apple_토큰을_해지한다() {
         Long memberId = signUp(SocialProvider.APPLE, TOKEN).member().getId();
 
-        memberService.withdraw(memberId, WITH_APPLE);
+        memberService.withdraw(memberId, NO_NEXT_LEADERS, WITH_APPLE);
 
         assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
         assertThat(socialAccountRepository.findAll()).isEmpty();
@@ -75,7 +80,7 @@ class MemberServiceWithdrawalTest {
         SignUpResult signUp = signUp(SocialProvider.APPLE, TOKEN);
         providers.appleAuthorization().failRevoke(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
 
-        memberService.withdraw(signUp.member().getId(), WITH_APPLE);
+        memberService.withdraw(signUp.member().getId(), NO_NEXT_LEADERS, WITH_APPLE);
 
         assertThat(memberRepository.findById(signUp.member().getId()).orElseThrow().isDeleted()).isTrue();
         assertThat(socialAccountRepository.findAll()).isEmpty();
@@ -86,14 +91,29 @@ class MemberServiceWithdrawalTest {
     @Test
     void 탈퇴한_Apple_회원이_다시_탈퇴하면_찾을_수_없다고_거절하고_Apple을_부르지_않는다() {
         Long memberId = signUp(SocialProvider.APPLE, TOKEN).member().getId();
-        memberService.withdraw(memberId, WITH_APPLE);
+        memberService.withdraw(memberId, NO_NEXT_LEADERS, WITH_APPLE);
 
-        assertThatThrownBy(() -> memberService.withdraw(memberId, WITH_APPLE)).isInstanceOfSatisfying(
+        assertThatThrownBy(() -> memberService.withdraw(memberId, NO_NEXT_LEADERS, WITH_APPLE)).isInstanceOfSatisfying(
             CustomException.class,
             e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
         );
         assertThat(providers.appleAuthorization().identifiedTokens()).containsExactly(ID_TOKEN);
         assertThat(providers.appleAuthorization().revocations()).hasSize(1);
+    }
+
+    @Covers("65:AC-5")
+    @Test
+    void 다음_가족장을_고르지_않아_거절된_Apple_회원의_탈퇴는_Apple을_부르지_않는다() {
+        Long memberId = signUp(SocialProvider.APPLE, TOKEN).member().getId();
+        Long familyId = familyManager.create(memberId, "우리 가족").getId();
+        familyManager.join(familyId, signUp(SocialProvider.KAKAO, OTHER_TOKEN).member().getId());
+
+        assertThatThrownBy(() -> memberService.withdraw(memberId, NO_NEXT_LEADERS, WITH_APPLE)).isInstanceOfSatisfying(
+            CustomException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FAMILY_NEXT_LEADER_REQUIRED)
+        );
+        assertThat(providers.appleAuthorization().identifiedTokens()).isEmpty();
+        assertThat(providers.appleAuthorization().revocations()).isEmpty();
     }
 
     @Covers({"20:AC-1", "20:AC-2", "20:AC-3", "20:AC-4", "R-AUTH-3", "R-MEMBER-4"})
@@ -105,7 +125,7 @@ class MemberServiceWithdrawalTest {
         // DB는 시각을 마이크로초까지만 저장한다.
         LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
 
-        memberService.withdraw(signUp.member().getId(), WITHOUT_APPLE);
+        memberService.withdraw(signUp.member().getId(), NO_NEXT_LEADERS, WITHOUT_APPLE);
 
         Member withdrawn = memberRepository.findById(signUp.member().getId()).orElseThrow();
         assertThat(withdrawn.isDeleted()).isTrue();

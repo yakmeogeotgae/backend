@@ -1,7 +1,7 @@
 # Spec: 반려동물 등록과 목록 보기
 
 - 상태: 승인
-- 관련: ADR-0005, ADR-0008, ADR-0015, `docs/domain/pet.md` R-PET-1, R-PET-2, R-PET-3, `docs/spec/58-family-create-list.md`, `features/pet.md` 등록한다, `policy/pet.md` PET-1 반려동물 수, PET-3 대상 동물, PET-4 등록 정보, PET-5 관리 권한, PET-8 반려동물 이름, PET-11 등록 건너뛰기, `policy/member.md` MEM-8 닉네임 문자
+- 관련: ADR-0005, ADR-0008, ADR-0016, `docs/domain/pet.md` R-PET-1, R-PET-2, R-PET-3, `docs/spec/58-family-create-list.md`, `features/pet.md` 등록한다, `policy/pet.md` PET-1 반려동물 수, PET-3 대상 동물, PET-4 등록 정보, PET-5 관리 권한, PET-8 반려동물 이름, PET-11 등록 건너뛰기, `policy/member.md` MEM-8 닉네임 문자
 
 ## 목표
 가족의 구성원이 반려동물을 등록하고, 가족의 반려동물 목록을 본다.

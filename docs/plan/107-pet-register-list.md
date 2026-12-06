@@ -14,7 +14,7 @@
 ## 구조
 - `POST /v1/families/{familyId}/pets`: `PetController.registerPet` → `PetService.registerPet` → `FamilyReader.findAsMember` → `PetManager.register`. 컨트롤러는 인증한 회원의 ID를 `@AuthMember`로 받는다.
 - `GET /v1/families/{familyId}/pets`: `PetController.findPets` → `PetService.findPets` → `FamilyReader.findAsMember` → `PetReader.findByFamily`.
-- `PetService`는 `FamilyReader`(구성원 확인, ADR-0015), `PetManager`(등록), `PetReader`(조회)에 의존한다.
+- `PetService`는 `FamilyReader`(구성원 확인, ADR-0016), `PetManager`(등록), `PetReader`(조회)에 의존한다.
 - `PetManager.register`는 `PetName`을 만들고, 같은 가족에 대소문자를 무시하고 같은 이름이 있으면 `PET_NAME_DUPLICATED`로 거절한 뒤, `Pet.register`를 불러 저장한다. 저장이 하나라 트랜잭션을 열지 않는다.
 - 반려동물 애그리거트: `Pet`이 가족의 ID, `PetType`, `PetName`, `PetIcon`을 가진다. 가족과 JPA 연관관계를 두지 않는다.
 - 입력 DTO는 `NewPet`(`pet.application.dto`) 하나다. 경로의 가족 ID와 본문의 종류, 이름, 아이콘을 담는다.

@@ -1,4 +1,4 @@
-# ADR-0015: pet이 family를 참조하고 family는 pet을 참조하지 않기
+# ADR-0016: pet이 family를 참조하고 family는 pet을 참조하지 않기
 
 - 상태: 승인
 

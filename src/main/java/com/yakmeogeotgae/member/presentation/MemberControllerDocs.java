@@ -49,10 +49,16 @@ public abstract class MemberControllerDocs {
         모든 기기의 리프레시 토큰을 해지한다. 되돌릴 수 없다. 같은 소셜 계정으로 다시 가입하면 새 회원이다.
         이미 발급한 액세스 토큰은 만료까지 통과하므로 앱은 토큰을 지운다.
 
-        본문은 선택이다. Apple 회원이면 앱은 Apple 로그인을 한 번 더 해서 받은 인가 코드와 ID 토큰을 담는다. 서버는 탈퇴한 뒤 그 값으로 Apple 토큰을 해지한다.
-        카카오 회원은 본문을 보내지 않는다. 값이 없거나, 다른 Apple 계정의 값이거나, Apple이 실패해도 해지만 건너뛰고 탈퇴는 200이다.
+        회원은 속한 가족에서도 빠진다. 혼자인 가족은 초대 코드와 함께 삭제한다.
+        다른 구성원이 있는 가족의 가족장은 그런 가족마다 nextLeaders의 항목 하나(familyId, memberId)를 담는다.
+
+        본문과 필드는 모두 선택이다. Apple 회원이면 앱은 Apple 로그인을 한 번 더 해서 받은 인가 코드와 ID 토큰을 담는다. 서버는 탈퇴한 뒤 그 값으로 Apple 토큰을 해지한다.
+        값이 없거나, 다른 Apple 계정의 값이거나, Apple이 실패해도 해지만 건너뛰고 탈퇴는 200이다.
         이 경우 응답이 Apple을 기다려 늦어진다.
 
+        - 다음 가족장이 필요한 가족을 담지 않았거나, 담은 회원이 자신이거나 그 가족의 구성원이 아니면 FAMILY_NEXT_LEADER_REQUIRED(409)다. 아무것도 바뀌지 않는다.
+        - nextLeaders의 항목이 `null`이거나 항목에 familyId나 memberId가 없으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있다.
+        - familyId나 memberId가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         - 토큰은 유효한데 그 회원이 없거나 이미 탈퇴했으면 DEFAULT_NOT_FOUND(404)다.
         """)

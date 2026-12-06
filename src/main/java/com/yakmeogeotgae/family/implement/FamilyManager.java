@@ -10,6 +10,7 @@ import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -81,6 +82,32 @@ public class FamilyManager {
         family.rename(new FamilyName(name));
 
         return family;
+    }
+
+    /**
+     * 탈퇴하는 회원을 속한 모든 가족에서 뺀다. 한 가족이 거절하면 어느 가족도 바뀌지 않는다. 삭제한 가족의 ID를 돌려준다.
+     *
+     * @param nextLeaderIds
+     *            가족 ID별 다음 가족장의 회원 ID.
+     */
+    @Transactional
+    public List<Long> leaveAll(Long memberId, Map<Long, Long> nextLeaderIds) {
+        LocalDateTime now = LocalDateTime.now();
+        List<Family> families = familyReader.findJoinedBy(memberId);
+
+        families.forEach(
+            family -> family.leave(
+                memberId,
+                nextLeaderIds.get(family.getId()),
+                familyMemberRepository.findAllByFamilyIdAndStatus(family.getId(), EntityStatus.ACTIVE),
+                now
+            )
+        );
+
+        return families.stream()
+            .filter(Family::isDeleted)
+            .map(Family::getId)
+            .toList();
     }
 
     /** 가족과 구성원 기록을 삭제한다. 다른 구성원이 있으면 거절한다(R-FAMILY-7). */
