@@ -3,7 +3,10 @@
 
 사용(저장소 최상위에서): python3 check_review.py [.review/review-data.js]
 검사: 문법, 필수 항목, 지적 수, 결정과 지적의 연결, 옮긴 코드가 실제 파일과 같은지,
-spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응답과 같은지, 적힌 테스트 이름이 테스트 파일에 있는지.
+spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응답과 같은지, 적힌 테스트 이름이 테스트 파일에 있는지,
+모든 변경 파일이 커밋 계획의 커밋 하나에만 있는지.
+통과하면 커밋 계획의 변경 크기를 세어 같은 폴더의 review-stats.js에 쓴다. 변경 파일은 원격의 기본 브랜치(`docs/project.md`)에서
+갈라진 지점부터 HEAD까지 바뀐 파일이다.
 문서 티켓(.review/diff.patch가 바꾼 파일에 테스트 파일도 제품 코드(`src/main/`)도 없는 티켓)은 테스트 이름 대신
 `경로:줄`, `경로:시작-끝` 형식의 파일 위치를 근거로 쓸 수 있다. 문서 티켓이 아니어도 spec의 상황 칸이 `[문서]`로 시작하는 기준은
 파일 위치를 근거로 쓸 수 있다.
@@ -228,6 +231,55 @@ def check_acceptance(data, root):
     return problems
 
 
+def git(root, *args):
+    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+    return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else None
+
+
+def changed_files(root):
+    """({경로: (추가한 줄, 삭제한 줄)}, 문제 목록). 바이너리 파일의 줄 수는 0이다."""
+    project = root / "docs" / "project.md"
+    branch = re.search(r"^- 기본 브랜치:[ \t]*(\S+)", project.read_text(encoding="utf-8"), re.M) if project.is_file() else None
+    if not branch:
+        return None, ["변경 크기를 세지 못함: docs/project.md에 '- 기본 브랜치: <이름>' 줄이 없음"]
+    base = git(root, "merge-base", f"origin/{branch.group(1)}", "HEAD")
+    if base is None:
+        return None, [f"변경 크기를 세지 못함: origin/{branch.group(1)}에서 갈라진 지점을 읽지 못함"]
+    # -z는 한글 경로를 따옴표로 감싸지 않게 한다.
+    numstat = git(root, "diff", "--numstat", "--no-renames", "-z", base.strip(), "HEAD")
+    if numstat is None:
+        return None, ["변경 크기를 세지 못함: git diff가 실패함"]
+    changed = {}
+    for record in filter(None, numstat.split("\0")):
+        added, deleted, path = record.split("\t", 2)
+        changed[path] = tuple(0 if n == "-" else int(n) for n in (added, deleted))
+    return changed, []
+
+
+def size(paths, changed):
+    found = [changed[p] for p in paths if p in changed]
+    return {"files": len(found), "added": sum(a for a, _ in found), "deleted": sum(d for _, d in found)}
+
+
+def check_commits(data, root):
+    """(review-stats.js에 쓸 값, 문제 목록)."""
+    commits = data.get("commits") or []
+    problems = [f"커밋 계획의 files는 경로의 목록이어야 함: {c.get('title')}" for c in commits
+                if not isinstance(c.get("files"), list) or not all(isinstance(p, str) for p in c["files"])]
+    if problems:
+        return None, problems
+    changed, problems = changed_files(root)
+    if problems:
+        return None, problems
+    planned = [p for c in commits for p in c["files"]]
+    problems += [f"변경 파일이 커밋 계획에 없음: {p}" for p in changed if p not in planned]
+    problems += [f"커밋 계획에 두 번 있는 경로: {p}" for p in sorted(set(planned)) if planned.count(p) > 1]
+    stats = {"total": size(changed, changed),
+             "commits": [{**size(c["files"], changed), "missing": [p for p in c["files"] if p not in changed]}
+                         for c in commits]}
+    return stats, problems
+
+
 def check_excerpt(name, code, root):
     if not code:
         return []
@@ -256,12 +308,15 @@ def main(argv):
     except json.JSONDecodeError as error:
         print(f"문법 오류: {error.lineno}번째 줄 {error.colno}번째 칸: {error.msg}", file=sys.stderr)
         return 1
-    problems = check(data)
+    stats, commit_problems = check_commits(data, Path("."))
+    problems = check(data) + commit_problems
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:
         print("화면을 만들지 않았습니다.", file=sys.stderr)
         return 1
+    (path.parent / "review-stats.js").write_text(
+        f"window.REVIEW_STATS = {json.dumps(stats, ensure_ascii=False)};\n", encoding="utf-8")
     screen = path.parent / "code-review.html"
     shutil.copyfile(SCREEN, screen)
     print(f"통과. 화면: {screen.resolve()}")

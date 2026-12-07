@@ -61,6 +61,7 @@ description: "티켓 하나를 문서 작성, TDD 개발, 코드 리뷰, 승인,
 | `.review/spec-reviewed.md`, `.review/reviewed-head` | 메인 (마지막 리뷰 때의 spec과 커밋) | 화면 검사, 추가 리뷰 |
 | `.review/review.md`, 추가 리뷰의 `review-2.md` | 메인 (리뷰어의 응답 그대로) | 메인, 화면 검사, 원문 화면 |
 | `.review/review-data.js` | 메인 | 리뷰 화면, 화면 검사 |
+| `.review/review-stats.js` | 화면 검사 (변경 크기. 메인은 쓰지 않음) | 리뷰 화면 |
 | `.review/dropped.md` | 메인 (변경을 버릴 때 한 줄씩. 버린 것이 없으면 만들지 않음) | 메인 (보고의 `checks`) |
 
 ## 에러 처리

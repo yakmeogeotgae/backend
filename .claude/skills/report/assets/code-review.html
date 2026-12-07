@@ -87,6 +87,7 @@ details > summary { cursor: pointer; color: var(--accent); font-size: 12px; marg
 
 td:first-child { white-space: nowrap; font-weight: 700; color: var(--accent); }
 td.unseen { color: var(--warn); font-weight: 700; }
+td.size { white-space: nowrap; }
 .approve { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 8px; padding: 9px 14px; font-weight: 700; margin-top: 8px; }
 .problem { background: var(--bad-soft); border: 1px solid var(--bad); border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; color: var(--bad); font-weight: 700; white-space: pre-wrap; }
 @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } aside { display: none; } }
@@ -117,6 +118,7 @@ td.unseen { color: var(--warn); font-weight: 700; }
 </script>
 <script>window.addEventListener('error', function (e) { window.REVIEW_ERROR = (e.message || '') + (e.lineno ? ' (' + e.lineno + '번째 줄)' : ''); });</script>
 <script src="review-data.js"></script>
+<script src="review-stats.js"></script>
 <script>
 (function () {
   var main = document.getElementById('main'), nav = document.getElementById('nav');
@@ -158,7 +160,12 @@ td.unseen { color: var(--warn); font-weight: 700; }
     var body = el('tbody', t);
     rows.forEach(function (cells) {
       var tr = el('tr', body);
-      cells.forEach(function (c) { el('td', tr, c, unseen(c) ? 'unseen' : ''); });
+      // 배열인 칸은 한 줄에 하나씩 보인다.
+      cells.forEach(function (c) {
+        if (!Array.isArray(c)) { el('td', tr, c, unseen(c) ? 'unseen' : /^\d+파일 /.test(c) ? 'size' : ''); return; }
+        var td = el('td', tr);
+        c.forEach(function (line) { el('div', td, line); });
+      });
     });
   }
   function code(parent, file, rows, note) {
@@ -227,6 +234,11 @@ td.unseen { color: var(--warn); font-weight: 700; }
   // 번호는 리뷰어가 보고한 순서다.
   function numberOf(f) { return findings.indexOf(f) + 1; }
 
+  // 변경 크기는 check_review.py가 세어 review-stats.js에 쓴다.
+  var stats = window.REVIEW_STATS;
+  if (!stats) fail('review-stats.js를 읽지 못했어요. check_review.py를 다시 실행하세요.');
+  function sizeText(s) { return s ? s.files + '파일 +' + s.added + ' −' + s.deleted : ''; }
+
   document.title = d.title + ' · 코드 리뷰';
   el('p', main, '코드 리뷰', 'crumb');
   el('h1', main, d.title);
@@ -241,6 +253,8 @@ td.unseen { color: var(--warn); font-weight: 700; }
   rich(cell, d.verdict);
   cell = prop('바뀐 동작');
   arr(d.summary).forEach(function (line) { el('p', cell, line); });
+  cell = prop('변경 크기');
+  rich(cell, sizeText(stats && stats.total));
   cell = prop('지적');
   el('span', cell, '차단 ' + shown['차단'], 'badge ' + (shown['차단'] ? 'bad' : ''));
   el('span', cell, '권고 ' + shown['권고'], 'badge ' + (shown['권고'] ? 'warn' : ''));
@@ -311,7 +325,11 @@ td.unseen { color: var(--warn); font-weight: 700; }
   if (d.specChange && d.specChange !== '없음') el('p', main, '기획 변경: ' + d.specChange, 'warn-text');
 
   heading('approve', '커밋 계획과 승인');
-  table(['#', '커밋', '파일'], arr(d.commits).map(function (c, i) { return [String(i + 1), c.title, c.files]; }));
+  table(['#', '커밋', '크기', '파일'], arr(d.commits).map(function (c, i) {
+    var counted = stats && arr(stats.commits)[i], missing = arr(counted && counted.missing);
+    var files = arr(c.files).map(function (f) { return missing.indexOf(f) < 0 ? f : f + ' (아직 없음)'; });
+    return [String(i + 1), c.title, sizeText(counted), files];
+  }));
   el('p', main, d.onApprove, 'approve');
   // 앞의 세 선택지는 항상 보인다. 리뷰 뒤에 바뀐 것이 있으면 추가 리뷰를 고를 수 있다.
   var changedAfterReview = typeof d.changedAfterReview === 'boolean' ? d.changedAfterReview
