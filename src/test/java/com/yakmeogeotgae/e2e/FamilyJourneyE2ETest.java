@@ -20,6 +20,8 @@ import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
+import com.yakmeogeotgae.pet.presentation.dto.PetResponse;
+import com.yakmeogeotgae.pet.presentation.dto.PetUpdateRequest;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ETest;
 import java.util.List;
@@ -36,7 +38,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 반려동물을 등록하고 초대 코드로 다른 회원을 맞이한다. 맞이한 회원도 반려동물을 등록한다. 가족의 이름을 바꾸고, 혼자인 가족은
+ * 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 반려동물을 등록하고 초대 코드로 다른 회원을 맞이한다. 맞이한 회원도 반려동물을 등록하고 정보를 고치고, 가족장이 그 반려동물을 삭제한다.
+ * 가족의 이름을 바꾸고, 혼자인 가족은
  * 삭제한다. 구성원을 내보냈다가 다시 맞이하고, 내보낸 가족을 삭제해도 안내는 남는다. 가족장은 다음 가족장을 골라 탈퇴한다. 카카오는 fake다.
  */
 @E2ETest
@@ -61,7 +64,7 @@ class FamilyJourneyE2ETest {
     @Covers({"96:AC-6", "15:AC-1", "18:AC-1", "58:AC-1", "59:AC-1", "60:AC-1", "61:AC-1", "61:AC-2", "61:AC-3",
         "61:AC-5",
         "89:AC-1", "89:AC-3", "64:AC-1", "64:AC-5", "64:AC-6", "64:AC-7", "65:AC-3", "107:AC-1", "107:AC-7",
-        "107:AC-8"})
+        "107:AC-8", "108:AC-1", "108:AC-5"})
     @Test
     void 가족장은_초대한_회원과_함께하는_가족의_이름을_바꾸고_혼자인_가족을_삭제한_뒤_다음_가족장을_골라_탈퇴한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나");
@@ -92,8 +95,14 @@ class FamilyJourneyE2ETest {
         var checkedAgain = send(HttpMethod.POST, "/v1/invite-code-checks", invitee, json(check), 200);
         var members = send(HttpMethod.GET, membersPath, leader, null, 200);
         var nabi = new PetRegisterRequest(PetType.CAT, "나비", PetIcon.ICON_2);
-        send(HttpMethod.POST, petsPath, invitee, json(nabi), 201);
+        var registeredNabi = send(HttpMethod.POST, petsPath, invitee, json(nabi), 201);
         var pets = send(HttpMethod.GET, petsPath, invitee, null, 200);
+        var nabiPath = petsPath + "/" + dataOf(objectMapper, registeredNabi, PetResponse.class).id();
+        var cheese = new PetUpdateRequest(PetType.CAT, "치즈", PetIcon.ICON_1);
+        send(HttpMethod.PATCH, nabiPath, invitee, json(cheese), 200);
+        var updatedPets = send(HttpMethod.GET, petsPath, leader, null, 200);
+        send(HttpMethod.DELETE, nabiPath, leader, null, 200);
+        var petsAfterDelete = send(HttpMethod.GET, petsPath, invitee, null, 200);
 
         var familyPath = "/v1/families/%s".formatted(familyId);
         var rename = new FamilyRenameRequest("콩이네");
@@ -148,6 +157,12 @@ class FamilyJourneyE2ETest {
         assertThat(new JsonContent(pets)).extractingPath("$.data[*].name")
             .asArray()
             .containsExactlyInAnyOrder("보리", "나비");
+        assertThat(new JsonContent(updatedPets)).extractingPath("$.data[*].name")
+            .asArray()
+            .containsExactlyInAnyOrder("보리", "치즈");
+        assertThat(new JsonContent(petsAfterDelete)).extractingPath("$.data[*].name")
+            .asArray()
+            .containsExactly("보리");
         assertThat(new JsonContent(renamed)).extractingPath("$.data.name").isEqualTo("콩이네");
         assertThat(new JsonContent(renamedFamilies)).extractingPath("$.data[*].name")
             .asArray()

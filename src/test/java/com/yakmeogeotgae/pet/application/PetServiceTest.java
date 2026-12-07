@@ -8,6 +8,7 @@ import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.application.dto.NewPet;
+import com.yakmeogeotgae.pet.application.dto.UpdatePet;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
@@ -73,6 +74,78 @@ class PetServiceTest {
         familyManager.delete(familyId);
 
         assertRejectedAsNotFound(() -> petService.findPets(leaderId, familyId));
+    }
+
+    @Covers("108:AC-1")
+    @Test
+    void 가족장이_반려동물의_정보를_수정하면_바뀐다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+
+        var pet = petService.updatePet(leaderId, updatePet(familyId, petId, "나비"));
+
+        assertThat(pet.getName().value()).isEqualTo("나비");
+    }
+
+    @Covers("108:AC-1")
+    @Test
+    void 가족장이_아닌_구성원도_반려동물의_정보를_수정하면_바뀐다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+
+        var pet = petService.updatePet(memberId, updatePet(familyId, petId, "나비"));
+
+        assertThat(pet.getName().value()).isEqualTo("나비");
+    }
+
+    @Covers("108:AC-8")
+    @Test
+    void 구성원이_아닌_회원이_반려동물의_정보를_수정하면_리소스를_찾을_수_없다고_거절하고_바뀌지_않는다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var outsiderId = saveMember();
+
+        assertRejectedAsNotFound(() -> petService.updatePet(outsiderId, updatePet(familyId, petId, "나비")));
+        assertThat(petRepository.findById(petId))
+            .hasValueSatisfying(pet -> assertThat(pet.getName().value()).isEqualTo("보리"));
+    }
+
+    @Covers("108:AC-5")
+    @Test
+    void 가족장이_반려동물을_삭제하면_가족의_반려동물_목록에_없다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+
+        petService.deletePet(leaderId, familyId, petId);
+
+        assertThat(petService.findPets(leaderId, familyId)).isEmpty();
+    }
+
+    @Covers({"108:AC-6", "R-PET-7"})
+    @Test
+    void 가족장이_아닌_구성원이_반려동물을_삭제하면_권한이_없다고_거절하고_삭제되지_않는다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+
+        assertThatThrownBy(() -> petService.deletePet(memberId, familyId, petId))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_FORBIDDEN)
+            );
+        assertThat(petService.findPets(leaderId, familyId)).hasSize(1);
+    }
+
+    private UpdatePet updatePet(Long familyId, Long petId, String name) {
+        return UpdatePet.of(familyId, petId, PetType.CAT, name, PetIcon.ICON_2);
     }
 
     private void assertRejectedAsNotFound(ThrowingCallable call) {

@@ -2,6 +2,7 @@ package com.yakmeogeotgae.pet.presentation;
 
 import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
 import com.yakmeogeotgae.pet.presentation.dto.PetResponse;
+import com.yakmeogeotgae.pet.presentation.dto.PetUpdateRequest;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -36,6 +37,35 @@ public abstract class PetControllerDocs {
     public abstract ApiResponse<List<PetResponse>> findPets(
         Long memberId,
         @Parameter(description = "가족 id", example = "1") Long familyId
+    );
+
+    @Operation(summary = "반려동물 정보 수정", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 반려동물(`petId`)의 종류, 이름, 아이콘을 수정한다. 가족의 구성원이면 가족장이 아니어도 한다.
+        바꾸지 않는 값도 지금의 값으로 보낸다. 반려동물 이름은 앞뒤 공백을 지우고 연속한 띄어쓰기를 한 칸으로 줄여 저장한다.
+
+        - `type`, `name`, `icon`이 없거나 `null`이거나 규칙에 맞지 않으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있고, 반려동물은 바뀌지 않는다.
+        - 같은 가족의 다른 반려동물에 같은 이름이나 영문 대소문자만 다른 이름이 있으면 PET_NAME_DUPLICATED(409)이고, 반려동물은 바뀌지 않는다.
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니거나, 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<PetResponse> updatePet(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        @Parameter(description = "반려동물 id", example = "1") Long petId,
+        PetUpdateRequest request
+    );
+
+    @Operation(summary = "반려동물 삭제", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 가족장일 때 잘못 등록한 반려동물을 삭제한다. 삭제한 반려동물은 목록에서 사라지고, 같은 이름으로 다시 등록할 수 있다.
+
+        - 가족장이 아닌 구성원이 요청하면 DEFAULT_FORBIDDEN(403)이다.
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니거나, 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<Void> deletePet(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        @Parameter(description = "반려동물 id", example = "1") Long petId
     );
 
 }

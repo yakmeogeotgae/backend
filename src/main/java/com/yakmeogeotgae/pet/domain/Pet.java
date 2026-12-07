@@ -43,4 +43,14 @@ public class Pet extends BaseEntity {
         return pet;
     }
 
+    public void update(PetType type, PetName name, PetIcon icon) {
+        requireNonNull(type, "type");
+        requireNonNull(name, "name");
+        requireNonNull(icon, "icon");
+
+        this.type = type;
+        this.name = name;
+        this.icon = icon;
+    }
+
 }
