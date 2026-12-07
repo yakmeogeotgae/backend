@@ -38,6 +38,8 @@ public class PetService {
 
     public Pet updatePet(Long memberId, UpdatePet updatePet) {
         Family family = familyReader.findAsMember(updatePet.familyId(), memberId);
+        // NOTE: 입력 DTO의 값을 하나씩 풀어 넘기는 것을 어떻게 할까? 구현 계층은 응용 계층의 DTO를 참조할 수 없다.
+        // 후보: 지금대로 둔다 / 구현 계층에 값 묶음을 둔다 / 입력 DTO를 도메인 계층에 둔다(컨벤션을 바꿔야 한다).
         Pet pet = petManager
             .update(family.getId(), updatePet.petId(), updatePet.type(), updatePet.name(), updatePet.icon());
 
