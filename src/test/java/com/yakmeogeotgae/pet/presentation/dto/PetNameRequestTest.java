@@ -18,7 +18,7 @@ class PetNameRequestTest {
 
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
-    @Covers({"107:AC-2", "107:AC-3"})
+    @Covers({"107:AC-2", "107:AC-3", "108:AC-1", "108:AC-3"})
     @ParameterizedTest
     @ValueSource(strings = {
         "  큰   보리  ",
@@ -28,7 +28,8 @@ class PetNameRequestTest {
     void 요청의_반려동물_이름_검증은_도메인의_반려동물_이름과_같은_판정을_한다(String input) {
         var accepted = domainError(input) == null;
 
-        assertThat(requestReasons(input).isEmpty()).isEqualTo(accepted);
+        assertThat(requestReasons(PetRegisterRequest.class, input).isEmpty()).isEqualTo(accepted);
+        assertThat(requestReasons(PetUpdateRequest.class, input).isEmpty()).isEqualTo(accepted);
     }
 
     @ParameterizedTest
@@ -36,11 +37,12 @@ class PetNameRequestTest {
     void 요청의_검증이_반려동물_이름을_거절하는_이유는_도메인의_이유와_같다(String input) {
         var reason = domainError(input).getMessage();
 
-        assertThat(requestReasons(input)).containsExactly(reason);
+        assertThat(requestReasons(PetRegisterRequest.class, input)).containsExactly(reason);
+        assertThat(requestReasons(PetUpdateRequest.class, input)).containsExactly(reason);
     }
 
-    private List<String> requestReasons(String input) {
-        return validator.validateValue(PetRegisterRequest.class, "name", input)
+    private List<String> requestReasons(Class<?> requestType, String input) {
+        return validator.validateValue(requestType, "name", input)
             .stream()
             .map(ConstraintViolation::getMessage)
             .toList();

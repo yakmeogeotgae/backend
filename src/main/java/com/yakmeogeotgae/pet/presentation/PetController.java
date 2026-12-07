@@ -4,13 +4,16 @@ import com.yakmeogeotgae.pet.application.PetService;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
 import com.yakmeogeotgae.pet.presentation.dto.PetResponse;
+import com.yakmeogeotgae.pet.presentation.dto.PetUpdateRequest;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -45,6 +48,31 @@ class PetController extends PetControllerDocs {
             .toList();
 
         return ApiResponse.success(pets);
+    }
+
+    @Override
+    @PatchMapping("/families/{familyId}/pets/{petId}")
+    public ApiResponse<PetResponse> updatePet(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long petId,
+        @Valid @RequestBody PetUpdateRequest request
+    ) {
+        Pet pet = petService.updatePet(memberId, request.toUpdatePet(familyId, petId));
+
+        return ApiResponse.success(PetResponse.from(pet));
+    }
+
+    @Override
+    @DeleteMapping("/families/{familyId}/pets/{petId}")
+    public ApiResponse<Void> deletePet(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long petId
+    ) {
+        petService.deletePet(memberId, familyId, petId);
+
+        return ApiResponse.success();
     }
 
 }

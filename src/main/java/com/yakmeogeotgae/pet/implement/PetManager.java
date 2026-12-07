@@ -8,14 +8,17 @@ import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
 public class PetManager {
 
     private final PetRepository petRepository;
+    private final PetReader petReader;
 
     /** 반려동물을 가족에 등록한다. 같은 가족에 영문 대소문자를 무시하고 같은 이름이 있으면 거절한다(R-PET-3). */
     public Pet register(Long familyId, PetType type, String name, PetIcon icon) {
@@ -26,6 +29,29 @@ public class PetManager {
         }
 
         return petRepository.save(Pet.register(familyId, type, petName, icon));
+    }
+
+    /** 반려동물의 정보를 수정한다. 같은 가족의 다른 반려동물에 영문 대소문자를 무시하고 같은 이름이 있으면 거절한다(R-PET-3). */
+    @Transactional
+    public Pet update(Long familyId, Long petId, PetType type, String name, PetIcon icon) {
+        Pet pet = petReader.findInFamily(familyId, petId);
+        PetName petName = new PetName(name);
+
+        if (petRepository
+            .existsOtherByFamilyIdAndNameIgnoreCase(familyId, petId, petName.value(), EntityStatus.ACTIVE)) {
+            throw new CustomException(ErrorCode.PET_NAME_DUPLICATED);
+        }
+
+        pet.update(type, petName, icon);
+
+        return pet;
+    }
+
+    @Transactional
+    public void delete(Long familyId, Long petId) {
+        Pet pet = petReader.findInFamily(familyId, petId);
+
+        pet.delete(LocalDateTime.now());
     }
 
 }
