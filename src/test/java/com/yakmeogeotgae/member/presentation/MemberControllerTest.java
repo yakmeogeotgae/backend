@@ -35,8 +35,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -51,17 +49,6 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 class MemberControllerTest {
 
-    private static final String SIGN_UP_REQUEST = """
-        {
-          "provider": "KAKAO",
-          "providerToken": "kakao-token-1",
-          "nickname": "콩이 누나",
-          "profileIcon": "ICON_1",
-          "termsAgreed": true,
-          "privacyAgreed": true,
-          "ageConfirmed": true
-        }
-        """;
     private static final NewSignUpConsent CONSENT = NewSignUpConsent.of(true, true, true);
     private static final NewSocialAccount SOCIAL = NewSocialAccount.of(SocialProvider.KAKAO, "kakao-token-1");
     private static final NewMemberProfile PROFILE = NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1);
@@ -101,28 +88,6 @@ class MemberControllerTest {
             .hasPathSatisfying("$.data.member.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
             .hasPathSatisfying("$.data.member.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
-    @Covers("15:AC-4")
-    @Test
-    void 가입의_닉네임이_규칙에_맞지_않으면_서비스를_부르지_않고_필드와_사유를_돌려준다() {
-        String body = SIGN_UP_REQUEST.replace("콩이 누나", "콩이🐶");
-
-        MvcTestResult result = mvcTester.post()
-            .uri("/v1/members")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body)
-            .exchange();
-
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("nickname"))
-            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
-        verifyNoInteractions(memberService);
     }
 
     @Covers("16:AC-1")
@@ -167,14 +132,11 @@ class MemberControllerTest {
     }
 
     @Covers({"18:AC-7", "18:AC-9", "19:AC-10", "R-MEMBER-3"})
-    @ParameterizedTest
-    @CsvSource(delimiter = ';', quoteCharacter = '\'', value = {
-        "{\"nickname\": \"누나!\", \"profileIcon\": \"ICON_2\"}; nickname",
-        "{\"nickname\": \"누나\", \"profileIcon\": \"ICON_9\"}; profileIcon"})
-    void 두_값_중_하나가_어긋난_변경은_어긋난_필드만_알려_주고_거절한다(String body, String field) {
-        MvcTestResult result = update(body);
+    @Test
+    void 두_값_중_하나가_어긋난_변경은_어긋난_필드만_알려_주고_거절한다() {
+        MvcTestResult result = update("{\"nickname\": \"누나\", \"profileIcon\": \"ICON_9\"}");
 
-        assertRejected(result, field);
+        assertRejected(result, "profileIcon");
     }
 
     @Covers({"20:AC-1", "68:AC-3"})

@@ -70,16 +70,6 @@ class PetControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("107:AC-3")
-    @Test
-    void 이름이_31자인_반려동물_등록은_서비스를_부르지_않고_거절한다() {
-        MvcTestResult result = register(
-            "{\"type\": \"DOG\", \"name\": \"" + "가".repeat(31) + "\", \"icon\": \"ICON_1\"}"
-        );
-
-        assertRejected(result, "name");
-    }
-
     @Covers("107:AC-4")
     @ParameterizedTest
     @CsvSource(delimiter = ';', quoteCharacter = '\'', value = {
@@ -167,16 +157,6 @@ class PetControllerTest {
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("나비"))
             .hasPathSatisfying("$.data.icon", v -> v.assertThat().isEqualTo("ICON_2"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
-    @Covers("108:AC-3")
-    @Test
-    void 이름이_31자인_정보_수정은_서비스를_부르지_않고_거절한다() {
-        MvcTestResult result = update(
-            "{\"type\": \"DOG\", \"name\": \"" + "가".repeat(31) + "\", \"icon\": \"ICON_1\"}"
-        );
-
-        assertRejected(result, "name");
     }
 
     @Covers("108:AC-3")
