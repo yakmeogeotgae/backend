@@ -1,0 +1,34 @@
+package com.yakmeogeotgae.medication.application;
+
+import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.implement.FamilyReader;
+import com.yakmeogeotgae.medication.domain.Medicine;
+import com.yakmeogeotgae.medication.implement.MedicineManager;
+import com.yakmeogeotgae.medication.input.NewMedicine;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class MedicineService {
+
+    private final FamilyReader familyReader;
+    private final MedicineManager medicineManager;
+
+    public Medicine registerMedicine(Long memberId, Long familyId, NewMedicine newMedicine) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Medicine medicine = medicineManager.register(family.getId(), newMedicine);
+
+        log.info(
+            "[MedicineService] 약 등록 - medicineId={}, familyId={}, memberId={}",
+            medicine.getId(),
+            family.getId(),
+            memberId
+        );
+
+        return medicine;
+    }
+
+}

@@ -11,6 +11,8 @@ import com.yakmeogeotgae.family.presentation.dto.FamilyRenameRequest;
 import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
+import com.yakmeogeotgae.medication.domain.DoseUnit;
+import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
 import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
@@ -65,7 +67,7 @@ class FamilyJourneyE2ETest {
     @Covers({"96:AC-6", "15:AC-1", "18:AC-1", "58:AC-1", "59:AC-1", "60:AC-1", "61:AC-1", "61:AC-2", "61:AC-3",
         "61:AC-5",
         "89:AC-1", "89:AC-3", "64:AC-1", "64:AC-5", "64:AC-6", "64:AC-7", "65:AC-3", "107:AC-1", "107:AC-7",
-        "107:AC-8", "108:AC-1", "108:AC-5", "109:AC-1", "109:AC-4"})
+        "107:AC-8", "108:AC-1", "108:AC-5", "109:AC-1", "109:AC-4", "121:AC-1"})
     @Test
     void 가족장은_초대한_회원과_함께하는_가족의_이름을_바꾸고_혼자인_가족을_삭제한_뒤_다음_가족장을_골라_탈퇴한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나");
@@ -113,6 +115,9 @@ class FamilyJourneyE2ETest {
         send(HttpMethod.DELETE, starPetsPath + "/" + boriId, leader, null, 200);
         var petsAfterBringBack = send(HttpMethod.GET, petsPath, invitee, null, 200);
         var starPetsAfterBringBack = send(HttpMethod.GET, starPetsPath, invitee, null, 200);
+        var medicinesPath = "/v1/families/%s/medicines".formatted(familyId);
+        var apoquel = new MedicineRegisterRequest("아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기");
+        var registeredMedicine = send(HttpMethod.POST, medicinesPath, invitee, json(apoquel), 201);
 
         var familyPath = "/v1/families/%s".formatted(familyId);
         var rename = new FamilyRenameRequest("콩이네");
@@ -185,6 +190,10 @@ class FamilyJourneyE2ETest {
         assertThat(new JsonContent(starPetsAfterBringBack)).extractingPath("$.data")
             .asArray()
             .isEmpty();
+        assertThat(new JsonContent(registeredMedicine))
+            .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("아포퀠 5.4mg"))
+            .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("TABLET"))
+            .hasPathSatisfying("$.data.memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"));
         assertThat(new JsonContent(renamed)).extractingPath("$.data.name").isEqualTo("콩이네");
         assertThat(new JsonContent(renamedFamilies)).extractingPath("$.data[*].name")
             .asArray()

@@ -1,0 +1,28 @@
+package com.yakmeogeotgae.medication.presentation;
+
+import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
+import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
+import com.yakmeogeotgae.shared.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "Medicine", description = "약")
+public abstract class MedicineControllerDocs {
+
+    @Operation(summary = "약 등록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 약 목록에 약을 등록한다. 가족의 구성원이면 가족장이 아니어도 한다.
+        약 이름은 앞뒤 공백을 지우고 연속한 띄어쓰기를 한 칸으로 줄여 저장한다. 다른 가족의 약과는 이름이 같아도 된다. 메모는 보낸 그대로 저장하고, 없으면 응답에 `memo`가 없다.
+
+        - `name`, `unit`이 없거나 `null`이거나 규칙에 맞지 않거나, `memo`가 200자를 넘으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있고, 약은 생기지 않는다.
+        - 같은 가족에 같은 이름이나 영문 대소문자만 다른 이름의 약이 있으면 MEDICINE_NAME_DUPLICATED(409)이고, 약은 생기지 않는다.
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<MedicineResponse> registerMedicine(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        MedicineRegisterRequest request
+    );
+
+}
