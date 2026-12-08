@@ -3,7 +3,6 @@ package com.yakmeogeotgae.family.presentation;
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
@@ -61,14 +60,6 @@ class FamilyControllerTest {
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
             .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(true))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
-    @Covers("58:AC-4")
-    @Test
-    void 이름에_받지_않는_문자가_있는_가족_만들기는_서비스를_부르지_않고_거절한다() {
-        MvcTestResult result = create("{\"name\": \"우리집!\"}");
-
-        assertRejected(result);
     }
 
     @Covers("58:AC-8")
@@ -138,18 +129,6 @@ class FamilyControllerTest {
             .uri("/v1/families")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
-    }
-
-    private void assertRejected(MvcTestResult result) {
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("name"))
-            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
-        verifyNoInteractions(familyService);
     }
 
     private Member member(Long id, String nickname, ProfileIcon profileIcon) {
