@@ -41,6 +41,9 @@ public enum ErrorCode {
     // PET
     PET_NAME_DUPLICATED            (HttpStatus.CONFLICT, "같은 이름의 반려동물이 이미 있습니다.", LogLevel.INFO),
 
+    // MEDICINE
+    MEDICINE_NAME_DUPLICATED       (HttpStatus.CONFLICT, "같은 이름의 약이 이미 있습니다.", LogLevel.INFO),
+
     // @formatter:on
     ;
 

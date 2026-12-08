@@ -1,0 +1,37 @@
+package com.yakmeogeotgae.medication.presentation;
+
+import com.yakmeogeotgae.medication.application.MedicineService;
+import com.yakmeogeotgae.medication.domain.Medicine;
+import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
+import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
+import com.yakmeogeotgae.shared.response.ApiResponse;
+import com.yakmeogeotgae.shared.web.AuthMember;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+class MedicineController extends MedicineControllerDocs {
+
+    private final MedicineService medicineService;
+
+    @Override
+    @PostMapping("/families/{familyId}/medicines")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<MedicineResponse> registerMedicine(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @Valid @RequestBody MedicineRegisterRequest request
+    ) {
+        Medicine medicine = medicineService.registerMedicine(memberId, familyId, request.toNewMedicine());
+
+        return ApiResponse.success(MedicineResponse.from(medicine));
+    }
+
+}

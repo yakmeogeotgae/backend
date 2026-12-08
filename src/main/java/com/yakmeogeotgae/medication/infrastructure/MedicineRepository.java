@@ -1,0 +1,18 @@
+package com.yakmeogeotgae.medication.infrastructure;
+
+import com.yakmeogeotgae.medication.domain.Medicine;
+import com.yakmeogeotgae.shared.entity.EntityStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface MedicineRepository extends JpaRepository<Medicine, Long> {
+
+    @Query("""
+        SELECT COUNT(medicine) > 0 FROM Medicine medicine
+        WHERE medicine.familyId = :familyId
+          AND LOWER(medicine.name.value) = LOWER(:name)
+          AND medicine.status = :status
+        """)
+    boolean existsByFamilyIdAndNameIgnoreCase(Long familyId, String name, EntityStatus status);
+
+}
