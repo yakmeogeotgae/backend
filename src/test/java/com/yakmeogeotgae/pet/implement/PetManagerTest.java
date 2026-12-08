@@ -13,6 +13,8 @@ import com.yakmeogeotgae.pet.domain.PetLifeStatus;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
+import com.yakmeogeotgae.pet.input.NewPet;
+import com.yakmeogeotgae.pet.input.UpdatePet;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
@@ -39,7 +41,7 @@ class PetManagerTest {
     void 반려동물을_등록하면_가족과_종류와_정리한_이름과_아이콘이_남는다() {
         var familyId = saveFamily();
 
-        var registered = petManager.register(familyId, PetType.CAT, "  나비  ", PetIcon.ICON_2);
+        var registered = petManager.register(familyId, NewPet.of(PetType.CAT, "  나비  ", PetIcon.ICON_2));
 
         assertThat(petRepository.findAll()).singleElement().satisfies(pet -> {
             assertThat(pet.getId()).isEqualTo(registered.getId());
@@ -57,7 +59,7 @@ class PetManagerTest {
         var familyId = saveFamily();
         savePet(familyId, "Bori");
 
-        assertThatThrownBy(() -> petManager.register(familyId, PetType.DOG, name, PetIcon.ICON_1))
+        assertThatThrownBy(() -> petManager.register(familyId, NewPet.of(PetType.DOG, name, PetIcon.ICON_1)))
             .isInstanceOfSatisfying(
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PET_NAME_DUPLICATED)
@@ -71,7 +73,7 @@ class PetManagerTest {
         savePet(saveFamily(), "보리");
         var familyId = saveFamily();
 
-        petManager.register(familyId, PetType.DOG, "보리", PetIcon.ICON_1);
+        petManager.register(familyId, NewPet.of(PetType.DOG, "보리", PetIcon.ICON_1));
 
         assertThat(petRepository.findAll()).extracting(Pet::getFamilyId)
             .contains(familyId)
@@ -84,7 +86,7 @@ class PetManagerTest {
         var familyId = saveFamily();
         var petId = savePet(familyId, "보리").getId();
 
-        petManager.update(familyId, petId, PetType.CAT, "  나비  ", PetIcon.ICON_2);
+        petManager.update(familyId, UpdatePet.of(petId, PetType.CAT, "  나비  ", PetIcon.ICON_2));
 
         assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> {
             assertThat(pet.getType()).isEqualTo(PetType.CAT);
@@ -99,7 +101,7 @@ class PetManagerTest {
         var familyId = saveFamily();
         var petId = savePet(familyId, "보리").getId();
 
-        petManager.update(familyId, petId, PetType.CAT, "보리", PetIcon.ICON_2);
+        petManager.update(familyId, UpdatePet.of(petId, PetType.CAT, "보리", PetIcon.ICON_2));
 
         assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> {
             assertThat(pet.getType()).isEqualTo(PetType.CAT);
@@ -115,7 +117,7 @@ class PetManagerTest {
         savePet(familyId, "Bori");
         var petId = savePet(familyId, "나비").getId();
 
-        assertThatThrownBy(() -> petManager.update(familyId, petId, PetType.CAT, name, PetIcon.ICON_2))
+        assertThatThrownBy(() -> petManager.update(familyId, UpdatePet.of(petId, PetType.CAT, name, PetIcon.ICON_2)))
             .isInstanceOfSatisfying(
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PET_NAME_DUPLICATED)
@@ -134,7 +136,7 @@ class PetManagerTest {
         var familyId = saveFamily();
         var petId = savePet(familyId, "나비").getId();
 
-        petManager.update(familyId, petId, PetType.DOG, "콩이", PetIcon.ICON_1);
+        petManager.update(familyId, UpdatePet.of(petId, PetType.DOG, "콩이", PetIcon.ICON_1));
 
         assertThat(petRepository.findById(petId))
             .hasValueSatisfying(pet -> assertThat(pet.getName().value()).isEqualTo("콩이"));
@@ -147,7 +149,7 @@ class PetManagerTest {
         petManager.delete(familyId, savePet(familyId, "보리").getId());
         var petId = savePet(familyId, "나비").getId();
 
-        petManager.update(familyId, petId, PetType.DOG, "보리", PetIcon.ICON_1);
+        petManager.update(familyId, UpdatePet.of(petId, PetType.DOG, "보리", PetIcon.ICON_1));
 
         assertThat(petRepository.findById(petId))
             .hasValueSatisfying(pet -> assertThat(pet.getName().value()).isEqualTo("보리"));
@@ -170,7 +172,9 @@ class PetManagerTest {
         var familyId = saveFamily();
         var othersPetId = savePet(saveFamily(), "보리").getId();
 
-        assertThatThrownBy(() -> petManager.update(familyId, othersPetId, PetType.CAT, "나비", PetIcon.ICON_2))
+        assertThatThrownBy(
+            () -> petManager.update(familyId, UpdatePet.of(othersPetId, PetType.CAT, "나비", PetIcon.ICON_2))
+        )
             .isInstanceOfSatisfying(
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
@@ -200,7 +204,7 @@ class PetManagerTest {
         var familyId = saveFamily();
         petManager.delete(familyId, savePet(familyId, "보리").getId());
 
-        var registered = petManager.register(familyId, PetType.DOG, "보리", PetIcon.ICON_1);
+        var registered = petManager.register(familyId, NewPet.of(PetType.DOG, "보리", PetIcon.ICON_1));
 
         assertThat(registered.getId()).isNotNull();
     }
@@ -267,7 +271,7 @@ class PetManagerTest {
         var familyId = saveFamily();
         saveStarPet(familyId, "Bori");
 
-        assertThatThrownBy(() -> petManager.register(familyId, PetType.DOG, name, PetIcon.ICON_1))
+        assertThatThrownBy(() -> petManager.register(familyId, NewPet.of(PetType.DOG, name, PetIcon.ICON_1)))
             .isInstanceOfSatisfying(
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PET_NAME_DUPLICATED)
@@ -283,7 +287,7 @@ class PetManagerTest {
         saveStarPet(familyId, "Bori");
         var petId = savePet(familyId, "나비").getId();
 
-        assertThatThrownBy(() -> petManager.update(familyId, petId, PetType.CAT, name, PetIcon.ICON_2))
+        assertThatThrownBy(() -> petManager.update(familyId, UpdatePet.of(petId, PetType.CAT, name, PetIcon.ICON_2)))
             .isInstanceOfSatisfying(
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PET_NAME_DUPLICATED)
@@ -301,7 +305,9 @@ class PetManagerTest {
         var familyId = saveFamily();
         var petId = saveStarPet(familyId, "보리").getId();
 
-        assertRejectedAsNotFound(() -> petManager.update(familyId, petId, PetType.CAT, "나비", PetIcon.ICON_2));
+        assertRejectedAsNotFound(
+            () -> petManager.update(familyId, UpdatePet.of(petId, PetType.CAT, "나비", PetIcon.ICON_2))
+        );
         assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> {
             assertThat(pet.getType()).isEqualTo(PetType.DOG);
             assertThat(pet.getName().value()).isEqualTo("보리");

@@ -3,7 +3,6 @@ package com.yakmeogeotgae.auth.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.yakmeogeotgae.auth.application.dto.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
@@ -11,6 +10,7 @@ import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
+import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;

@@ -1,6 +1,6 @@
 package com.yakmeogeotgae.family.presentation.dto;
 
-import com.yakmeogeotgae.family.application.dto.JoinFamily;
+import com.yakmeogeotgae.family.input.JoinFamily;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 

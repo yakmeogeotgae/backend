@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
-import com.yakmeogeotgae.family.application.dto.NewFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
+import com.yakmeogeotgae.family.input.NewFamily;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;

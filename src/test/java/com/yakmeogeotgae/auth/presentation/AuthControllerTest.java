@@ -7,11 +7,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.application.AuthService;
-import com.yakmeogeotgae.auth.application.dto.LoginCredential;
-import com.yakmeogeotgae.auth.application.dto.LogoutRefreshToken;
-import com.yakmeogeotgae.auth.application.dto.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
+import com.yakmeogeotgae.auth.input.LoginCredential;
+import com.yakmeogeotgae.auth.input.LogoutRefreshToken;
+import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.presentation.dto.AuthLoginRequest;
 import com.yakmeogeotgae.auth.presentation.dto.AuthLogoutRequest;
 import com.yakmeogeotgae.auth.presentation.dto.AuthReissueRequest;

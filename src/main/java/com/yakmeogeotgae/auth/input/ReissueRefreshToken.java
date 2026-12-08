@@ -1,15 +1,15 @@
-package com.yakmeogeotgae.auth.application.dto;
+package com.yakmeogeotgae.auth.input;
 
 import lombok.AccessLevel;
 import lombok.Builder;
 
 @Builder(access = AccessLevel.PRIVATE)
-public record LogoutRefreshToken(
+public record ReissueRefreshToken(
     String refreshToken
 ) {
 
-    public static LogoutRefreshToken from(String refreshToken) {
-        return LogoutRefreshToken.builder()
+    public static ReissueRefreshToken from(String refreshToken) {
+        return ReissueRefreshToken.builder()
             .refreshToken(refreshToken)
             .build();
     }

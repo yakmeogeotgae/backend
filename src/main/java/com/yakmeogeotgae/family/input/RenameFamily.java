@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.family.application.dto;
+package com.yakmeogeotgae.family.input;
 
 import lombok.AccessLevel;
 import lombok.Builder;

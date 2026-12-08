@@ -1,7 +1,7 @@
 package com.yakmeogeotgae.auth.presentation.dto;
 
-import com.yakmeogeotgae.auth.application.dto.LoginCredential;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.input.LoginCredential;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

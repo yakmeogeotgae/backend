@@ -7,11 +7,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.family.application.FamilyService;
-import com.yakmeogeotgae.family.application.dto.CheckInviteCode;
 import com.yakmeogeotgae.family.application.dto.InvitedFamily;
-import com.yakmeogeotgae.family.application.dto.JoinFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.input.CheckInviteCode;
+import com.yakmeogeotgae.family.input.JoinFamily;
 import com.yakmeogeotgae.family.presentation.dto.FamilyJoinRequest;
 import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;

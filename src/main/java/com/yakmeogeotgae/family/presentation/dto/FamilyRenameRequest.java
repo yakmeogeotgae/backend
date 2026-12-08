@@ -1,6 +1,6 @@
 package com.yakmeogeotgae.family.presentation.dto;
 
-import com.yakmeogeotgae.family.application.dto.RenameFamily;
+import com.yakmeogeotgae.family.input.RenameFamily;
 import com.yakmeogeotgae.shared.web.validation.NameFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;

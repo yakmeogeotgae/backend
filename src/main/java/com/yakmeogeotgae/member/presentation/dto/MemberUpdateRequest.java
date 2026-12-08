@@ -1,7 +1,7 @@
 package com.yakmeogeotgae.member.presentation.dto;
 
-import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.input.UpdateMemberProfile;
 import com.yakmeogeotgae.shared.web.validation.NameFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;

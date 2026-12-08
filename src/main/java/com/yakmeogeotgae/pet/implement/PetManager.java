@@ -1,10 +1,10 @@
 package com.yakmeogeotgae.pet.implement;
 
 import com.yakmeogeotgae.pet.domain.Pet;
-import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetName;
-import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
+import com.yakmeogeotgae.pet.input.NewPet;
+import com.yakmeogeotgae.pet.input.UpdatePet;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -21,28 +21,32 @@ public class PetManager {
     private final PetReader petReader;
 
     /** 반려동물을 가족에 등록한다. 같은 가족에 영문 대소문자를 무시하고 같은 이름이 있으면 거절한다(R-PET-3). */
-    public Pet register(Long familyId, PetType type, String name, PetIcon icon) {
-        PetName petName = new PetName(name);
+    public Pet register(Long familyId, NewPet newPet) {
+        PetName petName = new PetName(newPet.name());
 
         if (petRepository.existsByFamilyIdAndNameIgnoreCase(familyId, petName.value(), EntityStatus.ACTIVE)) {
             throw new CustomException(ErrorCode.PET_NAME_DUPLICATED);
         }
 
-        return petRepository.save(Pet.register(familyId, type, petName, icon));
+        return petRepository.save(Pet.register(familyId, newPet.type(), petName, newPet.icon()));
     }
 
     /** 반려동물의 정보를 수정한다. 같은 가족의 다른 반려동물에 영문 대소문자를 무시하고 같은 이름이 있으면 거절한다(R-PET-3). */
     @Transactional
-    public Pet update(Long familyId, Long petId, PetType type, String name, PetIcon icon) {
-        Pet pet = petReader.findInFamily(familyId, petId);
-        PetName petName = new PetName(name);
+    public Pet update(Long familyId, UpdatePet updatePet) {
+        Pet pet = petReader.findInFamily(familyId, updatePet.petId());
+        PetName petName = new PetName(updatePet.name());
 
-        if (petRepository
-            .existsOtherByFamilyIdAndNameIgnoreCase(familyId, petId, petName.value(), EntityStatus.ACTIVE)) {
+        if (petRepository.existsOtherByFamilyIdAndNameIgnoreCase(
+            familyId,
+            updatePet.petId(),
+            petName.value(),
+            EntityStatus.ACTIVE
+        )) {
             throw new CustomException(ErrorCode.PET_NAME_DUPLICATED);
         }
 
-        pet.update(type, petName, icon);
+        pet.update(updatePet.type(), petName, updatePet.icon());
 
         return pet;
     }

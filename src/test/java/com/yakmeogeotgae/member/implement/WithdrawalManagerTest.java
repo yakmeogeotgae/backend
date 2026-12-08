@@ -22,6 +22,8 @@ import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.member.input.NewMemberProfile;
+import com.yakmeogeotgae.member.input.NewSignUpConsent;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
@@ -54,7 +56,8 @@ class WithdrawalManagerTest {
     @Covers("20:AC-1")
     @Test
     void 로그인을_해지하지_못하면_회원은_탈퇴하지_않고_소셜_계정과_로그인이_남는다() {
-        Member newMember = memberManager.newMember("콩이 누나", ProfileIcon.ICON_1, true, true, true);
+        Member newMember = memberManager
+            .newMember(NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1), NewSignUpConsent.of(true, true, true));
         signUpManager.signUp(newMember, new SocialIdentity(SocialProvider.KAKAO, "1001"));
         doThrow(new IllegalStateException("해지 실패")).when(refreshTokenManager).revokeAll(any());
 
@@ -111,7 +114,8 @@ class WithdrawalManagerTest {
     }
 
     private Long signUp() {
-        Member newMember = memberManager.newMember("콩이 누나", ProfileIcon.ICON_1, true, true, true);
+        Member newMember = memberManager
+            .newMember(NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1), NewSignUpConsent.of(true, true, true));
         signUpManager.signUp(newMember, new SocialIdentity(SocialProvider.KAKAO, "1001"));
 
         return newMember.getId();

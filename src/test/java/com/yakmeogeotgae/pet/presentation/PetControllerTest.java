@@ -9,12 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.pet.application.PetService;
-import com.yakmeogeotgae.pet.application.dto.NewPet;
-import com.yakmeogeotgae.pet.application.dto.UpdatePet;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
+import com.yakmeogeotgae.pet.input.NewPet;
+import com.yakmeogeotgae.pet.input.UpdatePet;
 import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
 import com.yakmeogeotgae.pet.presentation.dto.PetSendToStarRequest;
 import com.yakmeogeotgae.pet.presentation.dto.PetUpdateRequest;
@@ -51,7 +51,7 @@ class PetControllerTest {
     @Covers("107:AC-1")
     @Test
     void 반려동물을_등록하면_경로의_가족과_보낸_값을_넘기고_등록한_반려동물이_돌아온다() {
-        given(petService.registerPet(7L, NewPet.of(3L, PetType.DOG, "보리", PetIcon.ICON_1)))
+        given(petService.registerPet(7L, 3L, NewPet.of(PetType.DOG, "보리", PetIcon.ICON_1)))
             .willReturn(pet(1L, PetType.DOG, "보리", PetIcon.ICON_1));
 
         var request = new PetRegisterRequest(PetType.DOG, "보리", PetIcon.ICON_1);
@@ -94,7 +94,7 @@ class PetControllerTest {
     @Covers("107:AC-5")
     @Test
     void 같은_이름의_반려동물이_있으면_이름이_겹친다고_거절한다() {
-        given(petService.registerPet(7L, NewPet.of(3L, PetType.DOG, "보리", PetIcon.ICON_1)))
+        given(petService.registerPet(7L, 3L, NewPet.of(PetType.DOG, "보리", PetIcon.ICON_1)))
             .willThrow(new CustomException(ErrorCode.PET_NAME_DUPLICATED));
 
         var request = new PetRegisterRequest(PetType.DOG, "보리", PetIcon.ICON_1);
@@ -152,7 +152,7 @@ class PetControllerTest {
     @Covers("108:AC-1")
     @Test
     void 반려동물의_정보를_수정하면_경로의_가족과_반려동물과_보낸_값을_넘기고_수정한_반려동물이_돌아온다() {
-        given(petService.updatePet(7L, UpdatePet.of(3L, 1L, PetType.CAT, "나비", PetIcon.ICON_2)))
+        given(petService.updatePet(7L, 3L, UpdatePet.of(1L, PetType.CAT, "나비", PetIcon.ICON_2)))
             .willReturn(pet(1L, PetType.CAT, "나비", PetIcon.ICON_2));
 
         var request = new PetUpdateRequest(PetType.CAT, "나비", PetIcon.ICON_2);

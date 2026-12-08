@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.member.application.dto;
+package com.yakmeogeotgae.member.input;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import lombok.AccessLevel;

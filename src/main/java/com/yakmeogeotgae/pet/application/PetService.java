@@ -2,11 +2,11 @@ package com.yakmeogeotgae.pet.application;
 
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
-import com.yakmeogeotgae.pet.application.dto.NewPet;
-import com.yakmeogeotgae.pet.application.dto.UpdatePet;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.implement.PetManager;
 import com.yakmeogeotgae.pet.implement.PetReader;
+import com.yakmeogeotgae.pet.input.NewPet;
+import com.yakmeogeotgae.pet.input.UpdatePet;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,9 +21,9 @@ public class PetService {
     private final PetManager petManager;
     private final PetReader petReader;
 
-    public Pet registerPet(Long memberId, NewPet newPet) {
-        Family family = familyReader.findAsMember(newPet.familyId(), memberId);
-        Pet pet = petManager.register(family.getId(), newPet.type(), newPet.name(), newPet.icon());
+    public Pet registerPet(Long memberId, Long familyId, NewPet newPet) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Pet pet = petManager.register(family.getId(), newPet);
 
         log.info("[PetService] 반려동물 등록 - petId={}, familyId={}, memberId={}", pet.getId(), family.getId(), memberId);
 
@@ -36,12 +36,9 @@ public class PetService {
         return petReader.findByFamily(family.getId());
     }
 
-    public Pet updatePet(Long memberId, UpdatePet updatePet) {
-        Family family = familyReader.findAsMember(updatePet.familyId(), memberId);
-        // NOTE: 입력 DTO의 값을 하나씩 풀어 넘기는 것을 어떻게 할까? 구현 계층은 응용 계층의 DTO를 참조할 수 없다.
-        // 후보: 지금대로 둔다 / 구현 계층에 값 묶음을 둔다 / 입력 DTO를 도메인 계층에 둔다(컨벤션을 바꿔야 한다).
-        Pet pet = petManager
-            .update(family.getId(), updatePet.petId(), updatePet.type(), updatePet.name(), updatePet.icon());
+    public Pet updatePet(Long memberId, Long familyId, UpdatePet updatePet) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Pet pet = petManager.update(family.getId(), updatePet);
 
         log.info("[PetService] 반려동물 정보 수정 - petId={}, familyId={}, memberId={}", pet.getId(), family.getId(), memberId);
 
