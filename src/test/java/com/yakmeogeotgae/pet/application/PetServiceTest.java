@@ -9,6 +9,7 @@ import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.application.dto.NewPet;
 import com.yakmeogeotgae.pet.application.dto.UpdatePet;
+import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
@@ -142,6 +143,108 @@ class PetServiceTest {
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_FORBIDDEN)
             );
         assertThat(petService.findPets(leaderId, familyId)).hasSize(1);
+    }
+
+    @Covers("109:AC-1")
+    @Test
+    void 가족장이_반려동물을_별로_보내면_가족의_반려동물_목록에_없고_별로_보낸_반려동물_목록에_있다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+
+        var sent = petService.sendPetToStar(leaderId, familyId, petId);
+
+        assertThat(sent.getId()).isEqualTo(petId);
+        assertThat(petService.findPets(leaderId, familyId)).isEmpty();
+        assertThat(petService.findStarPets(leaderId, familyId)).extracting(Pet::getId)
+            .containsExactly(petId);
+    }
+
+    @Covers("109:AC-2")
+    @Test
+    void 가족장이_아닌_구성원도_별로_보낸_반려동물_목록을_본다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        petService.sendPetToStar(leaderId, familyId, petId);
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+
+        var starPets = petService.findStarPets(memberId, familyId);
+
+        assertThat(starPets).extracting(Pet::getId)
+            .containsExactly(petId);
+    }
+
+    @Covers("109:AC-3")
+    @Test
+    void 별로_보낸_반려동물이_없는_가족의_별로_보낸_반려동물_목록은_빈_목록이다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        petService.registerPet(leaderId, newPet(familyId));
+
+        assertThat(petService.findStarPets(leaderId, familyId)).isEmpty();
+    }
+
+    @Covers("109:AC-9")
+    @Test
+    void 구성원이_아닌_회원이_별로_보낸_반려동물_목록을_요청하면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = createFamily(saveMember());
+        var outsiderId = saveMember();
+
+        assertRejectedAsNotFound(() -> petService.findStarPets(outsiderId, familyId));
+    }
+
+    @Covers({"109:AC-5", "R-PET-7"})
+    @Test
+    void 가족장이_아닌_구성원이_반려동물을_별로_보내면_권한이_없다고_거절하고_가족의_반려동물_목록에_그대로_있다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+
+        assertRejectedAsForbidden(() -> petService.sendPetToStar(memberId, familyId, petId));
+        assertThat(petService.findPets(leaderId, familyId)).hasSize(1);
+        assertThat(petService.findStarPets(leaderId, familyId)).isEmpty();
+    }
+
+    @Covers("109:AC-4")
+    @Test
+    void 가족장이_별로_보낸_반려동물을_되돌리면_가족의_반려동물_목록에_있고_별로_보낸_반려동물_목록에_없다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        petService.sendPetToStar(leaderId, familyId, petId);
+
+        petService.bringPetBack(leaderId, familyId, petId);
+
+        assertThat(petService.findPets(leaderId, familyId)).extracting(Pet::getId)
+            .containsExactly(petId);
+        assertThat(petService.findStarPets(leaderId, familyId)).isEmpty();
+    }
+
+    @Covers({"109:AC-5", "R-PET-7"})
+    @Test
+    void 가족장이_아닌_구성원이_별로_보낸_반려동물을_되돌리면_권한이_없다고_거절하고_별로_보낸_반려동물_목록에_그대로_있다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        petService.sendPetToStar(leaderId, familyId, petId);
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+
+        assertRejectedAsForbidden(() -> petService.bringPetBack(memberId, familyId, petId));
+        assertThat(petService.findStarPets(leaderId, familyId)).hasSize(1);
+        assertThat(petService.findPets(leaderId, familyId)).isEmpty();
+    }
+
+    private void assertRejectedAsForbidden(ThrowingCallable call) {
+        assertThatThrownBy(call)
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_FORBIDDEN)
+            );
     }
 
     private UpdatePet updatePet(Long familyId, Long petId, String name) {

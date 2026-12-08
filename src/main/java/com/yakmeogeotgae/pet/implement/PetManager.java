@@ -54,4 +54,22 @@ public class PetManager {
         pet.delete(LocalDateTime.now());
     }
 
+    /** 가족과 함께 있는 반려동물을 별로 보낸다. 이미 별로 보낸 반려동물이면 거절한다. */
+    @Transactional
+    public Pet sendToStar(Long familyId, Long petId) {
+        Pet pet = petReader.findInFamily(familyId, petId);
+
+        pet.sendToStar(LocalDateTime.now());
+
+        return pet;
+    }
+
+    /** 별로 보낸 것을 되돌린다. 별로 보내지 않은 반려동물이면 거절한다. */
+    @Transactional
+    public void bringBack(Long familyId, Long petId) {
+        Pet pet = petReader.findInStar(familyId, petId);
+
+        pet.bringBack();
+    }
+
 }

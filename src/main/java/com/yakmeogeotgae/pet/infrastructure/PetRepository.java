@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.pet.infrastructure;
 
 import com.yakmeogeotgae.pet.domain.Pet;
+import com.yakmeogeotgae.pet.domain.PetLifeStatus;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import java.util.List;
 import java.util.Optional;
@@ -9,9 +10,14 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface PetRepository extends JpaRepository<Pet, Long> {
 
-    Optional<Pet> findByIdAndFamilyIdAndStatus(Long id, Long familyId, EntityStatus status);
+    Optional<Pet> findByIdAndFamilyIdAndStatusAndLifeStatus(
+        Long id,
+        Long familyId,
+        EntityStatus status,
+        PetLifeStatus lifeStatus
+    );
 
-    List<Pet> findAllByFamilyIdAndStatus(Long familyId, EntityStatus status);
+    List<Pet> findAllByFamilyIdAndStatusAndLifeStatus(Long familyId, EntityStatus status, PetLifeStatus lifeStatus);
 
     @Query("""
         SELECT COUNT(pet) > 0 FROM Pet pet

@@ -60,7 +60,7 @@ class FamilyReaderTest {
         assertThat(found.getId()).isEqualTo(family.getId());
     }
 
-    @Covers({"59:AC-3", "108:AC-8"})
+    @Covers({"59:AC-3", "108:AC-8", "109:AC-9"})
     @Test
     void 구성원이_아닌_회원은_가족을_찾을_수_없다고_거절한다() {
         var family = saveFamily(saveMember());
@@ -83,7 +83,7 @@ class FamilyReaderTest {
         assertThat(memberIds).containsExactlyInAnyOrder(leaderId, memberId);
     }
 
-    @Covers({"60:AC-6", "R-FAMILY-8", "108:AC-6"})
+    @Covers({"60:AC-6", "R-FAMILY-8", "108:AC-6", "109:AC-5"})
     @Test
     void 가족장이_아닌_구성원이_관리할_가족을_찾으면_권한이_없다고_거절한다() {
         Family family = saveFamily(saveMember());
@@ -93,7 +93,7 @@ class FamilyReaderTest {
         assertRejected(() -> familyReader.findForLeader(family.getId(), memberId), ErrorCode.DEFAULT_FORBIDDEN);
     }
 
-    @Covers({"60:AC-7", "64:AC-4", "108:AC-8"})
+    @Covers({"60:AC-7", "64:AC-4", "108:AC-8", "109:AC-9"})
     @Test
     void 구성원이_아닌_회원이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
         Family family = saveFamily(saveMember());
@@ -112,7 +112,7 @@ class FamilyReaderTest {
         assertRejected(() -> familyReader.findForLeader(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers({"64:AC-4", "108:AC-8"})
+    @Covers({"64:AC-4", "108:AC-8", "109:AC-9"})
     @Test
     void 삭제한_가족의_가족장이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
         var leaderId = saveMember();
@@ -123,7 +123,7 @@ class FamilyReaderTest {
         assertRejected(() -> familyReader.findForLeader(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers({"62:AC-5", "108:AC-8"})
+    @Covers({"62:AC-5", "108:AC-8", "109:AC-9"})
     @Test
     void 삭제된_가족을_관리할_가족으로_찾으면_가족을_찾을_수_없다고_거절한다() {
         Long leaderId = saveMember();

@@ -16,6 +16,7 @@ import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
+import com.yakmeogeotgae.pet.presentation.dto.PetSendToStarRequest;
 import com.yakmeogeotgae.pet.presentation.dto.PetUpdateRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
@@ -204,6 +205,70 @@ class PetControllerTest {
             .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
         verify(petService).deletePet(7L, 3L, 1L);
+    }
+
+    @Covers("109:AC-1")
+    @Test
+    void 반려동물을_별로_보내면_토큰의_회원과_경로의_가족과_보낸_반려동물을_넘기고_별로_보낸_반려동물이_돌아온다() {
+        given(petService.sendPetToStar(7L, 3L, 1L)).willReturn(pet(1L, PetType.DOG, "보리", PetIcon.ICON_1));
+
+        var request = new PetSendToStarRequest(1L);
+
+        assertThat(
+            mvcTester.post()
+                .uri("/v1/families/3/star-pets")
+                .with(accessTokenOf(tokenIssuer, 7L))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.CREATED)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.type", v -> v.assertThat().isEqualTo("DOG"))
+            .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("보리"))
+            .hasPathSatisfying("$.data.icon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Covers("109:AC-2")
+    @Test
+    void 별로_보낸_반려동물_목록은_토큰의_회원과_경로의_가족을_넘기고_반려동물마다_종류와_이름과_아이콘이_돌아온다() {
+        given(petService.findStarPets(7L, 3L)).willReturn(List.of(pet(1L, PetType.DOG, "보리", PetIcon.ICON_1)));
+
+        assertThat(
+            mvcTester.get()
+                .uri("/v1/families/3/star-pets")
+                .with(accessTokenOf(tokenIssuer, 7L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(1))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data[0].type", v -> v.assertThat().isEqualTo("DOG"))
+            .hasPathSatisfying("$.data[0].name", v -> v.assertThat().isEqualTo("보리"))
+            .hasPathSatisfying("$.data[0].icon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Covers("109:AC-4")
+    @Test
+    void 별로_보낸_반려동물을_되돌리면_토큰의_회원과_경로의_가족과_반려동물을_넘기고_데이터_없이_성공한다() {
+        assertThat(
+            mvcTester.delete()
+                .uri("/v1/families/3/star-pets/1")
+                .with(accessTokenOf(tokenIssuer, 7L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+        verify(petService).bringPetBack(7L, 3L, 1L);
     }
 
     private MvcTestResult update(String body) {
