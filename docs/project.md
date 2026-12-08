@@ -5,13 +5,16 @@
 - AI는 답을 받은 값을 이 파일에 **반드시** 채워야 한다.
 
 ## 기획
-- 위치: `../wiki` (https://github.com/yakmeogeotgae/wiki)
+- 위키: `../wiki` (https://github.com/yakmeogeotgae/wiki)
+- 피그마: 없음 (값은 파일 주소. 읽는 도구는 정하지 않았다)
+- 슬랙: 없음 (값은 기획을 논의하는 채널. 읽는 도구는 정하지 않았다)
 - 읽는 법: 로컬 파일. `status: 확정`인 문서만 근거로 쓴다. 정책서(`policy/`)와 기능 명세(`features/`)가 다르면 정책서를 따른다.
 - 참조 방식: 파일과 정책 번호, 이름 (예: `policy/dose.md` DOSE-5 놓침의 기준)
 
 ## 티켓
 - 도구: GitHub Issues (`yakmeogeotgae/backend`). 에픽은 `epic` 라벨의 상위 이슈, 티켓은 그 하위 이슈다(모음 티켓은 에픽에 넣지 않는다). 마일스톤은 에픽에 쓰지 않는다.
 - 조회·등록 방법: `gh issue list`, `gh issue view`. 에픽은 `gh issue create --label epic`, 티켓은 `gh issue create --parent {에픽 번호} --label ticket`. 양식은 `.github/ISSUE_TEMPLATE/task.md`다.
+- 제목: `종류: 요약` (요약은 명사형). API 티켓(엔드포인트를 새로 만드는 티켓)의 요약은 `대상 동작`이고 동작 둘을 묶지 않는다 (예: `feat: 반려동물 등록`)
 - PR과 연결하는 방법: PR 본문의 `Closes #{티켓 번호}`
 - 완료 처리 방법: 티켓은 PR이 병합되면 자동. 에픽은 하위 티켓이 모두 끝난 뒤 닫는다.
 - 라벨: `epic`, `ticket`
