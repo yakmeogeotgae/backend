@@ -1,17 +1,17 @@
-package com.yakmeogeotgae.member.application.dto;
+package com.yakmeogeotgae.member.input;
 
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import lombok.AccessLevel;
 import lombok.Builder;
 
 @Builder(access = AccessLevel.PRIVATE)
-public record NewMemberProfile(
+public record UpdateMemberProfile(
     String nickname,
     ProfileIcon profileIcon
 ) {
 
-    public static NewMemberProfile of(String nickname, ProfileIcon profileIcon) {
-        return NewMemberProfile.builder()
+    public static UpdateMemberProfile of(String nickname, ProfileIcon profileIcon) {
+        return UpdateMemberProfile.builder()
             .nickname(nickname)
             .profileIcon(profileIcon)
             .build();

@@ -1,8 +1,8 @@
 package com.yakmeogeotgae.pet.presentation.dto;
 
-import com.yakmeogeotgae.pet.application.dto.UpdatePet;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
+import com.yakmeogeotgae.pet.input.UpdatePet;
 import com.yakmeogeotgae.shared.web.validation.NameFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -22,8 +22,8 @@ public record PetUpdateRequest(
     PetIcon icon
 ) {
 
-    public UpdatePet toUpdatePet(Long familyId, Long petId) {
-        return UpdatePet.of(familyId, petId, type, name, icon);
+    public UpdatePet toUpdatePet(Long petId) {
+        return UpdatePet.of(petId, type, name, icon);
     }
 
 }

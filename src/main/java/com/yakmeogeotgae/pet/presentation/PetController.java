@@ -35,7 +35,7 @@ class PetController extends PetControllerDocs {
         @PathVariable Long familyId,
         @Valid @RequestBody PetRegisterRequest request
     ) {
-        Pet pet = petService.registerPet(memberId, request.toNewPet(familyId));
+        Pet pet = petService.registerPet(memberId, familyId, request.toNewPet());
 
         return ApiResponse.success(PetResponse.from(pet));
     }
@@ -59,7 +59,7 @@ class PetController extends PetControllerDocs {
         @PathVariable Long petId,
         @Valid @RequestBody PetUpdateRequest request
     ) {
-        Pet pet = petService.updatePet(memberId, request.toUpdatePet(familyId, petId));
+        Pet pet = petService.updatePet(memberId, familyId, request.toUpdatePet(petId));
 
         return ApiResponse.success(PetResponse.from(pet));
     }

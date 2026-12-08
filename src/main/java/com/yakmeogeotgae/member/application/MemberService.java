@@ -4,18 +4,18 @@ import com.yakmeogeotgae.auth.implement.AppleTokenRevoker;
 import com.yakmeogeotgae.auth.implement.ProviderTokenVerifier;
 import com.yakmeogeotgae.auth.implement.SocialIdentity;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
-import com.yakmeogeotgae.member.application.dto.ChooseNextLeaders;
-import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
-import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
-import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
-import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
-import com.yakmeogeotgae.member.application.dto.UpdateMemberProfile;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberManager;
 import com.yakmeogeotgae.member.implement.MemberReader;
 import com.yakmeogeotgae.member.implement.SignUpManager;
 import com.yakmeogeotgae.member.implement.WithdrawalManager;
+import com.yakmeogeotgae.member.input.ChooseNextLeaders;
+import com.yakmeogeotgae.member.input.NewMemberProfile;
+import com.yakmeogeotgae.member.input.NewSignUpConsent;
+import com.yakmeogeotgae.member.input.NewSocialAccount;
+import com.yakmeogeotgae.member.input.RevokeAppleToken;
+import com.yakmeogeotgae.member.input.UpdateMemberProfile;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,13 +34,7 @@ public class MemberService {
     private final AppleTokenRevoker appleTokenRevoker;
 
     public SignUpResult signUp(NewSignUpConsent consent, NewSocialAccount social, NewMemberProfile profile) {
-        Member newMember = memberManager.newMember(
-            profile.nickname(),
-            profile.profileIcon(),
-            consent.termsAgreed(),
-            consent.privacyAgreed(),
-            consent.ageConfirmed()
-        );
+        Member newMember = memberManager.newMember(profile, consent);
         SocialIdentity identity = providerTokenVerifier.verify(social.provider(), social.providerToken());
         TokenResponse tokens = signUpManager.signUp(newMember, identity);
 

@@ -5,6 +5,8 @@ import com.yakmeogeotgae.member.domain.Nickname;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.domain.SignUpConsent;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.member.input.NewMemberProfile;
+import com.yakmeogeotgae.member.input.NewSignUpConsent;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
@@ -20,17 +22,11 @@ public class MemberManager {
     private final Clock clock;
 
     /** 값의 규칙을 확인해 저장하지 않은 회원을 만든다. 소셜 서버를 부르기 전에 거절하려고 저장과 나눴다. */
-    public Member newMember(
-        String nickname,
-        ProfileIcon profileIcon,
-        boolean termsAgreed,
-        boolean privacyAgreed,
-        boolean ageConfirmed
-    ) {
+    public Member newMember(NewMemberProfile profile, NewSignUpConsent consent) {
         return Member.signUp(
-            new Nickname(nickname),
-            profileIcon,
-            new SignUpConsent(termsAgreed, privacyAgreed, ageConfirmed)
+            new Nickname(profile.nickname()),
+            profile.profileIcon(),
+            new SignUpConsent(consent.termsAgreed(), consent.privacyAgreed(), consent.ageConfirmed())
         );
     }
 

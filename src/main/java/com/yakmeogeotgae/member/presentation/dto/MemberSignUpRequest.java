@@ -1,10 +1,10 @@
 package com.yakmeogeotgae.member.presentation.dto;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
-import com.yakmeogeotgae.member.application.dto.NewMemberProfile;
-import com.yakmeogeotgae.member.application.dto.NewSignUpConsent;
-import com.yakmeogeotgae.member.application.dto.NewSocialAccount;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.input.NewMemberProfile;
+import com.yakmeogeotgae.member.input.NewSignUpConsent;
+import com.yakmeogeotgae.member.input.NewSocialAccount;
 import com.yakmeogeotgae.shared.web.validation.NameFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;

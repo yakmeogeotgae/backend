@@ -3,11 +3,11 @@ package com.yakmeogeotgae.family.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.yakmeogeotgae.family.application.dto.CheckInviteCode;
-import com.yakmeogeotgae.family.application.dto.NewFamily;
 import com.yakmeogeotgae.family.domain.FamilyMember;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
+import com.yakmeogeotgae.family.input.CheckInviteCode;
+import com.yakmeogeotgae.family.input.NewFamily;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;

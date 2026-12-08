@@ -1,7 +1,7 @@
 package com.yakmeogeotgae.member.presentation.dto;
 
-import com.yakmeogeotgae.member.application.dto.ChooseNextLeaders;
-import com.yakmeogeotgae.member.application.dto.RevokeAppleToken;
+import com.yakmeogeotgae.member.input.ChooseNextLeaders;
+import com.yakmeogeotgae.member.input.RevokeAppleToken;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;

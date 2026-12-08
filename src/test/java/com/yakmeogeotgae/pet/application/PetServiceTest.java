@@ -7,12 +7,12 @@ import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
-import com.yakmeogeotgae.pet.application.dto.NewPet;
-import com.yakmeogeotgae.pet.application.dto.UpdatePet;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
+import com.yakmeogeotgae.pet.input.NewPet;
+import com.yakmeogeotgae.pet.input.UpdatePet;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
@@ -38,7 +38,7 @@ class PetServiceTest {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
 
-        var pet = petService.registerPet(leaderId, newPet(familyId));
+        var pet = petService.registerPet(leaderId, familyId, newPet());
 
         assertThat(pet.getFamilyId()).isEqualTo(familyId);
         assertThat(petRepository.count()).isOne();
@@ -51,7 +51,7 @@ class PetServiceTest {
         var memberId = saveMember();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
-        var pet = petService.registerPet(memberId, newPet(familyId));
+        var pet = petService.registerPet(memberId, familyId, newPet());
 
         assertThat(pet.getFamilyId()).isEqualTo(familyId);
         assertThat(petRepository.count()).isOne();
@@ -63,7 +63,7 @@ class PetServiceTest {
         var familyId = createFamily(saveMember());
         var outsiderId = saveMember();
 
-        assertRejectedAsNotFound(() -> petService.registerPet(outsiderId, newPet(familyId)));
+        assertRejectedAsNotFound(() -> petService.registerPet(outsiderId, familyId, newPet()));
         assertThat(petRepository.count()).isZero();
     }
 
@@ -82,9 +82,9 @@ class PetServiceTest {
     void 가족장이_반려동물의_정보를_수정하면_바뀐다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
 
-        var pet = petService.updatePet(leaderId, updatePet(familyId, petId, "나비"));
+        var pet = petService.updatePet(leaderId, familyId, updatePet(petId, "나비"));
 
         assertThat(pet.getName().value()).isEqualTo("나비");
     }
@@ -94,11 +94,11 @@ class PetServiceTest {
     void 가족장이_아닌_구성원도_반려동물의_정보를_수정하면_바뀐다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
         var memberId = saveMember();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
-        var pet = petService.updatePet(memberId, updatePet(familyId, petId, "나비"));
+        var pet = petService.updatePet(memberId, familyId, updatePet(petId, "나비"));
 
         assertThat(pet.getName().value()).isEqualTo("나비");
     }
@@ -108,10 +108,10 @@ class PetServiceTest {
     void 구성원이_아닌_회원이_반려동물의_정보를_수정하면_리소스를_찾을_수_없다고_거절하고_바뀌지_않는다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
         var outsiderId = saveMember();
 
-        assertRejectedAsNotFound(() -> petService.updatePet(outsiderId, updatePet(familyId, petId, "나비")));
+        assertRejectedAsNotFound(() -> petService.updatePet(outsiderId, familyId, updatePet(petId, "나비")));
         assertThat(petRepository.findById(petId))
             .hasValueSatisfying(pet -> assertThat(pet.getName().value()).isEqualTo("보리"));
     }
@@ -121,7 +121,7 @@ class PetServiceTest {
     void 가족장이_반려동물을_삭제하면_가족의_반려동물_목록에_없다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
 
         petService.deletePet(leaderId, familyId, petId);
 
@@ -133,7 +133,7 @@ class PetServiceTest {
     void 가족장이_아닌_구성원이_반려동물을_삭제하면_권한이_없다고_거절하고_삭제되지_않는다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
         var memberId = saveMember();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
@@ -150,7 +150,7 @@ class PetServiceTest {
     void 가족장이_반려동물을_별로_보내면_가족의_반려동물_목록에_없고_별로_보낸_반려동물_목록에_있다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
 
         var sent = petService.sendPetToStar(leaderId, familyId, petId);
 
@@ -165,7 +165,7 @@ class PetServiceTest {
     void 가족장이_아닌_구성원도_별로_보낸_반려동물_목록을_본다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
         petService.sendPetToStar(leaderId, familyId, petId);
         var memberId = saveMember();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
@@ -181,7 +181,7 @@ class PetServiceTest {
     void 별로_보낸_반려동물이_없는_가족의_별로_보낸_반려동물_목록은_빈_목록이다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        petService.registerPet(leaderId, newPet(familyId));
+        petService.registerPet(leaderId, familyId, newPet());
 
         assertThat(petService.findStarPets(leaderId, familyId)).isEmpty();
     }
@@ -200,7 +200,7 @@ class PetServiceTest {
     void 가족장이_아닌_구성원이_반려동물을_별로_보내면_권한이_없다고_거절하고_가족의_반려동물_목록에_그대로_있다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
         var memberId = saveMember();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
@@ -214,7 +214,7 @@ class PetServiceTest {
     void 가족장이_별로_보낸_반려동물을_되돌리면_가족의_반려동물_목록에_있고_별로_보낸_반려동물_목록에_없다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
         petService.sendPetToStar(leaderId, familyId, petId);
 
         petService.bringPetBack(leaderId, familyId, petId);
@@ -229,7 +229,7 @@ class PetServiceTest {
     void 가족장이_아닌_구성원이_별로_보낸_반려동물을_되돌리면_권한이_없다고_거절하고_별로_보낸_반려동물_목록에_그대로_있다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
-        var petId = petService.registerPet(leaderId, newPet(familyId)).getId();
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
         petService.sendPetToStar(leaderId, familyId, petId);
         var memberId = saveMember();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
@@ -247,8 +247,8 @@ class PetServiceTest {
             );
     }
 
-    private UpdatePet updatePet(Long familyId, Long petId, String name) {
-        return UpdatePet.of(familyId, petId, PetType.CAT, name, PetIcon.ICON_2);
+    private UpdatePet updatePet(Long petId, String name) {
+        return UpdatePet.of(petId, PetType.CAT, name, PetIcon.ICON_2);
     }
 
     private void assertRejectedAsNotFound(ThrowingCallable call) {
@@ -259,8 +259,8 @@ class PetServiceTest {
             );
     }
 
-    private NewPet newPet(Long familyId) {
-        return NewPet.of(familyId, PetType.DOG, "보리", PetIcon.ICON_1);
+    private NewPet newPet() {
+        return NewPet.of(PetType.DOG, "보리", PetIcon.ICON_1);
     }
 
     private Long createFamily(Long leaderId) {

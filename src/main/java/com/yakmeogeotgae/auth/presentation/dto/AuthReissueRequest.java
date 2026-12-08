@@ -1,6 +1,6 @@
 package com.yakmeogeotgae.auth.presentation.dto;
 
-import com.yakmeogeotgae.auth.application.dto.ReissueRefreshToken;
+import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 

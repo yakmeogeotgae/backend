@@ -73,6 +73,29 @@ class ArchitectureTest {
         .allowEmptyShould(true);
 
     @ArchTest
+    static final ArchRule 도메인_인프라_외부_연동_계층은_입력_DTO를_참조하지_않는다 = noClasses().that()
+        .resideInAnyPackage(ROOT + "..domain..", ROOT + "..infrastructure..", ROOT + "..external..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage(ROOT + "..input..")
+        .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 입력_DTO는_도메인_계층이_아닌_계층과_shared를_참조하지_않는다 = noClasses().that()
+        .resideInAPackage(ROOT + "..input..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(
+            ROOT + ".shared..",
+            ROOT + "..presentation..",
+            ROOT + "..application..",
+            ROOT + "..implement..",
+            ROOT + "..infrastructure..",
+            ROOT + "..external.."
+        )
+        .allowEmptyShould(true);
+
+    @ArchTest
     static final ArchRule 응용_계층의_클래스는_다른_응용_계층의_클래스를_부르지_않는다 = noClasses().that()
         .resideInAPackage(ROOT + "..application..")
         .should(callAnotherApplicationClass())
@@ -106,7 +129,7 @@ class ArchitectureTest {
         .beFreeOfCycles()
         .allowEmptyShould(true);
 
-    /** 입력 DTO는 값이라 호출의 대상에서 뺀다. 중첩 클래스는 바깥 클래스와 한 클래스로 본다. */
+    /** 응용 계층의 DTO는 값이라 호출의 대상에서 뺀다. 중첩 클래스는 바깥 클래스와 한 클래스로 본다. */
     private static ArchCondition<JavaClass> callAnotherApplicationClass() {
         DescribedPredicate<JavaClass> application = JavaClass.Predicates.resideInAPackage(ROOT + "..application..");
         DescribedPredicate<JavaClass> dto = JavaClass.Predicates.resideInAPackage(ROOT + "..application..dto..");

@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.member.application.dto;
+package com.yakmeogeotgae.member.input;
 
 import java.util.Map;
 import lombok.AccessLevel;

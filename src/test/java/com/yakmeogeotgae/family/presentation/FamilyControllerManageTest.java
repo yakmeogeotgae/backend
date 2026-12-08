@@ -9,8 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.family.application.FamilyService;
-import com.yakmeogeotgae.family.application.dto.RenameFamily;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.input.RenameFamily;
 import com.yakmeogeotgae.family.presentation.dto.FamilyRenameRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;

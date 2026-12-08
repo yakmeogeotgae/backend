@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.auth.FakeSocialTokenClients;
-import com.yakmeogeotgae.auth.application.dto.LoginCredential;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.domain.SocialAccount;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
@@ -13,6 +12,7 @@ import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
+import com.yakmeogeotgae.auth.input.LoginCredential;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;

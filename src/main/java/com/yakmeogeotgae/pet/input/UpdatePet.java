@@ -1,4 +1,4 @@
-package com.yakmeogeotgae.pet.application.dto;
+package com.yakmeogeotgae.pet.input;
 
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
@@ -7,16 +7,14 @@ import lombok.Builder;
 
 @Builder(access = AccessLevel.PRIVATE)
 public record UpdatePet(
-    Long familyId,
     Long petId,
     PetType type,
     String name,
     PetIcon icon
 ) {
 
-    public static UpdatePet of(Long familyId, Long petId, PetType type, String name, PetIcon icon) {
+    public static UpdatePet of(Long petId, PetType type, String name, PetIcon icon) {
         return UpdatePet.builder()
-            .familyId(familyId)
             .petId(petId)
             .type(type)
             .name(name)

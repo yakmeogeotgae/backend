@@ -13,6 +13,8 @@ import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.member.input.NewMemberProfile;
+import com.yakmeogeotgae.member.input.NewSignUpConsent;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +38,8 @@ class SignUpManagerTest {
     @Covers("15:AC-1")
     @Test
     void 리프레시_토큰을_저장하지_못하면_회원과_소셜_계정도_남지_않는다() {
-        Member newMember = memberManager.newMember("콩이 누나", ProfileIcon.ICON_1, true, true, true);
+        Member newMember = memberManager
+            .newMember(NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1), NewSignUpConsent.of(true, true, true));
         SocialIdentity identity = new SocialIdentity(SocialProvider.KAKAO, "1001");
         doThrow(new IllegalStateException("저장 실패")).when(refreshTokenManager).issue(any());
 
