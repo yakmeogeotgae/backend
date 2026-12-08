@@ -9,6 +9,7 @@ import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetIcon;
+import com.yakmeogeotgae.pet.domain.PetLifeStatus;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
@@ -16,7 +17,10 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -199,6 +203,138 @@ class PetManagerTest {
         var registered = petManager.register(familyId, PetType.DOG, "보리", PetIcon.ICON_1);
 
         assertThat(registered.getId()).isNotNull();
+    }
+
+    @Covers({"109:AC-1", "R-PET-6"})
+    @Test
+    void 반려동물을_별로_보내면_별로_보냄과_별로_보낸_시각이_남고_삭제되지_않는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId, "보리").getId();
+        var before = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+
+        var sent = petManager.sendToStar(familyId, petId);
+
+        assertThat(sent.getId()).isEqualTo(petId);
+        assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> {
+            assertThat(pet.getLifeStatus()).isEqualTo(PetLifeStatus.IN_STAR);
+            assertThat(pet.getSentToStarAt()).isBetween(before, LocalDateTime.now().plusNanos(1_000));
+            assertThat(pet.isDeleted()).isFalse();
+        });
+    }
+
+    @Covers("109:AC-8")
+    @Test
+    void 이미_별로_보낸_반려동물을_다시_별로_보내면_리소스를_찾을_수_없다고_거절하고_별로_보낸_시각이_그대로다() {
+        var familyId = saveFamily();
+        var inStar = saveStarPet(familyId, "보리");
+
+        assertRejectedAsNotFound(() -> petManager.sendToStar(familyId, inStar.getId()));
+        assertThat(petRepository.findById(inStar.getId())).hasValueSatisfying(pet -> {
+            assertThat(pet.getLifeStatus()).isEqualTo(PetLifeStatus.IN_STAR);
+            assertThat(pet.getSentToStarAt()).isEqualTo(inStar.getSentToStarAt());
+        });
+    }
+
+    @Covers("109:AC-4")
+    @Test
+    void 별로_보낸_반려동물을_되돌리면_함께_있음이_남고_별로_보낸_시각이_없다() {
+        var familyId = saveFamily();
+        var petId = saveStarPet(familyId, "보리").getId();
+
+        petManager.bringBack(familyId, petId);
+
+        assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> {
+            assertThat(pet.getLifeStatus()).isEqualTo(PetLifeStatus.WITH_FAMILY);
+            assertThat(pet.getSentToStarAt()).isNull();
+        });
+    }
+
+    @Covers("109:AC-8")
+    @Test
+    void 별로_보내지_않은_반려동물을_되돌리면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId, "보리").getId();
+
+        assertRejectedAsNotFound(() -> petManager.bringBack(familyId, petId));
+        assertThat(petRepository.findById(petId))
+            .hasValueSatisfying(pet -> assertThat(pet.getLifeStatus()).isEqualTo(PetLifeStatus.WITH_FAMILY));
+    }
+
+    @Covers({"109:AC-6", "R-PET-3"})
+    @ParameterizedTest
+    @ValueSource(strings = {"Bori", "BORI"})
+    void 별로_보낸_반려동물과_같은_이름이나_대소문자만_다른_이름으로_등록하면_거절하고_새로_남지_않는다(String name) {
+        var familyId = saveFamily();
+        saveStarPet(familyId, "Bori");
+
+        assertThatThrownBy(() -> petManager.register(familyId, PetType.DOG, name, PetIcon.ICON_1))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PET_NAME_DUPLICATED)
+            );
+        assertThat(petRepository.count()).isOne();
+    }
+
+    @Covers({"109:AC-6", "R-PET-3"})
+    @ParameterizedTest
+    @ValueSource(strings = {"Bori", "BORI"})
+    void 별로_보낸_반려동물과_같은_이름이나_대소문자만_다른_이름으로_수정하면_거절하고_값이_바뀌지_않는다(String name) {
+        var familyId = saveFamily();
+        saveStarPet(familyId, "Bori");
+        var petId = savePet(familyId, "나비").getId();
+
+        assertThatThrownBy(() -> petManager.update(familyId, petId, PetType.CAT, name, PetIcon.ICON_2))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PET_NAME_DUPLICATED)
+            );
+        assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> {
+            assertThat(pet.getType()).isEqualTo(PetType.DOG);
+            assertThat(pet.getName().value()).isEqualTo("나비");
+            assertThat(pet.getIcon()).isEqualTo(PetIcon.ICON_1);
+        });
+    }
+
+    @Covers({"109:AC-7", "R-PET-8"})
+    @Test
+    void 별로_보낸_반려동물을_수정하면_리소스를_찾을_수_없다고_거절하고_값이_바뀌지_않는다() {
+        var familyId = saveFamily();
+        var petId = saveStarPet(familyId, "보리").getId();
+
+        assertRejectedAsNotFound(() -> petManager.update(familyId, petId, PetType.CAT, "나비", PetIcon.ICON_2));
+        assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> {
+            assertThat(pet.getType()).isEqualTo(PetType.DOG);
+            assertThat(pet.getName().value()).isEqualTo("보리");
+            assertThat(pet.getIcon()).isEqualTo(PetIcon.ICON_1);
+        });
+    }
+
+    @Covers({"109:AC-7", "R-PET-8"})
+    @Test
+    void 별로_보낸_반려동물을_삭제하면_리소스를_찾을_수_없다고_거절하고_삭제되지_않는다() {
+        var familyId = saveFamily();
+        var petId = saveStarPet(familyId, "보리").getId();
+
+        assertRejectedAsNotFound(() -> petManager.delete(familyId, petId));
+        assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> assertThat(pet.isDeleted()).isFalse());
+    }
+
+    private void assertRejectedAsNotFound(ThrowingCallable call) {
+        assertThatThrownBy(call)
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+    }
+
+    private Pet saveStarPet(Long familyId, String name) {
+        return petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name(name)
+                .inStar()
+                .create()
+        );
     }
 
     private Pet savePet(Long familyId, String name) {

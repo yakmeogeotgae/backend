@@ -4,6 +4,7 @@ import com.yakmeogeotgae.pet.application.PetService;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
 import com.yakmeogeotgae.pet.presentation.dto.PetResponse;
+import com.yakmeogeotgae.pet.presentation.dto.PetSendToStarRequest;
 import com.yakmeogeotgae.pet.presentation.dto.PetUpdateRequest;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
@@ -71,6 +72,42 @@ class PetController extends PetControllerDocs {
         @PathVariable Long petId
     ) {
         petService.deletePet(memberId, familyId, petId);
+
+        return ApiResponse.success();
+    }
+
+    @Override
+    @PostMapping("/families/{familyId}/star-pets")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<PetResponse> sendPetToStar(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @Valid @RequestBody PetSendToStarRequest request
+    ) {
+        Pet pet = petService.sendPetToStar(memberId, familyId, request.petId());
+
+        return ApiResponse.success(PetResponse.from(pet));
+    }
+
+    @Override
+    @GetMapping("/families/{familyId}/star-pets")
+    public ApiResponse<List<PetResponse>> findStarPets(@AuthMember Long memberId, @PathVariable Long familyId) {
+        List<PetResponse> starPets = petService.findStarPets(memberId, familyId)
+            .stream()
+            .map(PetResponse::from)
+            .toList();
+
+        return ApiResponse.success(starPets);
+    }
+
+    @Override
+    @DeleteMapping("/families/{familyId}/star-pets/{petId}")
+    public ApiResponse<Void> bringPetBack(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long petId
+    ) {
+        petService.bringPetBack(memberId, familyId, petId);
 
         return ApiResponse.success();
     }
