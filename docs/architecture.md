@@ -84,6 +84,8 @@ com.yakmeogeotgae/
 - `member`는 다른 도메인을 참조**할 수 있다**. 이 참조는 순환을 **만들 수 있다**(ADR-0015). 위의 `auth`의 금지는 그대로다.
 - `pet`은 `family`를 참조**할 수 있다**(ADR-0016).
 - `family`는 `pet`을 **절대** 참조해서는 안 된다(ADR-0016).
+- `medication`은 `family`를 참조**할 수 있다**(ADR-0018).
+- `family`는 `medication`을 **절대** 참조해서는 안 된다(ADR-0018).
 
 다른 도메인 사이의 참조 방향은 정하지 않았다.
 
