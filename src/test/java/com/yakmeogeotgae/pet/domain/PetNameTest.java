@@ -18,7 +18,7 @@ class PetNameTest {
     @Covers({"107:AC-2", "R-PET-3"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "  보리  |보리",
+        "'  보리  '|보리",
         "큰   보리|큰 보리"
     })
     void 앞뒤의_공백은_지우고_글자_사이의_연속한_공백은_한_칸으로_줄여_저장한다(String input, String expected) {

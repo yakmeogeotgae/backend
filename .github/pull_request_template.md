@@ -1,4 +1,5 @@
-<!-- 제목: 종류: 요약 (#번호) (종류: feat, fix, chore, docs, refactor, test, style, perf, ci, build, revert) -->
+<!-- 제목: 종류: 요약 (#번호) (종류: feat, fix, chore, docs, refactor, test, style, perf, ci, build, revert)
+요약은 "~한다"가 아닌 명사로 끝낸다 (예: "반려동물을 등록한다" → "반려동물 등록 추가") -->
 
 ## 관련 이슈
 <!-- 머지 시 이슈가 자동으로 닫힙니다 -->
