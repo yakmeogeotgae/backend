@@ -23,7 +23,7 @@ class TestDatabaseContextCustomizerFactoryTest {
         assertThat(properties).containsOnly(
             entry(
                 "spring.datasource.url",
-                "jdbc:h2:mem:yakmeogeotgae-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH"
+                "jdbc:h2:mem:yakmeogeotgae-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;TIME ZONE=Asia/Seoul"
             ),
             entry("spring.datasource.username", "sa"),
             entry("spring.datasource.password", ""),
