@@ -1,7 +1,7 @@
 # Spec: 처방 걸기
 
 - 상태: 승인
-- 관련: ADR-0005, ADR-0018, ADR-0019, `docs/domain/medication.md` R-MED-4, R-MED-5, R-MED-6, R-MED-19, R-MED-20, R-MED-21, `docs/spec/121-medicine-register.md`, `features/prescription.md` 약을 걸어 처방한다, `policy/prescription.md` RX-3 처방의 상세, RX-4 처방의 독립, RX-5 계속 먹이는 약, RX-9 아플 때만 먹이는 약, RX-11 반복 일정, RX-12 시작일, RX-15 용량 단위와 양, RX-17 같은 약의 중복 처방, RX-18 약과 처방의 관리 권한, `policy/pet.md` PET-6 별로 보내기, PET-10 별로 보낸 반려동물 보기
+- 관련: ADR-0005, ADR-0012, ADR-0018, ADR-0019, `docs/domain/medication.md` R-MED-4, R-MED-5, R-MED-6, R-MED-19, R-MED-20, R-MED-21, `docs/spec/121-medicine-register.md`, `features/prescription.md` 약을 걸어 처방한다, `policy/prescription.md` RX-3 처방의 상세, RX-4 처방의 독립, RX-5 계속 먹이는 약, RX-9 아플 때만 먹이는 약, RX-11 반복 일정, RX-12 시작일, RX-15 용량 단위와 양, RX-17 같은 약의 중복 처방, RX-18 약과 처방의 관리 권한, `policy/pet.md` PET-6 별로 보내기, PET-10 별로 보낸 반려동물 보기
 
 ## 목표
 가족의 구성원이 가족의 약 목록에 있는 약을 반려동물에게 걸고, 반복 일정, 복용 시각과 양, 시작일, 끝나는 날을 정한다.
@@ -115,4 +115,4 @@ Authorization: Bearer 액세스 토큰
 | 테이블 | 변경 |
 |---|---|
 | `prescription` | `pet_id`(필수, `pet` 참조), `medicine_id`(필수, `medicine` 참조), `repeat_type`(`VARCHAR(30)`, 필수), `weekdays`(`VARCHAR(70)`. 요일을 쉼표로 이은 값), `interval_days`(`INTEGER`), `day_of_month`(`INTEGER`), `start_date`(`DATE`, 필수), `end_date`(`DATE`)를 더한다. (`pet_id`, `medicine_id`)에 인덱스를 둔다 |
-| `prescription_dose_time` (새 테이블) | `prescription_id`(필수, `prescription` 참조), `dose_time`(`TIME`, 필수), `amount`(`NUMERIC(4, 1)`, 필수). (`prescription_id`, `dose_time`)이 기본 키다 |
+| `prescription_dose_time` (새 테이블) | `BaseEntity`의 컬럼, `prescription_id`(필수, `prescription` 참조), `dose_time`(`TIME`, 필수), `amount`(`NUMERIC(4, 1)`, 필수). `prescription_id`와 `dose_time`의 짝은 유일하다(R-MED-5) |
