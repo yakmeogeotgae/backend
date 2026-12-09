@@ -36,38 +36,42 @@
 - 기록은 남긴 회원을 가리킨다.
 
 ## 애그리거트
-- 약 (루트: 약)
-- 처방 (루트: 처방. 반복 일정, 복용 시각)
-- 복용 (루트: 복용. 기록)
+### 약 (`Medicine`, 루트: 약)
+#### 속성
+- 가족 id (`familyId`): 가족을 가리키는 식별자 (R-MED-1)
+- 약 이름 (`name`): 값 객체 `MedicineName`. 길이와 문자의 규칙을 스스로 지킨다 (R-MED-2)
+- 단위 (`unit`): `TABLET`, `ML`, `MG`, `PACKET`, `CAPSULE`, `DROP`, `PIECE`, `SPOON`, `TIMES` (R-MED-4)
+- 메모 (`memo`): 선택. 길이의 규칙을 스스로 지킨다 (R-MED-18)
 
-### 약 (루트: 약)
-| 구분 | 이름 | 내용 |
-|---|---|---|
-| 속성 | 가족 | 가족을 식별자로 가리킨다 (R-MED-1) |
-| 속성 | 약 이름 | 값 객체 `MedicineName` (R-MED-2) |
-| 속성 | 단위 | 정한 단위 중 하나 (R-MED-4) |
-| 속성 | 메모 | 선택. 길이의 규칙을 스스로 지킨다 (R-MED-18) |
-| 값 객체 | `MedicineName` | 길이와 문자의 규칙을 스스로 지킨다 (R-MED-2) |
-| 행위 | 등록 (`register`) | 가족, 약 이름, 단위, 메모를 받는다 (R-MED-1, R-MED-2, R-MED-4, R-MED-18) |
+#### 행위
+- 등록 (`register`): 가족, 약 이름, 단위, 메모를 받는다 (R-MED-1, R-MED-2, R-MED-4, R-MED-18)
 
-## 불변식
-| 번호 | 불변식 | 근거 |
-|---|---|---|
-| R-MED-1 | 약 목록은 가족 사이에 공유하지 않는다 | `policy/prescription.md` RX-2 약 목록의 소유 |
-| R-MED-2 | 약 이름은 이름의 규칙을 지키고, 한 가족 안에서 겹치지 않는다 | `policy/prescription.md` RX-16 약 이름 |
-| R-MED-3 | 처방한 적이 있는 약은 이름과 단위가 바뀌지 않고 삭제되지 않는다 | `policy/prescription.md` RX-22 약 수정, RX-19 약 삭제 |
-| R-MED-4 | 단위와 양은 정한 범위의 값이다 | `policy/prescription.md` RX-15 용량 단위와 양 |
-| R-MED-5 | 한 처방에는 같은 복용 시각이 없다 | `policy/prescription.md` RX-11 반복 일정 |
-| R-MED-6 | 한 반려동물의 같은 약은 진행 중인 처방이 많아야 하나다 | `policy/prescription.md` RX-17 같은 약의 중복 처방 |
-| R-MED-7 | 시작일 전, 처방을 걸거나 다시 활성화한 시점의 앞, 종료한 기간에 해당하는 복용은 생기지 않는다 | `policy/prescription.md` RX-12 시작일, RX-8 재활성화의 시작 |
-| R-MED-8 | 처방을 다시 활성화해도 같은 예정 시각의 복용이 두 번 생기지 않는다 | `policy/prescription.md` RX-8 재활성화의 시작 |
-| R-MED-9 | 처방을 수정하거나 종료해도 지난 복용과 이미 남긴 기록은 바뀌거나 없어지지 않는다 | `policy/prescription.md` RX-14 처방 수정, RX-21 종료할 때 남은 복용, RX-7 종료한 처방의 기록 |
-| R-MED-10 | 사람이 남긴 기록이 있는 처방은 삭제하지 않는다 | `policy/prescription.md` RX-20 잘못 건 처방의 삭제 |
-| R-MED-11 | 복용 하나에서 취소하지 않은 기록은 많아야 하나이고, 먼저 남긴 것이 남는다 | `policy/dose.md` DOSE-3 동시 기록 |
-| R-MED-12 | 복용은 반려동물마다 따로다 | `policy/dose.md` DOSE-9 여러 반려동물의 같은 약 |
-| R-MED-13 | 먹임, 건너뛰기, 취소는 정한 시간 안에서만 한다 | `policy/dose.md` DOSE-12 미리 기록, DOSE-14 기록의 기한, DOSE-15 건너뛰기, DOSE-7 취소 |
-| R-MED-14 | 실제 먹인 시각은 정한 범위 안이다 | `policy/dose.md` DOSE-13 실제 먹인 시각 |
-| R-MED-15 | 기록은 남긴 사람만 취소하고, 취소한 흔적은 남는다 | `policy/dose.md` DOSE-7 취소 |
-| R-MED-16 | 기록이 없는 복용의 상태는 예정 시각에서 지난 시간이 정한다 | `policy/dose.md` DOSE-5 놓침의 기준, DOSE-8 취소 뒤의 상태 |
-| R-MED-17 | 약을 삭제하는 일은 가족장만 한다 | `policy/prescription.md` RX-18 약과 처방의 관리 권한 |
-| R-MED-18 | 약의 메모는 정한 길이 안이다 | `policy/prescription.md` RX-10 약 정보 |
+#### 규칙
+- R-MED-1: 약 목록은 가족 사이에 공유하지 않는다 (`policy/prescription.md` RX-2 약 목록의 소유)
+- R-MED-2: 약 이름은 이름의 규칙을 지키고, 한 가족 안에서 겹치지 않는다 (`policy/prescription.md` RX-16 약 이름)
+- R-MED-3: 처방한 적이 있는 약은 이름과 단위가 바뀌지 않고 삭제되지 않는다 (`policy/prescription.md` RX-22 약 수정, RX-19 약 삭제)
+- R-MED-4: 단위와 양은 정한 범위의 값이다 (`policy/prescription.md` RX-15 용량 단위와 양)
+- R-MED-17: 약을 삭제하는 일은 가족장만 한다 (`policy/prescription.md` RX-18 약과 처방의 관리 권한)
+- R-MED-18: 약의 메모는 정한 길이 안이다 (`policy/prescription.md` RX-10 약 정보)
+
+### 처방 (`Prescription`, 루트: 처방)
+처방은 반복 일정과 복용 시각을 가진다. 속성과 행위는 정하지 않았다.
+
+#### 규칙
+- R-MED-5: 한 처방에는 같은 복용 시각이 없다 (`policy/prescription.md` RX-11 반복 일정)
+- R-MED-6: 한 반려동물의 같은 약은 진행 중인 처방이 많아야 하나다 (`policy/prescription.md` RX-17 같은 약의 중복 처방)
+- R-MED-9: 처방을 수정하거나 종료해도 지난 복용과 이미 남긴 기록은 바뀌거나 없어지지 않는다 (`policy/prescription.md` RX-14 처방 수정, RX-21 종료할 때 남은 복용, RX-7 종료한 처방의 기록)
+- R-MED-10: 사람이 남긴 기록이 있는 처방은 삭제하지 않는다 (`policy/prescription.md` RX-20 잘못 건 처방의 삭제)
+
+### 복용 (`Dose`, 루트: 복용)
+복용은 기록을 가진다. 속성과 행위는 정하지 않았다.
+
+#### 규칙
+- R-MED-7: 시작일 전, 처방을 걸거나 다시 활성화한 시점의 앞, 종료한 기간에 해당하는 복용은 생기지 않는다 (`policy/prescription.md` RX-12 시작일, RX-8 재활성화의 시작)
+- R-MED-8: 처방을 다시 활성화해도 같은 예정 시각의 복용이 두 번 생기지 않는다 (`policy/prescription.md` RX-8 재활성화의 시작)
+- R-MED-11: 복용 하나에서 취소하지 않은 기록은 많아야 하나이고, 먼저 남긴 것이 남는다 (`policy/dose.md` DOSE-3 동시 기록)
+- R-MED-12: 복용은 반려동물마다 따로다 (`policy/dose.md` DOSE-9 여러 반려동물의 같은 약)
+- R-MED-13: 먹임, 건너뛰기, 취소는 정한 시간 안에서만 한다 (`policy/dose.md` DOSE-12 미리 기록, DOSE-14 기록의 기한, DOSE-15 건너뛰기, DOSE-7 취소)
+- R-MED-14: 실제 먹인 시각은 정한 범위 안이다 (`policy/dose.md` DOSE-13 실제 먹인 시각)
+- R-MED-15: 기록은 남긴 사람만 취소하고, 취소한 흔적은 남는다 (`policy/dose.md` DOSE-7 취소)
+- R-MED-16: 기록이 없는 복용의 상태는 예정 시각에서 지난 시간이 정한다 (`policy/dose.md` DOSE-5 놓침의 기준, DOSE-8 취소 뒤의 상태)
