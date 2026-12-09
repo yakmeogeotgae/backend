@@ -1,7 +1,7 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import com.yakmeogeotgae.medication.application.PrescriptionService;
-import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
@@ -30,7 +30,7 @@ class PrescriptionController extends PrescriptionControllerDocs {
         @PathVariable Long petId,
         @Valid @RequestBody PrescriptionCreateRequest request
     ) {
-        Prescription prescription = prescriptionService.prescribe(
+        PrescriptionWithDoseTimes prescription = prescriptionService.prescribe(
             memberId,
             familyId,
             petId,

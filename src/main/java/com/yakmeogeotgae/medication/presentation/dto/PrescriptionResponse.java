@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.presentation.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
@@ -47,7 +48,8 @@ public record PrescriptionResponse(
     LocalDate endDate
 ) {
 
-    public static PrescriptionResponse from(Prescription prescription) {
+    public static PrescriptionResponse from(PrescriptionWithDoseTimes prescriptionWithDoseTimes) {
+        Prescription prescription = prescriptionWithDoseTimes.prescription();
         RepeatRule repeatRule = prescription.getRepeatRule();
 
         return PrescriptionResponse.builder()
@@ -59,7 +61,7 @@ public record PrescriptionResponse(
             .intervalDays(repeatRule.intervalDays())
             .dayOfMonth(repeatRule.dayOfMonth())
             .doseTimes(
-                prescription.getDoseTimes()
+                prescriptionWithDoseTimes.doseTimes()
                     .stream()
                     .map(DoseTimeResponse::from)
                     .toList()

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.medication.application.PrescriptionService;
+import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
@@ -66,20 +67,20 @@ class PrescriptionControllerTest {
             LocalDate.of(2026, 12, 31)
         );
         given(prescriptionService.prescribe(7L, 1L, 5L, newPrescription)).willReturn(
-            PrescriptionFixture.prescription()
-                .id(10L)
-                .petId(5L)
-                .medicineId(3L)
-                .repeatRule(new RepeatRule(RepeatType.WEEKDAYS, List.of(MONDAY, THURSDAY), null, null))
-                .doseTimes(
-                    List.of(
-                        new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE),
-                        new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
-                    )
+            PrescriptionWithDoseTimes.of(
+                PrescriptionFixture.prescription()
+                    .id(10L)
+                    .petId(5L)
+                    .medicineId(3L)
+                    .repeatRule(new RepeatRule(RepeatType.WEEKDAYS, List.of(MONDAY, THURSDAY), null, null))
+                    .startDate(START_DATE)
+                    .endDate(LocalDate.of(2026, 12, 31))
+                    .create(),
+                List.of(
+                    new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE),
+                    new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
                 )
-                .startDate(START_DATE)
-                .endDate(LocalDate.of(2026, 12, 31))
-                .create()
+            )
         );
 
         assertThat(prescribe("""
@@ -117,11 +118,14 @@ class PrescriptionControllerTest {
     @Test
     void 며칠마다의_처방을_끝나는_날_없이_걸면_응답에_날수만_있고_요일과_날짜와_끝나는_날이_없다() {
         given(prescriptionService.prescribe(anyLong(), anyLong(), anyLong(), any())).willReturn(
-            PrescriptionFixture.prescription()
-                .id(10L)
-                .repeatRule(new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, null))
-                .startDate(START_DATE)
-                .create()
+            PrescriptionWithDoseTimes.of(
+                PrescriptionFixture.prescription()
+                    .id(10L)
+                    .repeatRule(new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, null))
+                    .startDate(START_DATE)
+                    .create(),
+                List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
+            )
         );
 
         assertThat(prescribe("""

@@ -4,15 +4,10 @@ import static java.util.Objects.requireNonNull;
 
 import com.yakmeogeotgae.shared.entity.BaseEntity;
 import com.yakmeogeotgae.shared.error.CustomException;
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
-import jakarta.persistence.JoinColumn;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -33,11 +28,6 @@ public class Prescription extends BaseEntity {
     @Embedded
     private RepeatRule repeatRule;
 
-    @Getter(AccessLevel.NONE)
-    @ElementCollection
-    @CollectionTable(name = "prescription_dose_time", joinColumns = @JoinColumn(name = "prescription_id"))
-    private List<DoseTime> doseTimes = new ArrayList<>();
-
     @Column(nullable = false)
     private LocalDate startDate;
 
@@ -46,7 +36,7 @@ public class Prescription extends BaseEntity {
 
     /**
      * 반려동물에게 약을 건다. 복용 시각은 하나 이상이고 같은 시각이 없다(R-MED-5). 시작일은 오늘보다 앞이 아니고(R-MED-19), 끝나는 날은 시작일보다 앞이 아니다
-     * (R-MED-20).
+     * (R-MED-20). 복용 시각은 검사만 하고 갖지 않는다. 복용 시각은 {@link PrescriptionDoseTime}이 가진다.
      */
     public static Prescription prescribe(
         Long petId,
@@ -67,18 +57,10 @@ public class Prescription extends BaseEntity {
         prescription.petId = requireNonNull(petId, "petId");
         prescription.medicineId = requireNonNull(medicineId, "medicineId");
         prescription.repeatRule = requireNonNull(repeatRule, "repeatRule");
-        prescription.doseTimes = new ArrayList<>(doseTimes);
         prescription.startDate = startDate;
         prescription.endDate = endDate;
 
         return prescription;
-    }
-
-    /** 복용 시각을 이른 시각부터 돌려준다. */
-    public List<DoseTime> getDoseTimes() {
-        return doseTimes.stream()
-            .sorted(Comparator.comparing(DoseTime::time))
-            .toList();
     }
 
     private static void validate(List<DoseTime> doseTimes, LocalDate startDate, LocalDate endDate, LocalDate today) {

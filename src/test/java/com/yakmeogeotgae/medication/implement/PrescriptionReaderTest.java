@@ -1,0 +1,98 @@
+package com.yakmeogeotgae.medication.implement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
+import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.pet.fixture.PetFixture;
+import com.yakmeogeotgae.pet.infrastructure.PetRepository;
+import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.IntegrationTest;
+import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+
+@IntegrationTest
+@RequiredArgsConstructor
+class PrescriptionReaderTest {
+
+    private final PrescriptionReader prescriptionReader;
+    private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+    private final MedicineRepository medicineRepository;
+    private final PetRepository petRepository;
+    private final FamilyRepository familyRepository;
+    private final MemberRepository memberRepository;
+
+    @Covers("123:AC-4")
+    @Test
+    void 처방의_복용_시각을_찾으면_그_처방의_시각과_양이_이른_시각부터_돌아온다() {
+        var familyId = saveFamily();
+        var medicineId = saveMedicine(familyId);
+        var bori = savePrescription(savePet(familyId, "보리"), medicineId);
+        var nabi = savePrescription(savePet(familyId, "나비"), medicineId);
+        var evening = new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"));
+        var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
+        prescriptionDoseTimeRepository.saveAllAndFlush(
+            List.of(
+                PrescriptionDoseTime.of(bori, evening),
+                PrescriptionDoseTime.of(bori, morning),
+                PrescriptionDoseTime.of(nabi, new DoseTime(LocalTime.of(12, 0), new BigDecimal("2.0")))
+            )
+        );
+
+        var doseTimes = prescriptionReader.findDoseTimes(bori);
+
+        assertThat(doseTimes).containsExactly(morning, evening);
+    }
+
+    private Long savePrescription(Long petId, Long medicineId) {
+        return prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(medicineId)
+                .create()
+        ).getId();
+    }
+
+    private Long saveMedicine(Long familyId) {
+        return medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(familyId)
+                .create()
+        ).getId();
+    }
+
+    private Long savePet(Long familyId, String name) {
+        return petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name(name)
+                .create()
+        ).getId();
+    }
+
+    private Long saveFamily() {
+        Long leaderId = memberRepository.saveAndFlush(
+            MemberFixture.member().create()
+        ).getId();
+
+        return familyRepository.saveAndFlush(
+            FamilyFixture.family()
+                .leaderId(leaderId)
+                .create()
+        ).getId();
+    }
+
+}

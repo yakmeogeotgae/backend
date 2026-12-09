@@ -2,13 +2,17 @@ package com.yakmeogeotgae.medication.application;
 
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
+import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
+import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.implement.MedicineReader;
 import com.yakmeogeotgae.medication.implement.PrescriptionManager;
+import com.yakmeogeotgae.medication.implement.PrescriptionReader;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.implement.PetReader;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,12 +26,19 @@ public class PrescriptionService {
     private final PetReader petReader;
     private final MedicineReader medicineReader;
     private final PrescriptionManager prescriptionManager;
+    private final PrescriptionReader prescriptionReader;
 
-    public Prescription prescribe(Long memberId, Long familyId, Long petId, NewPrescription newPrescription) {
+    public PrescriptionWithDoseTimes prescribe(
+        Long memberId,
+        Long familyId,
+        Long petId,
+        NewPrescription newPrescription
+    ) {
         Family family = familyReader.findAsMember(familyId, memberId);
         Pet pet = petReader.findInFamily(family.getId(), petId);
         Medicine medicine = medicineReader.findInFamily(family.getId(), newPrescription.medicineId());
         Prescription prescription = prescriptionManager.prescribe(pet.getId(), medicine.getId(), newPrescription);
+        List<DoseTime> doseTimes = prescriptionReader.findDoseTimes(prescription.getId());
 
         log.info(
             "[PrescriptionService] 처방 걸기 - prescriptionId={}, petId={}, medicineId={}, memberId={}",
@@ -37,7 +48,7 @@ public class PrescriptionService {
             memberId
         );
 
-        return prescription;
+        return PrescriptionWithDoseTimes.of(prescription, doseTimes);
     }
 
 }

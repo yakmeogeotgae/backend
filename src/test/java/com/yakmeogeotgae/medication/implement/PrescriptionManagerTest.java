@@ -9,10 +9,12 @@ import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
@@ -30,7 +32,6 @@ import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @IntegrationTest
 @RequiredArgsConstructor
@@ -38,11 +39,11 @@ class PrescriptionManagerTest {
 
     private final PrescriptionManager prescriptionManager;
     private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
     private final MedicineRepository medicineRepository;
     private final PetRepository petRepository;
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
-    private final TransactionTemplate transactionTemplate;
 
     @Covers("123:AC-1")
     @Test
@@ -67,21 +68,22 @@ class PrescriptionManagerTest {
 
         var prescribed = prescriptionManager.prescribe(petId, medicineId, newPrescription);
 
-        transactionTemplate.executeWithoutResult(
-            status -> assertThat(prescriptionRepository.findAll()).singleElement().satisfies(prescription -> {
-                assertThat(prescription.getId()).isEqualTo(prescribed.getId());
-                assertThat(prescription.getPetId()).isEqualTo(petId);
-                assertThat(prescription.getMedicineId()).isEqualTo(medicineId);
-                assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.WEEKDAYS);
-                assertThat(prescription.getRepeatRule().weekdays()).containsExactly(MONDAY, THURSDAY);
-                assertThat(prescription.getDoseTimes()).containsExactly(
-                    new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0")),
-                    new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
-                );
-                assertThat(prescription.getStartDate()).isEqualTo(startDate);
-                assertThat(prescription.getEndDate()).isEqualTo(startDate.plusDays(30));
-            })
-        );
+        assertThat(prescriptionRepository.findAll()).singleElement().satisfies(prescription -> {
+            assertThat(prescription.getId()).isEqualTo(prescribed.getId());
+            assertThat(prescription.getPetId()).isEqualTo(petId);
+            assertThat(prescription.getMedicineId()).isEqualTo(medicineId);
+            assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.WEEKDAYS);
+            assertThat(prescription.getRepeatRule().weekdays()).containsExactly(MONDAY, THURSDAY);
+            assertThat(prescription.getStartDate()).isEqualTo(startDate);
+            assertThat(prescription.getEndDate()).isEqualTo(startDate.plusDays(30));
+        });
+        assertThat(prescriptionDoseTimeRepository.findAll())
+            .allSatisfy(doseTime -> assertThat(doseTime.getPrescriptionId()).isEqualTo(prescribed.getId()))
+            .extracting(PrescriptionDoseTime::getDoseTime)
+            .containsExactlyInAnyOrder(
+                new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0")),
+                new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
+            );
     }
 
     @Covers({"123:AC-10", "R-MED-6"})

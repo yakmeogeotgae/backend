@@ -16,7 +16,6 @@ public final class PrescriptionFixture {
     private Long petId = 1L;
     private Long medicineId = 1L;
     private RepeatRule repeatRule = new RepeatRule(RepeatType.DAILY, null, null, null);
-    private List<DoseTime> doseTimes = List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE));
     private LocalDate startDate = LocalDate.now();
     private LocalDate endDate;
 
@@ -48,11 +47,6 @@ public final class PrescriptionFixture {
         return this;
     }
 
-    public PrescriptionFixture doseTimes(List<DoseTime> doseTimes) {
-        this.doseTimes = doseTimes;
-        return this;
-    }
-
     public PrescriptionFixture startDate(LocalDate startDate) {
         this.startDate = startDate;
         return this;
@@ -63,12 +57,13 @@ public final class PrescriptionFixture {
         return this;
     }
 
+    /** 처방은 복용 시각을 갖지 않는다. 걸 때의 검사를 지나는 복용 시각 하나를 넘긴다. */
     public Prescription create() {
         Prescription prescription = Prescription.prescribe(
             petId,
             medicineId,
             repeatRule,
-            doseTimes,
+            List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE)),
             startDate,
             endDate,
             startDate

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
@@ -42,16 +43,17 @@ class PrescriptionServiceTest {
 
     @Covers("123:AC-1")
     @Test
-    void 가족장이_반려동물에게_가족의_약을_걸면_처방이_그_반려동물과_약을_가리킨다() {
+    void 가족장이_반려동물에게_가족의_약을_걸면_처방이_그_반려동물과_약을_가리키고_복용_시각이_함께_돌아온다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
         var petId = savePet(familyId);
         var medicineId = saveMedicine(familyId);
 
-        var prescription = prescriptionService.prescribe(leaderId, familyId, petId, newPrescription(medicineId));
+        var prescribed = prescriptionService.prescribe(leaderId, familyId, petId, newPrescription(medicineId));
 
-        assertThat(prescription.getPetId()).isEqualTo(petId);
-        assertThat(prescription.getMedicineId()).isEqualTo(medicineId);
+        assertThat(prescribed.prescription().getPetId()).isEqualTo(petId);
+        assertThat(prescribed.prescription().getMedicineId()).isEqualTo(medicineId);
+        assertThat(prescribed.doseTimes()).containsExactly(new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0")));
         assertThat(prescriptionRepository.count()).isOne();
     }
 
@@ -64,10 +66,10 @@ class PrescriptionServiceTest {
         var petId = savePet(familyId);
         var medicineId = saveMedicine(familyId);
 
-        var prescription = prescriptionService.prescribe(memberId, familyId, petId, newPrescription(medicineId));
+        var prescribed = prescriptionService.prescribe(memberId, familyId, petId, newPrescription(medicineId));
 
-        assertThat(prescription.getPetId()).isEqualTo(petId);
-        assertThat(prescription.getMedicineId()).isEqualTo(medicineId);
+        assertThat(prescribed.prescription().getPetId()).isEqualTo(petId);
+        assertThat(prescribed.prescription().getMedicineId()).isEqualTo(medicineId);
         assertThat(prescriptionRepository.count()).isOne();
     }
 

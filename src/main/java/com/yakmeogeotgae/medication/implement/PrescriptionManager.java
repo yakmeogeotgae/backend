@@ -2,7 +2,9 @@ package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
@@ -12,14 +14,17 @@ import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
 public class PrescriptionManager {
 
     private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
 
-    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 처방이 있으면 거절한다(R-MED-6). */
+    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 처방이 있으면 거절한다(R-MED-6). 처방과 복용 시각을 함께 저장한다. */
+    @Transactional
     public Prescription prescribe(Long petId, Long medicineId, NewPrescription newPrescription) {
         RepeatRule repeatRule = new RepeatRule(
             newPrescription.repeatType(),
@@ -36,7 +41,7 @@ public class PrescriptionManager {
             throw new CustomException(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE);
         }
 
-        return prescriptionRepository.save(
+        Prescription prescription = prescriptionRepository.save(
             Prescription.prescribe(
                 petId,
                 medicineId,
@@ -47,6 +52,13 @@ public class PrescriptionManager {
                 LocalDate.now()
             )
         );
+        prescriptionDoseTimeRepository.saveAll(
+            doseTimes.stream()
+                .map(doseTime -> PrescriptionDoseTime.of(prescription.getId(), doseTime))
+                .toList()
+        );
+
+        return prescription;
     }
 
 }

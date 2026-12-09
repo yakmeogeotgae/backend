@@ -24,7 +24,7 @@ class PrescriptionTest {
 
     @Covers("123:AC-1")
     @Test
-    void 처방을_걸면_받은_반려동물과_약과_반복_일정과_복용_시각과_시작일과_끝나는_날을_가진다() {
+    void 처방을_걸면_받은_반려동물과_약과_반복_일정과_시작일과_끝나는_날을_가진다() {
         var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, null);
 
         var prescription = Prescription.prescribe(
@@ -40,20 +40,8 @@ class PrescriptionTest {
         assertThat(prescription.getPetId()).isEqualTo(7L);
         assertThat(prescription.getMedicineId()).isEqualTo(3L);
         assertThat(prescription.getRepeatRule()).isEqualTo(rule);
-        assertThat(prescription.getDoseTimes()).containsExactly(EIGHT_ONE);
         assertThat(prescription.getStartDate()).isEqualTo(TODAY);
         assertThat(prescription.getEndDate()).isEqualTo(LocalDate.of(2026, 12, 31));
-    }
-
-    @Covers("123:AC-4")
-    @Test
-    void 복용_시각을_여럿_넣으면_시각마다_다른_양을_이른_시각부터_가진다() {
-        var evening = new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"));
-        var morning = new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE);
-
-        var prescription = prescribeWith(List.of(evening, morning), TODAY, null);
-
-        assertThat(prescription.getDoseTimes()).containsExactly(morning, evening);
     }
 
     @Covers("123:AC-8")
