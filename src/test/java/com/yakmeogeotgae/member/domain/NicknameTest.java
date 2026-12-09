@@ -17,7 +17,7 @@ class NicknameTest {
     @Covers({"15:AC-2", "18:AC-4", "R-MEMBER-2"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "  누나  |누나",
+        "'  누나  '|누나",
         "콩이   누나|콩이 누나"
     })
     void 앞뒤의_공백은_지우고_글자_사이의_연속한_공백은_한_칸으로_줄여_저장한다(String input, String expected) {
