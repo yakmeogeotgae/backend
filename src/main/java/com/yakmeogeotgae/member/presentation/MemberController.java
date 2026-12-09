@@ -46,7 +46,9 @@ class MemberController extends MemberControllerDocs {
     @Override
     @GetMapping("/me")
     public ApiResponse<MemberResponse> findMember(@AuthMember Long memberId) {
-        return ApiResponse.success(MemberResponse.from(memberService.findMember(memberId)));
+        Member member = memberService.findMember(memberId);
+
+        return ApiResponse.success(MemberResponse.from(member));
     }
 
     @Override

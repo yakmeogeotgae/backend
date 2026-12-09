@@ -18,7 +18,7 @@ class FamilyNameTest {
     @Covers({"58:AC-2", "R-FAMILY-6"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "  본가  |본가",
+        "'  본가  '|본가",
         "우리   가족|우리 가족"
     })
     void 앞뒤의_공백은_지우고_글자_사이의_연속한_공백은_한_칸으로_줄여_저장한다(String input, String expected) {

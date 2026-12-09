@@ -7,7 +7,6 @@ import com.yakmeogeotgae.member.domain.SignUpConsent;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.member.input.NewMemberProfile;
 import com.yakmeogeotgae.member.input.NewSignUpConsent;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,7 +18,6 @@ public class MemberManager {
 
     private final MemberRepository memberRepository;
     private final MemberReader memberReader;
-    private final Clock clock;
 
     /** 값의 규칙을 확인해 저장하지 않은 회원을 만든다. 소셜 서버를 부르기 전에 거절하려고 저장과 나눴다. */
     public Member newMember(NewMemberProfile profile, NewSignUpConsent consent) {
@@ -51,7 +49,7 @@ public class MemberManager {
     public void withdraw(Long memberId) {
         Member member = memberReader.findForChange(memberId);
 
-        member.withdraw(LocalDateTime.now(clock));
+        member.withdraw(LocalDateTime.now());
     }
 
 }

@@ -5,7 +5,6 @@ import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +18,6 @@ public class RefreshTokenManager {
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final TokenIssuer tokenIssuer;
-    private final Clock clock;
 
     /**
      * 리프레시 토큰을 저장하고 서버 토큰 둘을 발급한다. 액세스 토큰이 리프레시 토큰의 ID를 담아서, 리프레시 토큰의 해시를 먼저 저장한다. 리프레시 토큰의 원문은 저장하지 않는다.
@@ -52,7 +50,7 @@ public class RefreshTokenManager {
     /** 회원의 모든 로그인을 해지한다. 이미 끝난 로그인은 끝난 시각을 바꾸지 않는다. 행은 재발급과 같이 쓰기 잠금으로 읽어, 해지하는 동안 온 재발급은 해지한 결과를 본다. */
     @Transactional
     public void revokeAll(Long memberId) {
-        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime now = LocalDateTime.now();
 
         refreshTokenRepository.findForUpdateByMemberIdAndStatus(memberId, EntityStatus.ACTIVE)
             .forEach(saved -> saved.revoke(now));
@@ -69,7 +67,7 @@ public class RefreshTokenManager {
         refreshTokenRepository.findForUpdateByRefreshTokenHashOrPreviousRefreshTokenHash(hash, hash)
             .filter(RefreshToken::isActive)
             .ifPresent(saved -> {
-                saved.logout(LocalDateTime.now(clock));
+                saved.logout(LocalDateTime.now());
                 log.info(
                     "[RefreshTokenManager] 로그아웃 - memberId={}, refreshTokenId={}",
                     saved.getMemberId(),
