@@ -1,0 +1,43 @@
+package com.yakmeogeotgae.medication.presentation;
+
+import com.yakmeogeotgae.medication.application.PrescriptionService;
+import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
+import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
+import com.yakmeogeotgae.shared.response.ApiResponse;
+import com.yakmeogeotgae.shared.web.AuthMember;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+class PrescriptionController extends PrescriptionControllerDocs {
+
+    private final PrescriptionService prescriptionService;
+
+    @Override
+    @PostMapping("/families/{familyId}/pets/{petId}/prescriptions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<PrescriptionResponse> prescribe(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long petId,
+        @Valid @RequestBody PrescriptionCreateRequest request
+    ) {
+        Prescription prescription = prescriptionService.prescribe(
+            memberId,
+            familyId,
+            petId,
+            request.toNewPrescription()
+        );
+
+        return ApiResponse.success(PrescriptionResponse.from(prescription));
+    }
+
+}

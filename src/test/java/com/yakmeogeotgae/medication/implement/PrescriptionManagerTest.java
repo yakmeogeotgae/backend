@@ -1,0 +1,173 @@
+package com.yakmeogeotgae.medication.implement;
+
+import static java.time.DayOfWeek.MONDAY;
+import static java.time.DayOfWeek.THURSDAY;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
+import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
+import com.yakmeogeotgae.medication.input.NewPrescription;
+import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.pet.fixture.PetFixture;
+import com.yakmeogeotgae.pet.infrastructure.PetRepository;
+import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@IntegrationTest
+@RequiredArgsConstructor
+class PrescriptionManagerTest {
+
+    private final PrescriptionManager prescriptionManager;
+    private final PrescriptionRepository prescriptionRepository;
+    private final MedicineRepository medicineRepository;
+    private final PetRepository petRepository;
+    private final FamilyRepository familyRepository;
+    private final MemberRepository memberRepository;
+    private final TransactionTemplate transactionTemplate;
+
+    @Covers("123:AC-1")
+    @Test
+    void 처방을_걸면_반려동물과_약과_요일과_복용_시각과_시작일과_끝나는_날이_남는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var medicineId = saveMedicine(familyId);
+        var startDate = LocalDate.now().plusDays(1);
+        var newPrescription = NewPrescription.of(
+            medicineId,
+            RepeatType.WEEKDAYS,
+            List.of(THURSDAY, MONDAY),
+            null,
+            null,
+            List.of(
+                NewDoseTime.of(LocalTime.of(20, 0), new BigDecimal("0.5")),
+                NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE)
+            ),
+            startDate,
+            startDate.plusDays(30)
+        );
+
+        var prescribed = prescriptionManager.prescribe(petId, medicineId, newPrescription);
+
+        transactionTemplate.executeWithoutResult(
+            status -> assertThat(prescriptionRepository.findAll()).singleElement().satisfies(prescription -> {
+                assertThat(prescription.getId()).isEqualTo(prescribed.getId());
+                assertThat(prescription.getPetId()).isEqualTo(petId);
+                assertThat(prescription.getMedicineId()).isEqualTo(medicineId);
+                assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.WEEKDAYS);
+                assertThat(prescription.getRepeatRule().weekdays()).containsExactly(MONDAY, THURSDAY);
+                assertThat(prescription.getDoseTimes()).containsExactly(
+                    new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0")),
+                    new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
+                );
+                assertThat(prescription.getStartDate()).isEqualTo(startDate);
+                assertThat(prescription.getEndDate()).isEqualTo(startDate.plusDays(30));
+            })
+        );
+    }
+
+    @Covers({"123:AC-10", "R-MED-6"})
+    @Test
+    void 반려동물에게_같은_약의_처방이_있으면_거절하고_새로_남지_않는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var medicineId = saveMedicine(familyId);
+        savePrescription(petId, medicineId);
+
+        assertThatThrownBy(() -> prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE)
+            );
+        assertThat(prescriptionRepository.count()).isOne();
+    }
+
+    @Covers({"123:AC-11", "R-MED-6"})
+    @Test
+    void 같은_약을_다른_반려동물에게_걸면_처방이_따로_남는다() {
+        var familyId = saveFamily();
+        var bori = savePet(familyId, "보리");
+        var nabi = savePet(familyId, "나비");
+        var medicineId = saveMedicine(familyId);
+        savePrescription(bori, medicineId);
+
+        prescriptionManager.prescribe(nabi, medicineId, dailyPrescription(medicineId));
+
+        assertThat(prescriptionRepository.findAll()).extracting(Prescription::getPetId)
+            .containsExactlyInAnyOrder(bori, nabi);
+    }
+
+    private NewPrescription dailyPrescription(Long medicineId) {
+        return NewPrescription.of(
+            medicineId,
+            RepeatType.DAILY,
+            null,
+            null,
+            null,
+            List.of(NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE)),
+            LocalDate.now().plusDays(1),
+            null
+        );
+    }
+
+    private void savePrescription(Long petId, Long medicineId) {
+        prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(medicineId)
+                .create()
+        );
+    }
+
+    private Long saveMedicine(Long familyId) {
+        return medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(familyId)
+                .create()
+        ).getId();
+    }
+
+    private Long savePet(Long familyId) {
+        return savePet(familyId, "보리");
+    }
+
+    private Long savePet(Long familyId, String name) {
+        return petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name(name)
+                .create()
+        ).getId();
+    }
+
+    private Long saveFamily() {
+        Long leaderId = memberRepository.saveAndFlush(
+            MemberFixture.member().create()
+        ).getId();
+
+        return familyRepository.saveAndFlush(
+            FamilyFixture.family()
+                .leaderId(leaderId)
+                .create()
+        ).getId();
+    }
+
+}
