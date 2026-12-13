@@ -12,7 +12,7 @@ class PrescriptionScheduler {
 
     private final PrescriptionManager prescriptionManager;
 
-    @Scheduled(cron = "${medication.prescription.auto-end-cron:0 * * * * *}")
+    @Scheduled(cron = "0 0 * * * *") // 매시 정각
     void endPastEndDate() {
         prescriptionManager.endAllPastEndDate();
     }
