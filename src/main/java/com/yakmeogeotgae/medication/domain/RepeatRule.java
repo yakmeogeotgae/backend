@@ -55,6 +55,11 @@ public record RepeatRule(
         return intervalStartDate != null && !intervalStartDate.isAfter(date);
     }
 
+    /** 기준일이 그날인 반복 일정을 만든다. 며칠마다가 아니면 기준일이 없어 같은 일정이다. */
+    public RepeatRule countingFrom(LocalDate date) {
+        return new RepeatRule(repeatType, weekdays, intervalDays, date, dayOfMonth);
+    }
+
     private static List<DayOfWeek> validWeekdays(List<DayOfWeek> weekdays) {
         if (weekdays == null || weekdays.isEmpty()) {
             throw CustomException.validation("weekdays", "요일 지정에는 요일이 하나 이상 있어야 합니다.");

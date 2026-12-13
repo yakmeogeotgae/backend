@@ -114,4 +114,22 @@ public abstract class PrescriptionControllerDocs {
         PrescriptionEndRequest request
     );
 
+    @Operation(summary = "처방 다시 활성화", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 반려동물(`petId`)의 종료한 처방(`prescriptionId`)을 다시 활성화한다. 가족의 구성원이면 가족장이 아니어도 한다.
+        다시 활성화한 처방은 그날부터 새로 시작해, 시작일과 며칠마다의 기준일이 그날이 된다. 끝나는 날이 그날보다 앞이면 없어지고, 그날이거나 그 뒤이면 그대로다. 약, 복용 시각, 반복 방식은 바뀌지 않는다. 요청 본문이 없고 응답의 `data`는 `null`이다.
+
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이거나 별로 보낸 반려동물이면 DEFAULT_NOT_FOUND(404)다.
+        - 처방이 없거나 삭제됐거나 그 반려동물의 처방이 아니거나 이미 진행 중인 처방이면 DEFAULT_NOT_FOUND(404)다.
+        - 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 PRESCRIPTION_ALREADY_ACTIVE(409)이고, 처방은 바뀌지 않는다.
+        - 가족 id, 반려동물 id, 처방 id가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<Void> reactivatePrescription(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        @Parameter(description = "반려동물 id", example = "7") Long petId,
+        @Parameter(description = "처방 id", example = "10") Long prescriptionId
+    );
+
 }

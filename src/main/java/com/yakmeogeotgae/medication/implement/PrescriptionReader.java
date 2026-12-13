@@ -31,12 +31,14 @@ public class PrescriptionReader {
     /** 반려동물의 진행 중인 처방을 찾는다. */
     public Prescription findActive(Long petId, Long prescriptionId) {
         return prescriptionRepository
-            .findByIdAndPetIdAndProgressStatusAndStatus(
-                prescriptionId,
-                petId,
-                PrescriptionProgressStatus.ACTIVE,
-                EntityStatus.ACTIVE
-            )
+            .findByIdAndPetIdAndProgressStatusAndStatus(prescriptionId, petId, rescriptionProgressStatus.ACTIVE, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
+    /** 반려동물의 종료한 처방을 찾는다. */
+    public Prescription findEnded(Long petId, Long prescriptionId) {
+        return prescriptionRepository
+            .findByIdAndPetIdAndProgressStatusAndStatus(prescriptionId, petId, rescriptionProgressStatus.ENDED, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
