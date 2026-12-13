@@ -64,7 +64,7 @@ class FamilyServiceJoinTest {
         assertThat(findMemberIds()).containsExactlyInAnyOrder(leaderId, first, second);
     }
 
-    @Covers({"61:AC-8", "64:AC-7"})
+    @Covers("61:AC-8")
     @Test
     void 그_가족의_코드가_아닌_코드로_참여하면_거절하고_구성원_기록이_생기지_않는다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
