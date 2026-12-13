@@ -155,7 +155,7 @@ class PetManagerTest {
             .hasValueSatisfying(pet -> assertThat(pet.getName().value()).isEqualTo("보리"));
     }
 
-    @Covers("108:AC-5")
+    @Covers({"108:AC-5", "133:AC-1"})
     @Test
     void 반려동물을_삭제하면_삭제_상태로_남는다() {
         var familyId = saveFamily();

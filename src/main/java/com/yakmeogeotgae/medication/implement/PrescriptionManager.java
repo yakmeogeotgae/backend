@@ -10,6 +10,7 @@ import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
 import com.yakmeogeotgae.medication.input.UpdatePrescription;
+import com.yakmeogeotgae.pet.domain.PetDeleted;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -104,6 +106,27 @@ public class PrescriptionManager {
         Prescription prescription = prescriptionReader.findActive(petId, prescriptionId);
 
         prescription.end(LocalDateTime.now());
+    }
+
+    /** 삭제한 반려동물의 처방과 복용 시각을 함께 삭제한다. */
+    @EventListener
+    @Transactional
+    public void deleteAllOfPet(PetDeleted petDeleted) {
+        List<Prescription> prescriptions = prescriptionRepository.findAllByPetIdAndStatus(
+            petDeleted.petId(),
+            EntityStatus.ACTIVE
+        );
+        List<Long> prescriptionIds = prescriptions.stream()
+            .map(Prescription::getId)
+            .toList();
+        List<PrescriptionDoseTime> doseTimes = prescriptionDoseTimeRepository.findAllByPrescriptionIdInAndStatus(
+            prescriptionIds,
+            EntityStatus.ACTIVE
+        );
+        LocalDateTime now = LocalDateTime.now();
+
+        prescriptions.forEach(prescription -> prescription.delete(now));
+        doseTimes.forEach(doseTime -> doseTime.delete(now));
     }
 
     private List<DoseTime> toDoseTimes(List<NewDoseTime> doseTimes) {

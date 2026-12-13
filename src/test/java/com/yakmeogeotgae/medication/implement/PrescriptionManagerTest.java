@@ -25,6 +25,7 @@ import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
+import com.yakmeogeotgae.pet.implement.PetManager;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -53,7 +54,7 @@ class PrescriptionManagerTest {
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
 
     private final MedicineRepository medicineRepository;
-
+    private final PetManager petManager;
     private final PetRepository petRepository;
 
     private final FamilyRepository familyRepository;
@@ -491,6 +492,44 @@ class PrescriptionManagerTest {
                 tuple(ended.getId(), PrescriptionProgressStatus.ENDED),
                 tuple(prescribed.getId(), PrescriptionProgressStatus.ACTIVE)
             );
+    }
+
+    @Covers("133:AC-1")
+    @Test
+    void 반려동물을_삭제하면_그_반려동물의_모든_처방과_복용_시각이_삭제_상태로_남는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var heartMedicineId = saveMedicine(familyId);
+        var jointMedicineId = saveMedicine(familyId);
+        prescriptionManager.prescribe(petId, heartMedicineId, dailyPrescription(heartMedicineId));
+        prescriptionManager.prescribe(petId, jointMedicineId, dailyPrescription(jointMedicineId));
+
+        petManager.delete(familyId, petId);
+
+        assertThat(prescriptionRepository.findAll()).hasSize(2)
+            .allSatisfy(prescription -> assertThat(prescription.isDeleted()).isTrue());
+        assertThat(prescriptionDoseTimeRepository.findAll()).hasSize(2)
+            .allSatisfy(doseTime -> assertThat(doseTime.isDeleted()).isTrue());
+    }
+
+    @Covers("133:AC-2")
+    @Test
+    void 반려동물을_삭제해도_다른_반려동물의_처방과_복용_시각은_삭제되지_않는다() {
+        var familyId = saveFamily();
+        var bori = savePet(familyId, "보리");
+        var nabi = savePet(familyId, "나비");
+        var medicineId = saveMedicine(familyId);
+        prescriptionManager.prescribe(bori, medicineId, dailyPrescription(medicineId));
+        var nabiPrescription = prescriptionManager.prescribe(nabi, medicineId, dailyPrescription(medicineId));
+
+        petManager.delete(familyId, bori);
+
+        assertThat(prescriptionRepository.findById(nabiPrescription.getId()))
+            .hasValueSatisfying(prescription -> assertThat(prescription.isDeleted()).isFalse());
+        assertThat(prescriptionDoseTimeRepository.findAll())
+            .filteredOn(PrescriptionDoseTime::getPrescriptionId, nabiPrescription.getId())
+            .singleElement()
+            .satisfies(doseTime -> assertThat(doseTime.isDeleted()).isFalse());
     }
 
     private NewPrescription dailyPrescription(Long medicineId) {
