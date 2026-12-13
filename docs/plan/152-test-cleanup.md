@@ -41,16 +41,16 @@
 `PrescriptionControllerTest`의 처방 걸기에서 반복 방식 거절과 요일 거절을 매개변수화 테스트 하나로 합친다.
 
 ## 도우미
-같은 일을 하는 것만 모은다. 거절 확인은 기대하는 오류 코드를 호출하는 곳에 적는다.
+같은 일을 하는 것만 모은다. 거절 확인은 기대하는 오류 코드를 호출하는 곳에 적는다. 회원 찾기는 모으지 않는다.
 
 | 둘 곳 | 도우미 |
 |---|---|
 | `shared/Rejections` | 거절 확인 (`assertRejected…`, `assertNotFound`, `assertUnauthenticated`) |
-| `member/fixture/MemberRows` | 회원 저장, 찾기 |
-| `family/fixture/FamilyRows` | 가족 저장, 가족 만들기 |
-| `pet/fixture/PetRows` | 반려동물 저장 |
-| `medication/fixture/MedicineRows` | 약 저장 |
-| `medication/fixture/PrescriptionRows` | 처방 저장 |
+| `member/fixture/MemberFixture` | 회원 저장 |
+| `family/fixture/FamilyFixture` | 가족 저장, 가족 만들기 |
+| `pet/fixture/PetFixture` | 반려동물 저장 |
+| `medication/fixture/MedicineFixture` | 약 저장 |
+| `medication/fixture/PrescriptionFixture` | 처방 저장 |
 
 ## 구조
-제품 코드의 클래스는 만들지 않는다. 새로 만드는 것은 "도우미"의 테스트 클래스 여섯이고, `FamilyMemberRows`처럼 저장소를 인자로 받는 정적 메서드만 둔다.
+제품 코드의 클래스는 만들지 않는다. 새로 만드는 테스트 클래스는 `shared/Rejections` 하나다. 저장 도우미는 Fixture의 정적 메서드이고, 저장소(가족 만들기는 `FamilyManager`)를 인자로 받는다.
