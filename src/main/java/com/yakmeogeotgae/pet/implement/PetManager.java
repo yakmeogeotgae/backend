@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.pet.implement;
 
 import com.yakmeogeotgae.pet.domain.Pet;
+import com.yakmeogeotgae.pet.domain.PetDeleted;
 import com.yakmeogeotgae.pet.domain.PetName;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.pet.input.NewPet;
@@ -10,6 +11,7 @@ import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +21,7 @@ public class PetManager {
 
     private final PetRepository petRepository;
     private final PetReader petReader;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** 반려동물을 가족에 등록한다. 같은 가족에 영문 대소문자를 무시하고 같은 이름이 있으면 거절한다(R-PET-3). */
     public Pet register(Long familyId, NewPet newPet) {
@@ -51,11 +54,13 @@ public class PetManager {
         return pet;
     }
 
+    /** 반려동물을 삭제하고 삭제한 것을 알린다. 알림을 받는 곳은 같은 트랜잭션에서 처리한다(ADR-0020). */
     @Transactional
     public void delete(Long familyId, Long petId) {
         Pet pet = petReader.findInFamily(familyId, petId);
 
         pet.delete(LocalDateTime.now());
+        eventPublisher.publishEvent(new PetDeleted(petId));
     }
 
     /** 가족과 함께 있는 반려동물을 별로 보낸다. 이미 별로 보낸 반려동물이면 거절한다. */
