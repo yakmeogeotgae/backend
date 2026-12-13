@@ -193,4 +193,77 @@ class PrescriptionReaderTest {
         assertRejected(() -> prescriptionReader.findOfPet(bori, nabisPrescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
+    @Test
+    void 반려동물의_종료한_처방을_찾는다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .ended()
+                .create()
+        );
+
+        var found = prescriptionReader.findEnded(petId, ended.getId());
+
+        assertThat(found.getId()).isEqualTo(ended.getId());
+    }
+
+    @Covers("127:AC-9")
+    @Test
+    void 종료한_처방_중에_없는_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var petId = PetFixture
+            .savePet(petRepository, FamilyFixture.saveFamily(memberRepository, familyRepository).getId(), "보리")
+            .getId();
+
+        assertRejected(() -> prescriptionReader.findEnded(petId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("127:AC-9")
+    @Test
+    void 종료한_처방_중에_삭제한_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var deleted = PrescriptionFixture.prescription()
+            .petId(petId)
+            .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+            .ended()
+            .create();
+        deleted.delete(LocalDateTime.now());
+        var prescriptionId = prescriptionRepository.saveAndFlush(deleted).getId();
+
+        assertRejected(() -> prescriptionReader.findEnded(petId, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("127:AC-9")
+    @Test
+    void 종료한_처방_중에_다른_반려동물의_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabisPrescriptionId = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(PetFixture.savePet(petRepository, familyId, "나비").getId())
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .ended()
+                .create()
+        ).getId();
+
+        assertRejected(() -> prescriptionReader.findEnded(bori, nabisPrescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("127:AC-5")
+    @Test
+    void 종료한_처방_중에_진행_중인_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            petId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        ).getId();
+
+        assertRejected(() -> prescriptionReader.findEnded(petId, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
 }

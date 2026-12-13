@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.medication.implement;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static java.time.DayOfWeek.MONDAY;
 import static java.time.DayOfWeek.THURSDAY;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -517,6 +518,74 @@ class PrescriptionManagerTest {
                 tuple(ended.getId(), PrescriptionProgressStatus.ENDED),
                 tuple(prescribed.getId(), PrescriptionProgressStatus.ACTIVE)
             );
+    }
+
+    @Covers("127:AC-1")
+    @Test
+    void 종료한_처방을_다시_활성화하면_진행_중인_처방으로_남고_복용_시각은_그대로다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var prescriptionId = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .startDate(LocalDate.now().minusDays(3))
+                .ended()
+                .create()
+        ).getId();
+        var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
+        prescriptionDoseTimeRepository.saveAndFlush(PrescriptionDoseTime.of(prescriptionId, morning));
+        var before = LocalDate.now();
+
+        prescriptionManager.reactivate(petId, prescriptionId);
+
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(prescription -> {
+                assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ACTIVE);
+                assertThat(prescription.getEndedAt()).isNull();
+                assertThat(prescription.getStartDate()).isBetween(before, LocalDate.now());
+            });
+        assertThat(prescriptionReader.findDoseTimes(prescriptionId)).containsExactly(morning);
+    }
+
+    @Covers("127:AC-5")
+    @Test
+    void 진행_중인_처방을_다시_활성화하면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            petId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        ).getId();
+
+        assertRejected(() -> prescriptionManager.reactivate(petId, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers({"127:AC-6", "R-MED-6"})
+    @Test
+    void 같은_약의_진행_중인_처방이_있으면_다시_활성화를_거절하고_종료한_처방은_그대로다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(medicineId)
+                .ended()
+                .create()
+        );
+        PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId);
+
+        assertRejected(
+            () -> prescriptionManager.reactivate(petId, ended.getId()),
+            ErrorCode.PRESCRIPTION_ALREADY_ACTIVE
+        );
+        assertThat(prescriptionRepository.findById(ended.getId())).get()
+            .satisfies(prescription -> {
+                assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ENDED);
+                assertThat(prescription.getEndedAt()).isEqualTo(ended.getEndedAt());
+            });
     }
 
     @Covers("133:AC-1")

@@ -42,15 +42,7 @@ public class PrescriptionManager {
         );
         List<DoseTime> doseTimes = toDoseTimes(newPrescription.doseTimes());
 
-        boolean alreadyActive = prescriptionRepository.existsByPetIdAndMedicineIdAndProgressStatusAndStatus(
-            petId,
-            medicineId,
-            PrescriptionProgressStatus.ACTIVE,
-            EntityStatus.ACTIVE
-        );
-        if (alreadyActive) {
-            throw new CustomException(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE);
-        }
+        rejectAlreadyActive(petId, medicineId);
 
         Prescription prescription = prescriptionRepository.save(
             Prescription.prescribe(
@@ -108,6 +100,15 @@ public class PrescriptionManager {
         prescription.end(LocalDateTime.now());
     }
 
+    /** 반려동물의 종료한 처방을 다시 활성화한다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). */
+    @Transactional
+    public void reactivate(Long petId, Long prescriptionId) {
+        Prescription prescription = prescriptionReader.findEnded(petId, prescriptionId);
+        rejectAlreadyActive(petId, prescription.getMedicineId());
+
+        prescription.reactivate(LocalDate.now());
+    }
+
     /** 삭제한 반려동물의 처방과 복용 시각을 함께 삭제한다. */
     @EventListener
     @Transactional
@@ -127,6 +128,18 @@ public class PrescriptionManager {
 
         prescriptions.forEach(prescription -> prescription.delete(now));
         doseTimes.forEach(doseTime -> doseTime.delete(now));
+    }
+
+    private void rejectAlreadyActive(Long petId, Long medicineId) {
+        boolean alreadyActive = prescriptionRepository.existsByPetIdAndMedicineIdAndProgressStatusAndStatus(
+            petId,
+            medicineId,
+            PrescriptionProgressStatus.ACTIVE,
+            EntityStatus.ACTIVE
+        );
+        if (alreadyActive) {
+            throw new CustomException(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE);
+        }
     }
 
     private List<DoseTime> toDoseTimes(List<NewDoseTime> doseTimes) {
