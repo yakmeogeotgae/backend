@@ -1,9 +1,14 @@
 # 테스트 전용 가짜 값이다. 운영의 값이 아니다.
-jwt.secret=test-only-secret-for-signing-tokens-0123456789
-kakao.app-id=12345
-apple.client-ids=com.yakmeogeotgae.app
-apple.team-id=TEAM123456
-apple.key-id=KEY1234567
+jwt:
+  secret: test-only-secret-for-signing-tokens-0123456789
+kakao:
+  app-id: 12345
 # apple.private-key는 테스트를 실행할 때 만든 키를 AppleTestKeyContextCustomizerFactory가 넣는다.
+apple:
+  client-ids: com.yakmeogeotgae.app
+  team-id: TEAM123456
+  key-id: KEY1234567
 # 스케줄 작업을 끈다. 도는 작업이 다른 테스트의 데이터를 바꾸지 않게 한다.
-medication.prescription.auto-end-cron=-
+medication:
+  prescription:
+    auto-end-cron: "-"
