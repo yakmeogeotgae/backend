@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -26,7 +26,7 @@ class SocialAccountManagerTest {
     @Test
     void 이미_가입한_소셜_계정은_가입_확인에서_거절한다() {
         var identity = new SocialIdentity(SocialProvider.KAKAO, "1001");
-        socialAccountManager.append(MemberRows.save(memberRepository).getId(), identity);
+        socialAccountManager.append(MemberFixture.saveMember(memberRepository).getId(), identity);
 
         assertThatThrownBy(() -> socialAccountManager.rejectSignedUp(identity))
             .isInstanceOfSatisfying(
@@ -39,8 +39,8 @@ class SocialAccountManagerTest {
     @Covers({"15:AC-14", "15:AC-15", "R-AUTH-1"})
     @Test
     void 이미_저장된_소셜_계정을_다른_회원에게_저장하려_하면_이미_가입한_회원이라고_거절하고_기존_계정은_남는다() {
-        Long memberId = MemberRows.save(memberRepository).getId();
-        Long otherMemberId = MemberRows.save(memberRepository).getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
+        Long otherMemberId = MemberFixture.saveMember(memberRepository).getId();
         SocialIdentity identity = new SocialIdentity(SocialProvider.KAKAO, "1001");
         socialAccountManager.append(memberId, identity);
 

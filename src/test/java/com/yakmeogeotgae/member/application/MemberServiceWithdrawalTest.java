@@ -17,7 +17,6 @@ import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.member.input.ChooseNextLeaders;
 import com.yakmeogeotgae.member.input.NewMemberProfile;
@@ -71,7 +70,7 @@ class MemberServiceWithdrawalTest {
 
         memberService.withdraw(memberId, NO_NEXT_LEADERS, WITH_APPLE);
 
-        assertThat(MemberRows.find(memberRepository, memberId).isDeleted()).isTrue();
+        assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
         assertThat(socialAccountRepository.findAll()).isEmpty();
         assertThat(providers.appleAuthorization().revocations()).containsExactly(new Revocation(CLIENT_ID, CODE));
     }
@@ -84,7 +83,7 @@ class MemberServiceWithdrawalTest {
 
         memberService.withdraw(signUp.member().getId(), NO_NEXT_LEADERS, WITH_APPLE);
 
-        assertThat(MemberRows.find(memberRepository, signUp.member().getId()).isDeleted()).isTrue();
+        assertThat(memberRepository.findById(signUp.member().getId()).orElseThrow().isDeleted()).isTrue();
         assertThat(socialAccountRepository.findAll()).isEmpty();
         assertReissueRejected(signUp.tokens().refreshToken());
     }
@@ -129,14 +128,14 @@ class MemberServiceWithdrawalTest {
 
         memberService.withdraw(signUp.member().getId(), NO_NEXT_LEADERS, WITHOUT_APPLE);
 
-        Member withdrawn = MemberRows.find(memberRepository, signUp.member().getId());
+        Member withdrawn = memberRepository.findById(signUp.member().getId()).orElseThrow();
         assertThat(withdrawn.isDeleted()).isTrue();
         assertThat(withdrawn.getDeletedAt()).isBetween(before, LocalDateTime.now().plusNanos(1_000));
         assertThat(withdrawn.getNickname()).isNull();
         assertThat(withdrawn.getProfileIcon()).isNull();
         assertReissueRejected(signUp.tokens().refreshToken());
         assertReissueRejected(otherDevice.refreshToken());
-        Member remaining = MemberRows.find(memberRepository, other.member().getId());
+        Member remaining = memberRepository.findById(other.member().getId()).orElseThrow();
         assertThat(remaining.isActive()).isTrue();
         assertThat(remaining.getNickname().value()).isEqualTo("콩이 누나");
         assertThat(remaining.getProfileIcon()).isEqualTo(ProfileIcon.ICON_2);

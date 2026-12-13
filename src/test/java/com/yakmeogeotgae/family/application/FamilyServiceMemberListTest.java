@@ -6,13 +6,12 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
-import com.yakmeogeotgae.family.fixture.FamilyRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
-import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -35,7 +34,7 @@ class FamilyServiceMemberListTest {
     void 가족장이_구성원_목록을_요청하면_구성원마다_닉네임과_프로필_아이콘과_가족장인지를_본다() {
         Long leaderId = saveMember("콩이 누나", ProfileIcon.ICON_1);
         Long memberId = saveMember("콩이 형", ProfileIcon.ICON_2);
-        Family family = FamilyRows.create(familyManager, leaderId);
+        Family family = FamilyFixture.createFamily(familyManager, leaderId);
         FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
 
         FamilyWithMembers found = familyService.findMembers(leaderId, family.getId());
@@ -56,8 +55,8 @@ class FamilyServiceMemberListTest {
     @Covers("59:AC-3")
     @Test
     void 구성원이_아닌_회원이_구성원_목록을_요청하면_리소스를_찾을_수_없다고_거절한다() {
-        Family family = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId());
-        Long outsiderId = MemberRows.save(memberRepository).getId();
+        Family family = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId());
+        Long outsiderId = MemberFixture.saveMember(memberRepository).getId();
 
         assertRejected(() -> familyService.findMembers(outsiderId, family.getId()), ErrorCode.DEFAULT_NOT_FOUND);
     }

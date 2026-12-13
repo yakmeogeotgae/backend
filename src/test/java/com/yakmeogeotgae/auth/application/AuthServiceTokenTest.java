@@ -11,7 +11,7 @@ import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -40,7 +40,7 @@ class AuthServiceTokenTest {
     @Covers("17:AC-1")
     @Test
     void 지금의_리프레시_토큰으로_재발급하면_같은_로그인의_해시가_새_리프레시_토큰의_것으로_바뀐다() {
-        Long memberId = MemberRows.save(memberRepository).getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         TokenResponse login = refreshTokenManager.issue(memberId);
         Long loginId = refreshTokenRepository.findAll().getFirst().getId();
         Instant before = Instant.now().truncatedTo(ChronoUnit.SECONDS);
@@ -76,7 +76,7 @@ class AuthServiceTokenTest {
 
     /** 15일 전에 발급해 이미 만료된 리프레시 토큰의 로그인을 저장하고 그 토큰을 돌려준다. */
     private String savedExpiredLogin() {
-        Long memberId = MemberRows.save(memberRepository).getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         Clock fifteenDaysAgo = Clock.fixed(Instant.now().minus(Duration.ofDays(15)), ZoneId.of("Asia/Seoul"));
         String expired = new TokenIssuer(jwtProperties, fifteenDaysAgo).issueRefreshToken(memberId);
         refreshTokenRepository.saveAndFlush(RefreshToken.issue(memberId, TokenHasher.hash(expired)));

@@ -10,7 +10,7 @@ import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.input.LogoutRefreshToken;
 import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -139,7 +139,7 @@ class AuthServiceTokenConcurrencyTest {
     }
 
     private TokenResponse login() {
-        Long memberId = MemberRows.save(memberRepository).getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
 
         return refreshTokenManager.issue(memberId);
     }

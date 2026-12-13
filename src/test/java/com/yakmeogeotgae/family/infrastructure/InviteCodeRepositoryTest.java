@@ -3,7 +3,7 @@ package com.yakmeogeotgae.family.infrastructure;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.family.domain.InviteCode;
-import com.yakmeogeotgae.family.fixture.FamilyRows;
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
@@ -23,7 +23,7 @@ class InviteCodeRepositoryTest {
     @Covers("R-FAMILY-4")
     @Test
     void 한_가족에_초대_코드_둘을_저장하면_거절한다() {
-        Long familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        Long familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         inviteCodeRepository.saveAndFlush(inviteCode(familyId, "A1B2C3"));
 
         assertThatThrownBy(() -> inviteCodeRepository.saveAndFlush(inviteCode(familyId, "X9Y8Z7")))
@@ -34,8 +34,8 @@ class InviteCodeRepositoryTest {
     @Test
     void 두_가족에_같은_코드를_저장하면_거절한다() {
         inviteCodeRepository
-            .saveAndFlush(inviteCode(FamilyRows.save(memberRepository, familyRepository).getId(), "A1B2C3"));
-        Long otherFamilyId = FamilyRows.save(memberRepository, familyRepository).getId();
+            .saveAndFlush(inviteCode(FamilyFixture.saveFamily(memberRepository, familyRepository).getId(), "A1B2C3"));
+        Long otherFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
 
         assertThatThrownBy(() -> inviteCodeRepository.saveAndFlush(inviteCode(otherFamilyId, "A1B2C3")))
             .isInstanceOf(DataIntegrityViolationException.class);

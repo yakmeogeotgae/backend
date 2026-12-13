@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.domain.FailedAttempt;
 import com.yakmeogeotgae.family.infrastructure.FailedAttemptRepository;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -27,7 +27,7 @@ class InviteAttemptLimitManagerTest {
     @Covers("141:AC-1")
     @Test
     void 다시_틀리게_입력하면_10분이_지난_틀린_입력은_삭제_상태로_남고_새_틀린_입력이_더해진다() {
-        var memberId = MemberRows.save(memberRepository).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         var now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         inviteAttemptLimitManager.recordFailedAttempt(memberId, now.minusMinutes(10));
 
@@ -44,14 +44,15 @@ class InviteAttemptLimitManagerTest {
     @Covers("R-FAMILY-11")
     @Test
     void 다른_회원의_틀린_입력은_세지_않는다() {
-        var otherMemberId = MemberRows.save(memberRepository).getId();
+        var otherMemberId = MemberFixture.saveMember(memberRepository).getId();
         var now = LocalDateTime.now();
 
         for (int i = 0; i < 4; i++) {
             inviteAttemptLimitManager.recordFailedAttempt(otherMemberId, now);
         }
 
-        var limit = inviteAttemptLimitManager.recordFailedAttempt(MemberRows.save(memberRepository).getId(), now);
+        var limit = inviteAttemptLimitManager
+            .recordFailedAttempt(MemberFixture.saveMember(memberRepository).getId(), now);
 
         assertThatCode(() -> limit.validateAllowed(now)).doesNotThrowAnyException();
     }

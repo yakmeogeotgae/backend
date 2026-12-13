@@ -4,11 +4,11 @@ import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.yakmeogeotgae.family.fixture.FamilyRows;
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -38,7 +38,7 @@ class InviteCodeVerifierTest {
     @Test
     void 확인과_참여의_틀린_입력은_네_번까지_찾을_수_없다고_거절하고_합쳐_다섯_번째에_걸린다() {
         var familyId = saveFamilyWithCode();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
 
         assertRejected(() -> inviteCodeVerifier.verify(memberId, WRONG_CODE), ErrorCode.DEFAULT_NOT_FOUND);
         assertRejected(() -> inviteCodeVerifier.verify(memberId, WRONG_CODE), ErrorCode.DEFAULT_NOT_FOUND);
@@ -61,7 +61,7 @@ class InviteCodeVerifierTest {
     @Test
     void 다섯_번째_틀린_입력은_거절해도_남아_다음_입력이_걸린다() {
         saveFamilyWithCode();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         saveFailedAttempts(memberId, 4, LocalDateTime.now().minusMinutes(1));
 
         assertRejected(
@@ -78,7 +78,7 @@ class InviteCodeVerifierTest {
     @Test
     void 걸린_회원은_틀린_코드와_쓸_수_있는_코드_모두_거절되고_풀리는_시각은_그대로다() {
         saveFamilyWithCode();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         var blockedAt = LocalDateTime.now()
             .minusMinutes(3)
             .truncatedTo(ChronoUnit.SECONDS);
@@ -92,7 +92,7 @@ class InviteCodeVerifierTest {
     @Test
     void 네_번_틀린_회원의_맞는_입력은_성공하고_틀린_횟수는_지워지지_않는다() {
         var familyId = saveFamilyWithCode();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         saveFailedAttempts(memberId, 4, LocalDateTime.now().minusMinutes(1));
 
         var verified = inviteCodeVerifier.verify(memberId, CODE);
@@ -108,9 +108,9 @@ class InviteCodeVerifierTest {
     @Test
     void 한_회원이_걸려_있어도_다른_회원의_입력은_성공한다() {
         var familyId = saveFamilyWithCode();
-        saveFailedAttempts(MemberRows.save(memberRepository).getId(), 5, LocalDateTime.now().minusMinutes(1));
+        saveFailedAttempts(MemberFixture.saveMember(memberRepository).getId(), 5, LocalDateTime.now().minusMinutes(1));
 
-        var verified = inviteCodeVerifier.verify(MemberRows.save(memberRepository).getId(), CODE);
+        var verified = inviteCodeVerifier.verify(MemberFixture.saveMember(memberRepository).getId(), CODE);
 
         assertThat(verified.getFamilyId()).isEqualTo(familyId);
     }
@@ -130,7 +130,7 @@ class InviteCodeVerifierTest {
     }
 
     private Long saveFamilyWithCode() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
 
         inviteCodeRepository.saveAndFlush(
             InviteCodeFixture.inviteCode()

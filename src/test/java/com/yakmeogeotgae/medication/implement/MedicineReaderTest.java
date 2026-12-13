@@ -3,11 +3,10 @@ package com.yakmeogeotgae.medication.implement;
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.yakmeogeotgae.family.fixture.FamilyRows;
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
-import com.yakmeogeotgae.medication.fixture.MedicineRows;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
@@ -29,8 +28,8 @@ class MedicineReaderTest {
     @Covers("123:AC-14")
     @Test
     void 가족의_약_하나를_찾는다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
-        var medicine = MedicineRows.save(medicineRepository, familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicine = MedicineFixture.saveMedicine(medicineRepository, familyId);
 
         var found = medicineReader.findInFamily(familyId, medicine.getId());
 
@@ -40,7 +39,7 @@ class MedicineReaderTest {
     @Covers({"123:AC-14", "130:AC-6"})
     @Test
     void 없는_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
 
         assertRejected(() -> medicineReader.findInFamily(familyId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
     }
@@ -48,8 +47,9 @@ class MedicineReaderTest {
     @Covers({"123:AC-14", "130:AC-6"})
     @Test
     void 다른_가족의_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
-        var others = MedicineRows.save(medicineRepository, FamilyRows.save(memberRepository, familyRepository).getId());
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var others = MedicineFixture
+            .saveMedicine(medicineRepository, FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
 
         assertRejected(() -> medicineReader.findInFamily(familyId, others.getId()), ErrorCode.DEFAULT_NOT_FOUND);
     }
@@ -57,8 +57,8 @@ class MedicineReaderTest {
     @Covers("130:AC-6")
     @Test
     void 삭제한_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
-        var medicine = MedicineRows.save(medicineRepository, familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicine = MedicineFixture.saveMedicine(medicineRepository, familyId);
         medicine.delete(false, LocalDateTime.now());
         medicineRepository.saveAndFlush(medicine);
 
@@ -68,15 +68,16 @@ class MedicineReaderTest {
     @Covers({"122:AC-1", "R-MED-1"})
     @Test
     void 가족의_약_목록을_찾으면_그_가족의_약만_모두_돌아온다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
-        var apoquel = MedicineRows.save(medicineRepository, familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var apoquel = MedicineFixture.saveMedicine(medicineRepository, familyId);
         var heart = medicineRepository.saveAndFlush(
             MedicineFixture.medicine()
                 .familyId(familyId)
                 .name("심장약")
                 .create()
         );
-        MedicineRows.save(medicineRepository, FamilyRows.save(memberRepository, familyRepository).getId());
+        MedicineFixture
+            .saveMedicine(medicineRepository, FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
 
         var found = medicineReader.findByFamily(familyId);
 

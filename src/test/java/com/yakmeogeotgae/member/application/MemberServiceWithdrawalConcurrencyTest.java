@@ -15,7 +15,7 @@ import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.implement.MemberManager;
 import com.yakmeogeotgae.member.implement.WithdrawalManager;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -144,7 +144,7 @@ class MemberServiceWithdrawalConcurrencyTest {
 
     /** 가입처럼 회원과 소셜 계정을 함께 저장한다. 탈퇴는 소셜 계정을 지우고 돌려준다. */
     private Long saveMember() {
-        Long memberId = MemberRows.save(memberRepository).getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));
         return memberId;
     }
@@ -158,7 +158,7 @@ class MemberServiceWithdrawalConcurrencyTest {
     }
 
     private void assertWithdrawn(Long memberId) {
-        Member member = MemberRows.find(memberRepository, memberId);
+        Member member = memberRepository.findById(memberId).orElseThrow();
 
         assertThat(member.isDeleted()).isTrue();
         assertThat(member.getNickname()).isNull();

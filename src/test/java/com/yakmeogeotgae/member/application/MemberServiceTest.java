@@ -12,7 +12,6 @@ import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.member.input.NewMemberProfile;
 import com.yakmeogeotgae.member.input.NewSignUpConsent;
@@ -60,7 +59,7 @@ class MemberServiceTest {
 
         assertThat(apple.member().getId()).isNotEqualTo(kakao.member().getId());
         assertThat(memberRepository.count()).isEqualTo(2);
-        assertThat(MemberRows.find(memberRepository, kakao.member().getId()).getNickname().value()).isEqualTo("콩이 누나");
+        assertThat(saved(kakao.member().getId()).getNickname().value()).isEqualTo("콩이 누나");
         assertThat(socialAccountRepository.findAll())
             .extracting(SocialAccount::getMemberId, SocialAccount::getProvider, SocialAccount::getProviderMemberId)
             .containsExactlyInAnyOrder(
@@ -177,6 +176,10 @@ class MemberServiceTest {
         assertThat(memberRepository.count()).isZero();
         assertThat(socialAccountRepository.count()).isZero();
         assertThat(refreshTokenRepository.count()).isZero();
+    }
+
+    private Member saved(Long memberId) {
+        return memberRepository.findById(memberId).orElseThrow();
     }
 
 }

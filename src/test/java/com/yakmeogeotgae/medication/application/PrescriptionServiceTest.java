@@ -3,24 +3,23 @@ package com.yakmeogeotgae.medication.application;
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
-import com.yakmeogeotgae.family.fixture.FamilyRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatType;
-import com.yakmeogeotgae.medication.fixture.MedicineRows;
-import com.yakmeogeotgae.medication.fixture.PrescriptionRows;
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
+import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
 import com.yakmeogeotgae.medication.input.UpdatePrescription;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
-import com.yakmeogeotgae.pet.fixture.PetRows;
 import com.yakmeogeotgae.pet.implement.PetManager;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
@@ -57,11 +56,12 @@ class PrescriptionServiceTest {
     @Covers("123:AC-1")
     @Test
     void 가족장이_아닌_구성원도_반려동물에게_가족의_약을_걸면_처방이_그_반려동물과_약을_가리키고_복용_시각이_함께_돌아온다() {
-        var familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
-        var petId = PetRows.save(petRepository, familyId).getId();
-        var medicineId = MedicineRows.save(medicineRepository, familyId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
 
         var prescribed = prescriptionService.prescribe(memberId, familyId, petId, newPrescription(medicineId));
 
@@ -74,10 +74,11 @@ class PrescriptionServiceTest {
     @Covers("123:AC-12")
     @Test
     void 구성원이_아닌_회원이_처방을_걸면_리소스를_찾을_수_없다고_거절하고_처방이_남지_않는다() {
-        var familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        var outsiderId = MemberRows.save(memberRepository).getId();
-        var petId = PetRows.save(petRepository, familyId).getId();
-        var medicineId = MedicineRows.save(medicineRepository, familyId).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
 
         assertRejected(
             () -> prescriptionService.prescribe(outsiderId, familyId, petId, newPrescription(medicineId)),
@@ -89,15 +90,15 @@ class PrescriptionServiceTest {
     @Covers("123:AC-13")
     @Test
     void 별로_보낸_반려동물에게_처방을_걸면_리소스를_찾을_수_없다고_거절하고_처방이_남지_않는다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var inStarPetId = petRepository.saveAndFlush(
             PetFixture.pet()
                 .familyId(familyId)
                 .inStar()
                 .create()
         ).getId();
-        var medicineId = MedicineRows.save(medicineRepository, familyId).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
 
         assertRejected(
             () -> prescriptionService.prescribe(leaderId, familyId, inStarPetId, newPrescription(medicineId)),
@@ -109,14 +110,13 @@ class PrescriptionServiceTest {
     @Covers({"123:AC-14", "R-MED-1"})
     @Test
     void 다른_가족의_약을_걸면_리소스를_찾을_수_없다고_거절하고_처방이_남지_않는다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var petId = PetRows.save(petRepository, familyId).getId();
-        var othersMedicineId = MedicineRows
-            .save(
-                medicineRepository,
-                FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId()
-            )
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var othersMedicineId = MedicineFixture.saveMedicine(
+            medicineRepository,
+            FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId()).getId()
+        )
             .getId();
 
         assertRejected(
@@ -129,11 +129,11 @@ class PrescriptionServiceTest {
     @Covers("125:AC-1")
     @Test
     void 가족장이_아닌_구성원도_처방을_수정하면_수정한_처방과_새_복용_시각이_돌아온다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
-        var petId = PetRows.save(petRepository, familyId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
         var prescriptionId = prescribe(leaderId, familyId, petId);
 
         var updated = prescriptionService.updatePrescription(
@@ -150,11 +150,11 @@ class PrescriptionServiceTest {
     @Covers("125:AC-12")
     @Test
     void 구성원이_아닌_회원이_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var petId = PetRows.save(petRepository, familyId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
         var prescriptionId = prescribe(leaderId, familyId, petId);
-        var outsiderId = MemberRows.save(memberRepository).getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
 
         assertRejected(
             () -> prescriptionService.updatePrescription(
@@ -171,9 +171,9 @@ class PrescriptionServiceTest {
     @Covers("125:AC-13")
     @Test
     void 별로_보낸_반려동물의_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var petId = PetRows.save(petRepository, familyId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
         var prescriptionId = prescribe(leaderId, familyId, petId);
         petManager.sendToStar(familyId, petId);
 
@@ -192,10 +192,10 @@ class PrescriptionServiceTest {
     @Covers("125:AC-14")
     @Test
     void 다른_반려동물의_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var prescriptionId = prescribe(leaderId, familyId, PetRows.save(petRepository, familyId, "보리").getId());
-        var nabi = PetRows.save(petRepository, familyId, "나비").getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var prescriptionId = prescribe(leaderId, familyId, PetFixture.savePet(petRepository, familyId, "보리").getId());
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
 
         assertRejected(
             () -> prescriptionService.updatePrescription(
@@ -212,13 +212,16 @@ class PrescriptionServiceTest {
     @Covers("126:AC-1")
     @Test
     void 가족장이_아닌_구성원도_반려동물의_처방을_종료한다() {
-        var familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        var memberId = MemberRows.save(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
-        var petId = PetRows.save(petRepository, familyId).getId();
-        var prescriptionId = PrescriptionRows
-            .save(prescriptionRepository, petId, MedicineRows.save(medicineRepository, familyId).getId())
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
             .getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            petId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        ).getId();
 
         prescriptionService.endPrescription(memberId, familyId, petId, prescriptionId);
 
@@ -228,12 +231,15 @@ class PrescriptionServiceTest {
     @Covers("126:AC-4")
     @Test
     void 구성원이_아닌_회원이_처방을_종료하면_리소스를_찾을_수_없다고_거절하고_처방은_진행_중이다() {
-        var familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        var outsiderId = MemberRows.save(memberRepository).getId();
-        var petId = PetRows.save(petRepository, familyId).getId();
-        var prescriptionId = PrescriptionRows
-            .save(prescriptionRepository, petId, MedicineRows.save(medicineRepository, familyId).getId())
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
             .getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            petId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        ).getId();
 
         assertRejected(
             () -> prescriptionService.endPrescription(outsiderId, familyId, petId, prescriptionId),
@@ -245,16 +251,19 @@ class PrescriptionServiceTest {
     @Covers("126:AC-5")
     @Test
     void 별로_보낸_반려동물의_처방을_종료하면_리소스를_찾을_수_없다고_거절하고_처방은_진행_중이다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var inStarPetId = petRepository.saveAndFlush(
             PetFixture.pet()
                 .familyId(familyId)
                 .inStar()
                 .create()
         ).getId();
-        var prescriptionId = PrescriptionRows
-            .save(prescriptionRepository, inStarPetId, MedicineRows.save(medicineRepository, familyId).getId())
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            inStarPetId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        )
             .getId();
 
         assertRejected(
@@ -273,11 +282,11 @@ class PrescriptionServiceTest {
     @Covers("128:AC-1")
     @Test
     void 가족장이_아닌_구성원도_반려동물의_처방을_삭제하면_처방이_삭제_상태가_된다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
-        var petId = PetRows.save(petRepository, familyId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
         var prescriptionId = prescribe(leaderId, familyId, petId);
 
         prescriptionService.deletePrescription(memberId, familyId, petId, prescriptionId);
@@ -289,10 +298,10 @@ class PrescriptionServiceTest {
     @Covers("128:AC-3")
     @Test
     void 구성원이_아닌_회원이_처방을_삭제하면_리소스를_찾을_수_없다고_거절하고_처방이_남는다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var outsiderId = MemberRows.save(memberRepository).getId();
-        var petId = PetRows.save(petRepository, familyId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
         var prescriptionId = prescribe(leaderId, familyId, petId);
 
         assertRejected(
@@ -309,7 +318,7 @@ class PrescriptionServiceTest {
                 memberId,
                 familyId,
                 petId,
-                newPrescription(MedicineRows.save(medicineRepository, familyId).getId())
+                newPrescription(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
             )
             .prescription()
             .getId();

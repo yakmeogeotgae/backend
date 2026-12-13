@@ -4,7 +4,7 @@ import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.yakmeogeotgae.family.fixture.FamilyRows;
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.domain.Pet;
@@ -31,7 +31,7 @@ class PetReaderTest {
     @Covers("107:AC-7")
     @Test
     void 가족의_반려동물을_모두_찾고_다른_가족의_반려동물은_찾지_않는다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var bori = savePet(
             PetFixture.pet()
                 .familyId(familyId)
@@ -48,7 +48,7 @@ class PetReaderTest {
         );
         savePet(
             PetFixture.pet()
-                .familyId(FamilyRows.save(memberRepository, familyRepository).getId())
+                .familyId(FamilyFixture.saveFamily(memberRepository, familyRepository).getId())
                 .name("콩이")
         );
 
@@ -64,10 +64,10 @@ class PetReaderTest {
     @Covers("107:AC-8")
     @Test
     void 반려동물을_등록하지_않은_가족은_빈_목록이다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         savePet(
             PetFixture.pet()
-                .familyId(FamilyRows.save(memberRepository, familyRepository).getId())
+                .familyId(FamilyFixture.saveFamily(memberRepository, familyRepository).getId())
         );
 
         var pets = petReader.findByFamily(familyId);
@@ -77,7 +77,7 @@ class PetReaderTest {
 
     @Test
     void 가족의_반려동물_하나를_찾는다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var bori = savePet(
             PetFixture.pet()
                 .familyId(familyId)
@@ -91,7 +91,7 @@ class PetReaderTest {
     @Covers({"108:AC-8", "128:AC-4"})
     @Test
     void 없는_반려동물을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
 
         assertRejected(() -> petReader.findInFamily(familyId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
     }
@@ -99,7 +99,7 @@ class PetReaderTest {
     @Covers({"108:AC-8", "128:AC-4"})
     @Test
     void 삭제한_반려동물을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var deleted = PetFixture.pet()
             .familyId(familyId)
             .create();
@@ -112,10 +112,10 @@ class PetReaderTest {
     @Covers({"108:AC-8", "128:AC-4"})
     @Test
     void 다른_가족의_반려동물을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var others = savePet(
             PetFixture.pet()
-                .familyId(FamilyRows.save(memberRepository, familyRepository).getId())
+                .familyId(FamilyFixture.saveFamily(memberRepository, familyRepository).getId())
         );
 
         assertRejected(() -> petReader.findInFamily(familyId, others.getId()), ErrorCode.DEFAULT_NOT_FOUND);
@@ -124,7 +124,7 @@ class PetReaderTest {
     @Covers("109:AC-1")
     @Test
     void 가족의_반려동물을_찾으면_별로_보낸_반려동물은_없다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var bori = savePet(
             PetFixture.pet()
                 .familyId(familyId)
@@ -146,7 +146,7 @@ class PetReaderTest {
     @Covers({"109:AC-7", "R-PET-8", "128:AC-4"})
     @Test
     void 별로_보낸_반려동물을_가족의_반려동물_하나로_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var inStar = savePet(
             PetFixture.pet()
                 .familyId(familyId)
@@ -159,7 +159,7 @@ class PetReaderTest {
     @Covers("109:AC-2")
     @Test
     void 별로_보낸_반려동물을_찾으면_그_가족의_별로_보낸_반려동물만_있다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var inStar = savePet(
             PetFixture.pet()
                 .familyId(familyId)
@@ -182,7 +182,7 @@ class PetReaderTest {
         petRepository.saveAndFlush(deleted);
         savePet(
             PetFixture.pet()
-                .familyId(FamilyRows.save(memberRepository, familyRepository).getId())
+                .familyId(FamilyFixture.saveFamily(memberRepository, familyRepository).getId())
                 .name("콩이")
                 .inStar()
         );
@@ -195,7 +195,7 @@ class PetReaderTest {
 
     @Test
     void 가족의_별로_보낸_반려동물_하나를_찾는다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var inStar = savePet(
             PetFixture.pet()
                 .familyId(familyId)
@@ -210,7 +210,7 @@ class PetReaderTest {
     @Covers("109:AC-8")
     @Test
     void 별로_보내지_않은_반려동물을_별로_보낸_반려동물로_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var bori = savePet(
             PetFixture.pet()
                 .familyId(familyId)
@@ -222,7 +222,7 @@ class PetReaderTest {
     @Covers("109:AC-9")
     @Test
     void 없는_반려동물을_별로_보낸_반려동물로_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
 
         assertRejected(() -> petReader.findInStar(familyId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
     }
@@ -230,7 +230,7 @@ class PetReaderTest {
     @Covers("109:AC-9")
     @Test
     void 삭제한_반려동물을_별로_보낸_반려동물로_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var deleted = PetFixture.pet()
             .familyId(familyId)
             .inStar()
@@ -244,10 +244,10 @@ class PetReaderTest {
     @Covers("109:AC-9")
     @Test
     void 다른_가족의_별로_보낸_반려동물을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var others = savePet(
             PetFixture.pet()
-                .familyId(FamilyRows.save(memberRepository, familyRepository).getId())
+                .familyId(FamilyFixture.saveFamily(memberRepository, familyRepository).getId())
                 .inStar()
         );
 

@@ -4,12 +4,12 @@ import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.family.domain.InviteCode;
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
-import com.yakmeogeotgae.family.fixture.FamilyRows;
 import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -36,8 +36,8 @@ class FamilyServiceInviteCodeTest {
     @Covers("60:AC-1")
     @Test
     void 초대_코드가_없는_가족의_가족장이_코드를_만들면_24시간_뒤에_만료되는_6자리_코드가_남는다() {
-        Long leaderId = MemberRows.save(memberRepository).getId();
-        Long familyId = FamilyRows.create(familyManager, leaderId).getId();
+        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
+        Long familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
 
         InviteCode issued = familyService.issueInviteCode(leaderId, familyId);
@@ -54,8 +54,9 @@ class FamilyServiceInviteCodeTest {
     @Covers({"60:AC-6", "R-FAMILY-8"})
     @Test
     void 가족장이_아닌_구성원이_코드를_만들면_권한이_없다고_거절하고_초대_코드는_그대로다() {
-        Long familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        Long memberId = MemberRows.save(memberRepository).getId();
+        Long familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
         InviteCode previous = savePreviousCode(familyId, LocalDateTime.now());
 
@@ -66,8 +67,8 @@ class FamilyServiceInviteCodeTest {
     @Covers("89:AC-1")
     @Test
     void 쓸_수_있는_코드가_있는_가족의_가족장이_코드를_보면_그_코드를_본다() {
-        Long leaderId = MemberRows.save(memberRepository).getId();
-        Long familyId = FamilyRows.create(familyManager, leaderId).getId();
+        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
+        Long familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         InviteCode issued = familyService.issueInviteCode(leaderId, familyId);
 
         Optional<InviteCode> found = familyService.findInviteCode(leaderId, familyId);
@@ -81,8 +82,9 @@ class FamilyServiceInviteCodeTest {
     @Covers({"60:AC-6", "R-FAMILY-8"})
     @Test
     void 가족장이_아닌_구성원이_코드를_보면_권한이_없다고_거절한다() {
-        Long familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        Long memberId = MemberRows.save(memberRepository).getId();
+        Long familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
         savePreviousCode(familyId, LocalDateTime.now());
 

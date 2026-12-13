@@ -3,15 +3,15 @@ package com.yakmeogeotgae.medication.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
-import com.yakmeogeotgae.family.fixture.FamilyRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.input.NewMedicine;
 import com.yakmeogeotgae.medication.input.UpdateMedicine;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -34,8 +34,9 @@ class MedicineServiceTest {
     @Covers("121:AC-1")
     @Test
     void 가족장이_아닌_구성원도_약을_등록하면_그_가족의_약이_된다() {
-        var familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
         var medicine = medicineService.registerMedicine(memberId, familyId, newMedicine());
@@ -47,8 +48,9 @@ class MedicineServiceTest {
     @Covers("121:AC-10")
     @Test
     void 구성원이_아닌_회원이_약을_등록하면_리소스를_찾을_수_없다고_거절하고_약이_남지_않는다() {
-        var familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        var outsiderId = MemberRows.save(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
 
         assertThatThrownBy(() -> medicineService.registerMedicine(outsiderId, familyId, newMedicine()))
             .isInstanceOfSatisfying(
@@ -61,8 +63,9 @@ class MedicineServiceTest {
     @Covers("122:AC-3")
     @Test
     void 구성원이_아닌_회원이_약_목록을_보면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        var outsiderId = MemberRows.save(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
 
         assertThatThrownBy(() -> medicineService.findMedicines(outsiderId, familyId))
             .isInstanceOfSatisfying(
@@ -74,9 +77,9 @@ class MedicineServiceTest {
     @Covers("129:AC-1")
     @Test
     void 가족장이_아닌_구성원도_약을_수정하면_약이_바뀐다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
         var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
 
@@ -90,10 +93,10 @@ class MedicineServiceTest {
     @Covers("129:AC-10")
     @Test
     void 구성원이_아닌_회원이_약을_수정하면_리소스를_찾을_수_없다고_거절하고_약이_바뀌지_않는다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
-        var outsiderId = MemberRows.save(memberRepository).getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
 
         assertThatThrownBy(
             () -> medicineService.updateMedicine(outsiderId, familyId, updateMedicine(medicineId))
@@ -109,8 +112,8 @@ class MedicineServiceTest {
     @Covers("130:AC-1")
     @Test
     void 가족장이_약을_삭제하면_약이_삭제된다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
 
         medicineService.deleteMedicine(leaderId, familyId, medicineId);
@@ -123,9 +126,9 @@ class MedicineServiceTest {
     @Covers({"130:AC-4", "R-MED-17"})
     @Test
     void 가족장이_아닌_구성원이_약을_삭제하면_권한이_없다고_거절하고_약이_삭제되지_않는다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
         var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
 

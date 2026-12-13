@@ -3,13 +3,13 @@ package com.yakmeogeotgae.family.application;
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
-import com.yakmeogeotgae.family.fixture.FamilyRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
 import com.yakmeogeotgae.family.input.RenameFamily;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -32,9 +32,9 @@ class FamilyServiceManageTest {
     @Covers({"64:AC-3", "R-FAMILY-8"})
     @Test
     void 가족장이_아닌_구성원이_이름을_바꾸면_권한이_없다고_거절하고_이름은_그대로다() {
-        var created = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId());
+        var created = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId());
         var familyId = created.getId();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
         assertRejected(
@@ -48,8 +48,9 @@ class FamilyServiceManageTest {
     @Covers({"64:AC-3", "R-FAMILY-8"})
     @Test
     void 가족장이_아닌_구성원이_가족을_삭제하면_권한이_없다고_거절하고_가족은_그대로다() {
-        var familyId = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId()).getId();
-        var memberId = MemberRows.save(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
         assertRejected(() -> familyService.deleteFamily(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
@@ -60,8 +61,8 @@ class FamilyServiceManageTest {
     @Covers("64:AC-5")
     @Test
     void 혼자인_가족의_가족장이_가족을_삭제하면_가족이_삭제되고_초대_코드가_남지_않는다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         familyService.issueInviteCode(leaderId, familyId);
 
         familyService.deleteFamily(leaderId, familyId);
@@ -74,10 +75,10 @@ class FamilyServiceManageTest {
     @Covers({"64:AC-6", "R-FAMILY-7"})
     @Test
     void 다른_구성원이_있는_가족의_삭제를_거절하면_초대_코드가_남는다() {
-        var leaderId = MemberRows.save(memberRepository).getId();
-        var familyId = FamilyRows.create(familyManager, leaderId).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var issued = familyService.issueInviteCode(leaderId, familyId);
-        FamilyMemberRows.insert(jdbcTemplate, familyId, MemberRows.save(memberRepository).getId());
+        FamilyMemberRows.insert(jdbcTemplate, familyId, MemberFixture.saveMember(memberRepository).getId());
 
         assertRejected(() -> familyService.deleteFamily(leaderId, familyId), ErrorCode.FAMILY_HAS_OTHER_MEMBERS);
         assertThat(inviteCodeRepository.findAll()).singleElement()

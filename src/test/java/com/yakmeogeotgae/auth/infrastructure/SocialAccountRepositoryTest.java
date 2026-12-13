@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.domain.SocialAccount;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
-import com.yakmeogeotgae.member.fixture.MemberRows;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -22,7 +22,7 @@ class SocialAccountRepositoryTest {
     @Covers({"15:AC-21", "R-AUTH-1"})
     @Test
     void 같은_회원에게_소셜_계정을_둘_저장하면_거절한다() {
-        Long memberId = MemberRows.save(memberRepository).getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));
 
         assertThatThrownBy(
@@ -33,8 +33,8 @@ class SocialAccountRepositoryTest {
     @Covers({"15:AC-21", "R-AUTH-1"})
     @Test
     void 같은_제공자_회원_ID의_소셜_계정을_다른_회원에게_저장하면_거절한다() {
-        Long memberId = MemberRows.save(memberRepository).getId();
-        Long otherMemberId = MemberRows.save(memberRepository).getId();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
+        Long otherMemberId = MemberFixture.saveMember(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));
 
         assertThatThrownBy(
