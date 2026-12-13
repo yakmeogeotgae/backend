@@ -3,6 +3,7 @@ package com.yakmeogeotgae.medication.implement;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
+import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
@@ -11,6 +12,7 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,8 +24,9 @@ public class PrescriptionManager {
 
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+    private final PrescriptionReader prescriptionReader;
 
-    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 처방이 있으면 거절한다(R-MED-6). 처방과 복용 시각을 함께 저장한다. */
+    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 처방과 복용 시각을 함께 저장한다. */
     @Transactional
     public Prescription prescribe(Long petId, Long medicineId, NewPrescription newPrescription) {
         RepeatRule repeatRule = new RepeatRule(
@@ -37,7 +40,13 @@ public class PrescriptionManager {
             .map(doseTime -> new DoseTime(doseTime.time(), doseTime.amount()))
             .toList();
 
-        if (prescriptionRepository.existsByPetIdAndMedicineIdAndStatus(petId, medicineId, EntityStatus.ACTIVE)) {
+        boolean alreadyActive = prescriptionRepository.existsByPetIdAndMedicineIdAndProgressStatusAndStatus(
+            petId,
+            medicineId,
+            PrescriptionProgressStatus.ACTIVE,
+            EntityStatus.ACTIVE
+        );
+        if (alreadyActive) {
             throw new CustomException(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE);
         }
 
@@ -59,6 +68,14 @@ public class PrescriptionManager {
         );
 
         return prescription;
+    }
+
+    /** 반려동물의 진행 중인 처방을 종료한다. */
+    @Transactional
+    public void end(Long petId, Long prescriptionId) {
+        Prescription prescription = prescriptionReader.findActive(petId, prescriptionId);
+
+        prescription.end(LocalDateTime.now());
     }
 
 }

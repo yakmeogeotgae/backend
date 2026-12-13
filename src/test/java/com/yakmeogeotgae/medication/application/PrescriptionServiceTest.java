@@ -6,8 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
+import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
@@ -120,6 +123,72 @@ class PrescriptionServiceTest {
         assertThat(prescriptionRepository.count()).isZero();
     }
 
+    @Covers("126:AC-1")
+    @Test
+    void 가족장이_반려동물의_처방을_종료하면_처방이_종료_상태가_된다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = savePet(familyId);
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+
+        prescriptionService.endPrescription(leaderId, familyId, petId, prescriptionId);
+
+        assertProgressStatus(prescriptionId, PrescriptionProgressStatus.ENDED);
+    }
+
+    @Covers("126:AC-1")
+    @Test
+    void 가족장이_아닌_구성원도_반려동물의_처방을_종료한다() {
+        var familyId = createFamily(saveMember());
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var petId = savePet(familyId);
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+
+        prescriptionService.endPrescription(memberId, familyId, petId, prescriptionId);
+
+        assertProgressStatus(prescriptionId, PrescriptionProgressStatus.ENDED);
+    }
+
+    @Covers("126:AC-4")
+    @Test
+    void 구성원이_아닌_회원이_처방을_종료하면_리소스를_찾을_수_없다고_거절하고_처방은_진행_중이다() {
+        var familyId = createFamily(saveMember());
+        var outsiderId = saveMember();
+        var petId = savePet(familyId);
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+
+        assertRejectedAsNotFound(
+            () -> prescriptionService.endPrescription(outsiderId, familyId, petId, prescriptionId)
+        );
+        assertProgressStatus(prescriptionId, PrescriptionProgressStatus.ACTIVE);
+    }
+
+    @Covers("126:AC-5")
+    @Test
+    void 별로_보낸_반려동물의_처방을_종료하면_리소스를_찾을_수_없다고_거절하고_처방은_진행_중이다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var inStarPetId = petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .inStar()
+                .create()
+        ).getId();
+        var prescriptionId = savePrescription(inStarPetId, saveMedicine(familyId));
+
+        assertRejectedAsNotFound(
+            () -> prescriptionService.endPrescription(leaderId, familyId, inStarPetId, prescriptionId)
+        );
+        assertProgressStatus(prescriptionId, PrescriptionProgressStatus.ACTIVE);
+    }
+
+    private void assertProgressStatus(Long prescriptionId, PrescriptionProgressStatus expected) {
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .extracting(Prescription::getProgressStatus)
+            .isEqualTo(expected);
+    }
+
     private void assertRejectedAsNotFound(ThrowingCallable call) {
         assertThatThrownBy(call)
             .isInstanceOfSatisfying(
@@ -139,6 +208,15 @@ class PrescriptionServiceTest {
             LocalDate.now().plusDays(1),
             null
         );
+    }
+
+    private Long savePrescription(Long petId, Long medicineId) {
+        return prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(medicineId)
+                .create()
+        ).getId();
     }
 
     private Long saveMedicine(Long familyId) {
