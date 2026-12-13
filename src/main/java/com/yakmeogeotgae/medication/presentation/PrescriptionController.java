@@ -89,4 +89,17 @@ class PrescriptionController extends PrescriptionControllerDocs {
         return ApiResponse.success();
     }
 
+    @Override
+    @DeleteMapping("/families/{familyId}/pets/{petId}/ended-prescriptions/{prescriptionId}")
+    public ApiResponse<Void> reactivatePrescription(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long petId,
+        @PathVariable Long prescriptionId
+    ) {
+        prescriptionService.reactivatePrescription(memberId, familyId, petId, prescriptionId);
+
+        return ApiResponse.success();
+    }
+
 }

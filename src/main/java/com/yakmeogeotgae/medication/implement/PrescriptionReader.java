@@ -28,14 +28,12 @@ public class PrescriptionReader {
 
     /** 반려동물의 진행 중인 처방을 찾는다. */
     public Prescription findActive(Long petId, Long prescriptionId) {
-        return prescriptionRepository
-            .findByIdAndPetIdAndProgressStatusAndStatus(
-                prescriptionId,
-                petId,
-                PrescriptionProgressStatus.ACTIVE,
-                EntityStatus.ACTIVE
-            )
-            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+        return findByProgressStatus(petId, prescriptionId, PrescriptionProgressStatus.ACTIVE);
+    }
+
+    /** 반려동물의 종료한 처방을 찾는다. */
+    public Prescription findEnded(Long petId, Long prescriptionId) {
+        return findByProgressStatus(petId, prescriptionId, PrescriptionProgressStatus.ENDED);
     }
 
     /** 그 약의 처방이 있는지 확인한다. 종료한 처방도 센다(RX-19). */
@@ -50,6 +48,16 @@ public class PrescriptionReader {
             .stream()
             .map(PrescriptionDoseTime::getDoseTime)
             .toList();
+    }
+
+    private Prescription findByProgressStatus(
+        Long petId,
+        Long prescriptionId,
+        PrescriptionProgressStatus progressStatus
+    ) {
+        return prescriptionRepository
+            .findByIdAndPetIdAndProgressStatusAndStatus(prescriptionId, petId, progressStatus, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
 }
