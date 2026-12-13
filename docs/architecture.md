@@ -25,7 +25,7 @@ API 문서를 뺀 선택의 이유는 ADR-0001에 있다.
 com.yakmeogeotgae/
 ├── shared/            모든 도메인이 쓰는 코드
 └── {도메인}/
-    ├── presentation/      요청과 응답 (dto/)
+    ├── presentation/      요청과 응답 (dto/), 정해진 때 실행하는 작업의 시작점
     ├── application/       유스케이스의 흐름과 트랜잭션 (dto/)
     ├── input/             입력 DTO. 계층에 속하지 않는다
     ├── implement/         조회, 검증, 저장, 외부 호출 같은 세부 작업
