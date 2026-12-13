@@ -3,6 +3,7 @@ package com.yakmeogeotgae.pet.implement;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetDeleted;
 import com.yakmeogeotgae.pet.domain.PetName;
+import com.yakmeogeotgae.pet.domain.PetSentToStar;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.pet.input.NewPet;
 import com.yakmeogeotgae.pet.input.UpdatePet;
@@ -63,12 +64,13 @@ public class PetManager {
         eventPublisher.publishEvent(new PetDeleted(petId));
     }
 
-    /** 가족과 함께 있는 반려동물을 별로 보낸다. 이미 별로 보낸 반려동물이면 거절한다. */
+    /** 가족과 함께 있는 반려동물을 별로 보내고 보낸 것을 알린다. 이미 별로 보낸 반려동물이면 거절한다. 알림을 받는 곳은 같은 트랜잭션에서 처리한다(ADR-0021). */
     @Transactional
     public Pet sendToStar(Long familyId, Long petId) {
         Pet pet = petReader.findInFamily(familyId, petId);
 
         pet.sendToStar(LocalDateTime.now());
+        eventPublisher.publishEvent(new PetSentToStar(petId, pet.getSentToStarAt()));
 
         return pet;
     }

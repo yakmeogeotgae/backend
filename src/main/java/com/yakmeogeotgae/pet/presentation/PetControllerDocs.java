@@ -70,10 +70,11 @@ public abstract class PetControllerDocs {
     );
 
     @Operation(summary = "반려동물 별로 보내기", description = """
-        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 가족장일 때 세상을 떠난 반려동물(`petId`)을 별로 보낸다.
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 가족장일 때 세상을 떠난 반려동물(`petId`)을 별로 보낸다. 그 반려동물의 진행 중인 처방은 종료한다. 되돌려도 종료한 처방은 다시 시작하지 않는다.
         별로 보낸 반려동물은 가족의 반려동물 목록에서 사라지고 별로 보낸 반려동물 목록에 보인다. 정보 수정과 삭제는 되돌린 뒤에 한다. 별로 보낸 반려동물의 이름으로는 같은 가족에 등록하거나 수정하지 못한다.
 
         - `petId`가 없거나 `null`이면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목에 field와 reason이 있고, 반려동물은 바뀌지 않는다.
+        - `petId`나 경로의 id가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
         - 가족장이 아닌 구성원이 요청하면 DEFAULT_FORBIDDEN(403)이다.
         - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니거나, 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이거나 이미 별로 보낸 반려동물이면 DEFAULT_NOT_FOUND(404)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
