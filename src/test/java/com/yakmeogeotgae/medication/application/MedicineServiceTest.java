@@ -8,6 +8,7 @@ import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.input.NewMedicine;
+import com.yakmeogeotgae.medication.input.UpdateMedicine;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
@@ -78,6 +79,59 @@ class MedicineServiceTest {
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
             );
+    }
+
+    @Covers("129:AC-1")
+    @Test
+    void 가족장이_약을_수정하면_약이_바뀐다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
+
+        medicineService.updateMedicine(leaderId, familyId, updateMedicine(medicineId));
+
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(medicine -> medicine.getName().value())
+            .isEqualTo("심장약");
+    }
+
+    @Covers("129:AC-1")
+    @Test
+    void 가족장이_아닌_구성원도_약을_수정하면_약이_바뀐다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
+
+        medicineService.updateMedicine(memberId, familyId, updateMedicine(medicineId));
+
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(medicine -> medicine.getName().value())
+            .isEqualTo("심장약");
+    }
+
+    @Covers("129:AC-10")
+    @Test
+    void 구성원이_아닌_회원이_약을_수정하면_리소스를_찾을_수_없다고_거절하고_약이_바뀌지_않는다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
+        var outsiderId = saveMember();
+
+        assertThatThrownBy(
+            () -> medicineService.updateMedicine(outsiderId, familyId, updateMedicine(medicineId))
+        ).isInstanceOfSatisfying(
+            CustomException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+        );
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(medicine -> medicine.getName().value())
+            .isEqualTo("아포퀠 5.4mg");
+    }
+
+    private UpdateMedicine updateMedicine(Long medicineId) {
+        return UpdateMedicine.of(medicineId, "심장약", DoseUnit.TABLET, null);
     }
 
     private NewMedicine newMedicine() {
