@@ -6,6 +6,7 @@ import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 
 @Tag(name = "Medicine", description = "약")
 public abstract class MedicineControllerDocs {
@@ -23,6 +24,18 @@ public abstract class MedicineControllerDocs {
         Long memberId,
         @Parameter(description = "가족 id", example = "1") Long familyId,
         MedicineRegisterRequest request
+    );
+
+    @Operation(summary = "가족의 약 목록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 가족의 구성원일 때 그 가족의 약 목록을 돌려준다.
+        약마다 id, 이름, 용량 단위를 알려 주고, 메모는 적은 약에만 있다. 약이 없으면 빈 목록이다. 목록의 순서는 보장하지 않는다.
+
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<List<MedicineResponse>> findMedicines(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId
     );
 
 }

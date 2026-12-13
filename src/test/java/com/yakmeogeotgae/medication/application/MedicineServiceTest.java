@@ -67,6 +67,19 @@ class MedicineServiceTest {
         assertThat(medicineRepository.count()).isZero();
     }
 
+    @Covers("122:AC-3")
+    @Test
+    void 구성원이_아닌_회원이_약_목록을_보면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = createFamily(saveMember());
+        var outsiderId = saveMember();
+
+        assertThatThrownBy(() -> medicineService.findMedicines(outsiderId, familyId))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+    }
+
     private NewMedicine newMedicine() {
         return NewMedicine.of("아포퀠 5.4mg", DoseUnit.TABLET, null);
     }

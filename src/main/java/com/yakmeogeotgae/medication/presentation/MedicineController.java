@@ -7,8 +7,10 @@ import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,6 +34,17 @@ class MedicineController extends MedicineControllerDocs {
         Medicine medicine = medicineService.registerMedicine(memberId, familyId, request.toNewMedicine());
 
         return ApiResponse.success(MedicineResponse.from(medicine));
+    }
+
+    @Override
+    @GetMapping("/families/{familyId}/medicines")
+    public ApiResponse<List<MedicineResponse>> findMedicines(@AuthMember Long memberId, @PathVariable Long familyId) {
+        List<MedicineResponse> medicines = medicineService.findMedicines(memberId, familyId)
+            .stream()
+            .map(MedicineResponse::from)
+            .toList();
+
+        return ApiResponse.success(medicines);
     }
 
 }

@@ -55,6 +55,25 @@ class MedicineReaderTest {
         assertRejectedAsNotFound(() -> medicineReader.findInFamily(familyId, others.getId()));
     }
 
+    @Covers({"122:AC-1", "R-MED-1"})
+    @Test
+    void 가족의_약_목록을_찾으면_그_가족의_약만_모두_돌아온다() {
+        var familyId = saveFamily();
+        var apoquel = saveMedicine(familyId);
+        var heart = medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(familyId)
+                .name("심장약")
+                .create()
+        );
+        saveMedicine(saveFamily());
+
+        var found = medicineReader.findByFamily(familyId);
+
+        assertThat(found).extracting(Medicine::getId)
+            .containsExactlyInAnyOrder(apoquel.getId(), heart.getId());
+    }
+
     private void assertRejectedAsNotFound(ThrowingCallable call) {
         assertThatThrownBy(call)
             .isInstanceOfSatisfying(

@@ -18,6 +18,7 @@ import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -105,6 +106,54 @@ class MedicineControllerTest {
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("ERROR"))
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MEDICINE_NAME_DUPLICATED"))
             .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("같은 이름의 약이 이미 있습니다."));
+    }
+
+    @Covers("122:AC-1")
+    @Test
+    void 약_목록을_보면_경로의_가족의_약이_돌아오고_메모가_없는_약에는_메모가_없다() {
+        given(medicineService.findMedicines(7L, 3L)).willReturn(
+            List.of(
+                medicine(1L, "아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기"),
+                medicine(2L, "심장약", DoseUnit.ML, null)
+            )
+        );
+
+        assertThat(findMedicines())
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data[0].name", v -> v.assertThat().isEqualTo("아포퀠 5.4mg"))
+            .hasPathSatisfying("$.data[0].unit", v -> v.assertThat().isEqualTo("TABLET"))
+            .hasPathSatisfying("$.data[0].memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"))
+            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo("2"))
+            .hasPathSatisfying("$.data[1].name", v -> v.assertThat().isEqualTo("심장약"))
+            .hasPathSatisfying("$.data[1].unit", v -> v.assertThat().isEqualTo("ML"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull())
+            .doesNotHavePath("$.data[1].memo");
+    }
+
+    @Covers("122:AC-2")
+    @Test
+    void 약이_없는_가족의_약_목록을_보면_빈_목록이_돌아온다() {
+        given(medicineService.findMedicines(7L, 3L)).willReturn(List.of());
+
+        assertThat(findMedicines())
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .extractingPath("$.data")
+            .asArray()
+            .isEmpty();
+    }
+
+    private MvcTestResult findMedicines() {
+        return mvcTester.get()
+            .uri("/v1/families/3/medicines")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .exchange();
     }
 
     private MvcTestResult register(String body) {
