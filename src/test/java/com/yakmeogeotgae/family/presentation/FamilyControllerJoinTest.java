@@ -45,7 +45,7 @@ class FamilyControllerJoinTest {
     @MockitoBean
     private FamilyService familyService;
 
-    @Covers("61:AC-1")
+    @Covers({"61:AC-1", "159:AC-2"})
     @Test
     void 코드를_확인하면_토큰의_회원과_본문의_코드를_넘기고_가족과_참여_여부가_돌아온다() {
         given(familyService.findInvitedFamily(MEMBER_ID, CheckInviteCode.from("a1b2c3")))
@@ -64,13 +64,13 @@ class FamilyControllerJoinTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(3))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
             .hasPathSatisfying("$.data.joined", v -> v.assertThat().isEqualTo(false))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("61:AC-5")
+    @Covers({"61:AC-5", "159:AC-2"})
     @Test
     void 코드로_참여하면_토큰의_회원과_경로의_가족과_본문의_코드를_넘기고_참여한_가족이_돌아온다() {
         given(familyService.joinFamily(MEMBER_ID, JoinFamily.of(FAMILY_ID, "a1b2c3"))).willReturn(family());
@@ -88,7 +88,7 @@ class FamilyControllerJoinTest {
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(3))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
             .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(false))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());

@@ -46,7 +46,7 @@ class PetControllerTest {
     @MockitoBean
     private PetService petService;
 
-    @Covers("107:AC-1")
+    @Covers({"107:AC-1", "159:AC-3"})
     @Test
     void 반려동물을_등록하면_경로의_가족과_보낸_값을_넘기고_등록한_반려동물이_돌아온다() {
         given(petService.registerPet(7L, 3L, NewPet.of(PetType.DOG, "보리", PetIcon.ICON_1)))
@@ -61,7 +61,7 @@ class PetControllerTest {
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data.type", v -> v.assertThat().isEqualTo("DOG"))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("보리"))
             .hasPathSatisfying("$.data.icon", v -> v.assertThat().isEqualTo("ICON_1"))
@@ -79,7 +79,7 @@ class PetControllerTest {
         assertRejectedField(result, field, petService);
     }
 
-    @Covers("107:AC-7")
+    @Covers({"107:AC-7", "159:AC-3"})
     @Test
     void 반려동물_목록은_경로의_가족과_토큰의_회원을_넘기고_반려동물마다_종류와_이름과_아이콘이_돌아온다() {
         given(petService.findPets(7L, 3L)).willReturn(
@@ -95,18 +95,18 @@ class PetControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
-            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data[0].type", v -> v.assertThat().isEqualTo("DOG"))
             .hasPathSatisfying("$.data[0].name", v -> v.assertThat().isEqualTo("보리"))
             .hasPathSatisfying("$.data[0].icon", v -> v.assertThat().isEqualTo("ICON_1"))
-            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo("2"))
+            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo(2))
             .hasPathSatisfying("$.data[1].type", v -> v.assertThat().isEqualTo("CAT"))
             .hasPathSatisfying("$.data[1].name", v -> v.assertThat().isEqualTo("나비"))
             .hasPathSatisfying("$.data[1].icon", v -> v.assertThat().isEqualTo("ICON_2"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("108:AC-1")
+    @Covers({"108:AC-1", "159:AC-3"})
     @Test
     void 반려동물의_정보를_수정하면_경로의_가족과_반려동물과_보낸_값을_넘기고_수정한_반려동물이_돌아온다() {
         given(petService.updatePet(7L, 3L, UpdatePet.of(1L, PetType.CAT, "나비", PetIcon.ICON_2)))
@@ -119,7 +119,7 @@ class PetControllerTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data.type", v -> v.assertThat().isEqualTo("CAT"))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("나비"))
             .hasPathSatisfying("$.data.icon", v -> v.assertThat().isEqualTo("ICON_2"))
@@ -154,7 +154,7 @@ class PetControllerTest {
         verify(petService).deletePet(7L, 3L, 1L);
     }
 
-    @Covers("109:AC-1")
+    @Covers({"109:AC-1", "159:AC-3"})
     @Test
     void 반려동물을_별로_보내면_토큰의_회원과_경로의_가족과_보낸_반려동물을_넘기고_별로_보낸_반려동물이_돌아온다() {
         given(petService.sendPetToStar(7L, 3L, 1L)).willReturn(pet(1L, PetType.DOG, "보리", PetIcon.ICON_1));
@@ -172,14 +172,14 @@ class PetControllerTest {
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data.type", v -> v.assertThat().isEqualTo("DOG"))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("보리"))
             .hasPathSatisfying("$.data.icon", v -> v.assertThat().isEqualTo("ICON_1"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("109:AC-2")
+    @Covers({"109:AC-2", "159:AC-3"})
     @Test
     void 별로_보낸_반려동물_목록은_토큰의_회원과_경로의_가족을_넘기고_반려동물마다_종류와_이름과_아이콘이_돌아온다() {
         given(petService.findStarPets(7L, 3L)).willReturn(List.of(pet(1L, PetType.DOG, "보리", PetIcon.ICON_1)));
@@ -194,7 +194,7 @@ class PetControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data[0].type", v -> v.assertThat().isEqualTo("DOG"))
             .hasPathSatisfying("$.data[0].name", v -> v.assertThat().isEqualTo("보리"))
             .hasPathSatisfying("$.data[0].icon", v -> v.assertThat().isEqualTo("ICON_1"))

@@ -87,7 +87,7 @@ class FamilyJourneyE2ETest {
         var join = new FamilyJoinRequest(entered);
         var joined = requests.send(HttpMethod.POST, membersPath, invitee, requests.json(join), 201);
         assertThat(new JsonContent(joined))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(familyId))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(familyId.intValue()))
             .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(false));
 
         var members = requests.send(HttpMethod.GET, membersPath, leader, null, 200);
@@ -116,7 +116,7 @@ class FamilyJourneyE2ETest {
 
         var prescriptionsPath = petsPath + "/" + boriId + "/prescriptions";
         var everyMorning = new PrescriptionCreateRequest(
-            Long.valueOf(apoquelId),
+            apoquelId,
             RepeatType.DAILY,
             null,
             null,
@@ -128,8 +128,8 @@ class FamilyJourneyE2ETest {
         var prescribed = requests
             .send(HttpMethod.POST, prescriptionsPath, leader, requests.json(everyMorning), 201);
         assertThat(new JsonContent(prescribed))
-            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(Integer.valueOf(boriId)))
-            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(Integer.valueOf(apoquelId)))
+            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(boriId.intValue()))
+            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(apoquelId.intValue()))
             .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("DAILY"))
             .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo("08:00"));
         var prescriptionId = dataOf(objectMapper, prescribed, PrescriptionResponse.class).id();
@@ -146,13 +146,13 @@ class FamilyJourneyE2ETest {
         var invitee = signUp("kakao-token-2", "12345", "콩이 형");
         var familyId = createFamilyOfTwo(leader, invitee.accessToken(), "우리 가족");
 
-        var nextLeader = new NextLeader(Long.valueOf(familyId), Long.valueOf(invitee.member().id()));
+        var nextLeader = new NextLeader(familyId, invitee.member().id());
         var withdraw = new MemberWithdrawRequest(null, null, List.of(nextLeader));
         requests.send(HttpMethod.DELETE, "/v1/members/me", leader, requests.json(withdraw), 200);
 
         var families = requests.send(HttpMethod.GET, "/v1/families", invitee.accessToken(), null, 200);
         assertThat(new JsonContent(families))
-            .hasPathSatisfying("$.data[*].id", v -> v.assertThat().asArray().containsExactly(familyId))
+            .hasPathSatisfying("$.data[*].id", v -> v.assertThat().asArray().containsExactly(familyId.intValue()))
             .hasPathSatisfying("$.data[0].leader", v -> v.assertThat().isEqualTo(true));
 
         var membersPath = "/v1/families/%s/members".formatted(familyId);
@@ -198,7 +198,7 @@ class FamilyJourneyE2ETest {
     }
 
     /** 가족장이 가족과 초대 코드를 만들고 다른 회원이 참여한 뒤, 가족의 id를 돌려준다. */
-    private String createFamilyOfTwo(String leader, String invitee, String name) {
+    private Long createFamilyOfTwo(String leader, String invitee, String name) {
         var create = new FamilyCreateRequest(name);
         var created = requests.send(HttpMethod.POST, "/v1/families", leader, requests.json(create), 201);
         var familyId = dataOf(objectMapper, created, FamilyResponse.class).id();

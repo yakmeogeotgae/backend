@@ -43,7 +43,7 @@ class MedicineControllerTest {
     @MockitoBean
     private MedicineService medicineService;
 
-    @Covers("121:AC-1")
+    @Covers({"121:AC-1", "159:AC-4"})
     @Test
     void 약을_등록하면_경로의_가족과_보낸_값을_넘기고_등록한_약이_돌아온다() {
         given(medicineService.registerMedicine(7L, 3L, NewMedicine.of("아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기")))
@@ -56,14 +56,14 @@ class MedicineControllerTest {
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("아포퀠 5.4mg"))
             .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("TABLET"))
             .hasPathSatisfying("$.data.memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("121:AC-2")
+    @Covers({"121:AC-2", "159:AC-4"})
     @Test
     void 메모_없이_약을_등록하면_응답에_메모가_없다() {
         given(medicineService.registerMedicine(7L, 3L, NewMedicine.of("아포퀠", DoseUnit.TABLET, null)))
@@ -73,7 +73,7 @@ class MedicineControllerTest {
             .apply(print())
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
             .doesNotHavePath("$.data.memo");
     }
 
@@ -85,7 +85,7 @@ class MedicineControllerTest {
         assertRejectedField(result, "unit", medicineService);
     }
 
-    @Covers("122:AC-1")
+    @Covers({"122:AC-1", "159:AC-4"})
     @Test
     void 약_목록을_보면_경로의_가족의_약이_돌아오고_메모가_없는_약에는_메모가_없다() {
         given(medicineService.findMedicines(7L, 3L)).willReturn(
@@ -101,11 +101,11 @@ class MedicineControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
-            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data[0].name", v -> v.assertThat().isEqualTo("아포퀠 5.4mg"))
             .hasPathSatisfying("$.data[0].unit", v -> v.assertThat().isEqualTo("TABLET"))
             .hasPathSatisfying("$.data[0].memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"))
-            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo("2"))
+            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo(2))
             .hasPathSatisfying("$.data[1].name", v -> v.assertThat().isEqualTo("심장약"))
             .hasPathSatisfying("$.data[1].unit", v -> v.assertThat().isEqualTo("ML"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull())
@@ -133,7 +133,7 @@ class MedicineControllerTest {
             .exchange();
     }
 
-    @Covers("129:AC-1")
+    @Covers({"129:AC-1", "159:AC-4"})
     @Test
     void 약을_수정하면_경로의_가족과_약과_보낸_값을_넘기고_수정한_약이_돌아온다() {
         given(medicineService.updateMedicine(7L, 3L, UpdateMedicine.of(1L, "심장약", DoseUnit.ML, "밥 먹고 먹이기")))
@@ -146,13 +146,13 @@ class MedicineControllerTest {
             .hasStatusOk()
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("심장약"))
             .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("ML"))
             .hasPathSatisfying("$.data.memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"));
     }
 
-    @Covers("129:AC-2")
+    @Covers({"129:AC-2", "159:AC-4"})
     @Test
     void 메모_없이_약을_수정하면_메모를_비워_넘기고_응답에_메모가_없다() {
         given(medicineService.updateMedicine(7L, 3L, UpdateMedicine.of(1L, "심장약", DoseUnit.TABLET, null)))
@@ -162,7 +162,7 @@ class MedicineControllerTest {
             .apply(print())
             .hasStatusOk()
             .bodyJson()
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
             .doesNotHavePath("$.data.memo");
     }
 

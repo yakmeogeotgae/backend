@@ -39,7 +39,7 @@ class FamilyControllerManageTest {
     @MockitoBean
     private FamilyService familyService;
 
-    @Covers("64:AC-1")
+    @Covers({"64:AC-1", "159:AC-2"})
     @Test
     void 가족_이름을_바꾸면_경로의_가족과_보낸_이름을_넘기고_바꾼_가족이_돌아온다() {
         var renamed = FamilyFixture.family()
@@ -58,7 +58,7 @@ class FamilyControllerManageTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("본가"))
             .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(true))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());

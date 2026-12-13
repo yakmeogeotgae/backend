@@ -8,7 +8,7 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record BannedMemberResponse(
     @Schema(description = "회원 id", example = "2")
-    String id,
+    Long id,
 
     @Schema(description = "닉네임", example = "콩이 누나")
     String nickname,
@@ -19,7 +19,7 @@ public record BannedMemberResponse(
 
     public static BannedMemberResponse from(Member member) {
         return BannedMemberResponse.builder()
-            .id(member.getId().toString())
+            .id(member.getId())
             .nickname(member.getNickname().value())
             .profileIcon(member.getProfileIcon().name())
             .build();

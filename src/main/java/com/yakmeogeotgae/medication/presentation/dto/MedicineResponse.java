@@ -9,7 +9,7 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record MedicineResponse(
     @Schema(description = "약 id", example = "1")
-    String id,
+    Long id,
 
     @Schema(description = "약 이름", example = "아포퀠 5.4mg")
     String name,
@@ -23,7 +23,7 @@ public record MedicineResponse(
 
     public static MedicineResponse from(Medicine medicine) {
         return MedicineResponse.builder()
-            .id(medicine.getId().toString())
+            .id(medicine.getId())
             .name(medicine.getName().value())
             .unit(medicine.getUnit())
             .memo(medicine.getMemo())

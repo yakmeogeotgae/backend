@@ -8,7 +8,7 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record InvitedFamilyResponse(
     @Schema(description = "가족 id", example = "1")
-    String id,
+    Long id,
 
     @Schema(description = "가족 이름", example = "우리 가족")
     String name,
@@ -19,7 +19,7 @@ public record InvitedFamilyResponse(
 
     public static InvitedFamilyResponse from(InvitedFamily invitedFamily) {
         return InvitedFamilyResponse.builder()
-            .id(invitedFamily.family().getId().toString())
+            .id(invitedFamily.family().getId())
             .name(invitedFamily.family().getName().value())
             .joined(invitedFamily.joined())
             .build();
