@@ -8,4 +8,6 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 
     boolean existsByPetIdAndMedicineIdAndStatus(Long petId, Long medicineId, EntityStatus status);
 
+    boolean existsByMedicineIdAndStatus(Long medicineId, EntityStatus status);
+
 }
