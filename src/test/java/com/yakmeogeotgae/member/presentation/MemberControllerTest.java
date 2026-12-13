@@ -57,7 +57,7 @@ class MemberControllerTest {
     @MockitoBean
     private MemberService memberService;
 
-    @Covers("15:AC-1")
+    @Covers({"15:AC-1", "159:AC-1"})
     @Test
     void 가입하면_서버_토큰_두_개와_회원이_돌아온다() {
         given(memberService.signUp(CONSENT, SOCIAL, PROFILE))
@@ -81,13 +81,13 @@ class MemberControllerTest {
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data.accessToken", v -> v.assertThat().isEqualTo("access-1"))
             .hasPathSatisfying("$.data.refreshToken", v -> v.assertThat().isEqualTo("refresh-1"))
-            .hasPathSatisfying("$.data.member.id", v -> v.assertThat().isEqualTo("7"))
+            .hasPathSatisfying("$.data.member.id", v -> v.assertThat().isEqualTo(7))
             .hasPathSatisfying("$.data.member.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
             .hasPathSatisfying("$.data.member.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("16:AC-1")
+    @Covers({"16:AC-1", "159:AC-1"})
     @Test
     void 내_정보를_조회하면_토큰의_회원의_ID_닉네임_프로필_아이콘이_돌아온다() {
         given(memberService.findMember(7L)).willReturn(member(7L));
@@ -101,13 +101,13 @@ class MemberControllerTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("7"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(7))
             .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
             .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("18:AC-1")
+    @Covers({"18:AC-1", "159:AC-1"})
     @Test
     void 내_정보를_바꾸면_보낸_두_값을_넘기고_바뀐_내_정보가_돌아온다() {
         given(memberService.updateMember(7L, UpdateMemberProfile.of("콩이 누나", ProfileIcon.ICON_1)))
@@ -122,7 +122,7 @@ class MemberControllerTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("7"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(7))
             .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
             .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());

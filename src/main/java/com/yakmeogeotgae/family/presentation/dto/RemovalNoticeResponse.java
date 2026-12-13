@@ -8,7 +8,7 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record RemovalNoticeResponse(
     @Schema(description = "내보낸 가족의 id", example = "1")
-    String familyId,
+    Long familyId,
 
     @Schema(description = "내보낸 가족의 이름", example = "우리 가족")
     String familyName
@@ -16,7 +16,7 @@ public record RemovalNoticeResponse(
 
     public static RemovalNoticeResponse from(Family family) {
         return RemovalNoticeResponse.builder()
-            .familyId(family.getId().toString())
+            .familyId(family.getId())
             .familyName(family.getName().value())
             .build();
     }

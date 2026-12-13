@@ -10,7 +10,7 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record PetResponse(
     @Schema(description = "반려동물 id", example = "1")
-    String id,
+    Long id,
 
     @Schema(description = "반려동물의 종류. DOG(강아지)나 CAT(고양이)다", example = "DOG")
     PetType type,
@@ -24,7 +24,7 @@ public record PetResponse(
 
     public static PetResponse from(Pet pet) {
         return PetResponse.builder()
-            .id(pet.getId().toString())
+            .id(pet.getId())
             .type(pet.getType())
             .name(pet.getName().value())
             .icon(pet.getIcon())

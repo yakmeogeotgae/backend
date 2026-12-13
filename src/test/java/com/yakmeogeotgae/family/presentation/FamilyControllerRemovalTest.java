@@ -52,7 +52,7 @@ class FamilyControllerRemovalTest {
         verify(familyService).removeMember(MEMBER_ID, 3L, 8L);
     }
 
-    @Covers("62:AC-8")
+    @Covers({"62:AC-8", "159:AC-1"})
     @Test
     void 내보낸_사람_목록은_토큰의_회원과_경로의_가족을_넘기고_회원마다_id와_닉네임과_프로필_아이콘이_돌아온다() {
         given(familyService.findBannedMembers(MEMBER_ID, 3L)).willReturn(
@@ -74,7 +74,7 @@ class FamilyControllerRemovalTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo("8"))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo(8))
             .hasPathSatisfying("$.data[0].nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
             .hasPathSatisfying("$.data[0].profileIcon", v -> v.assertThat().isEqualTo("ICON_1"));
     }
@@ -95,7 +95,7 @@ class FamilyControllerRemovalTest {
         verify(familyService).unbanMember(MEMBER_ID, 3L, 8L);
     }
 
-    @Covers("62:AC-12")
+    @Covers({"62:AC-12", "159:AC-2"})
     @Test
     void 내보내짐_안내_목록은_토큰의_회원을_넘기고_안내마다_가족의_id와_이름이_돌아온다() {
         given(familyService.findRemovalNotices(MEMBER_ID)).willReturn(
@@ -116,7 +116,7 @@ class FamilyControllerRemovalTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.data[0].familyId", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data[0].familyId", v -> v.assertThat().isEqualTo(3))
             .hasPathSatisfying("$.data[0].familyName", v -> v.assertThat().isEqualTo("우리 가족"));
     }
 

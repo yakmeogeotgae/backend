@@ -9,7 +9,7 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record FamilyMemberResponse(
     @Schema(description = "회원 id", example = "1")
-    String id,
+    Long id,
 
     @Schema(description = "닉네임", example = "콩이 누나")
     String nickname,
@@ -23,7 +23,7 @@ public record FamilyMemberResponse(
 
     public static FamilyMemberResponse of(Member member, Family family) {
         return FamilyMemberResponse.builder()
-            .id(member.getId().toString())
+            .id(member.getId())
             .nickname(member.getNickname().value())
             .profileIcon(member.getProfileIcon().name())
             .leader(family.isLeader(member.getId()))
