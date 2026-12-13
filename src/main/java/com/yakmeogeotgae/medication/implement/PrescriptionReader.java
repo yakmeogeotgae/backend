@@ -10,6 +10,8 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,12 +30,31 @@ public class PrescriptionReader {
 
     /** 반려동물의 진행 중인 처방을 찾는다. */
     public Prescription findActive(Long petId, Long prescriptionId) {
-        return findByProgressStatus(petId, prescriptionId, PrescriptionProgressStatus.ACTIVE);
+        return prescriptionRepository
+            .findByIdAndPetIdAndProgressStatusAndStatus(
+                prescriptionId,
+                petId,
+                PrescriptionProgressStatus.ACTIVE,
+                EntityStatus.ACTIVE
+            )
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
     /** 반려동물의 종료한 처방을 찾는다. */
     public Prescription findEnded(Long petId, Long prescriptionId) {
-        return findByProgressStatus(petId, prescriptionId, PrescriptionProgressStatus.ENDED);
+        return prescriptionRepository
+            .findByIdAndPetIdAndProgressStatusAndStatus(
+                prescriptionId,
+                petId,
+                PrescriptionProgressStatus.ENDED,
+                EntityStatus.ACTIVE
+            )
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
+    /** 반려동물의 처방을 찾는다. 종료한 처방도 있다. 순서는 정하지 않았다. */
+    public List<Prescription> findByPet(Long petId) {
+        return prescriptionRepository.findAllByPetIdAndStatus(petId, EntityStatus.ACTIVE);
     }
 
     /** 그 약의 처방이 있는지 확인한다. 종료한 처방도 센다(RX-19). */
@@ -50,14 +71,17 @@ public class PrescriptionReader {
             .toList();
     }
 
-    private Prescription findByProgressStatus(
-        Long petId,
-        Long prescriptionId,
-        PrescriptionProgressStatus progressStatus
-    ) {
-        return prescriptionRepository
-            .findByIdAndPetIdAndProgressStatusAndStatus(prescriptionId, petId, progressStatus, EntityStatus.ACTIVE)
-            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    /** 처방 여럿의 복용 시각을 한 번에 찾아 처방 id마다 묶는다. 처방마다 이른 시각부터 있다. */
+    public Map<Long, List<DoseTime>> findDoseTimesByPrescription(List<Long> prescriptionIds) {
+        return prescriptionDoseTimeRepository
+            .findAllByPrescriptionIdInAndStatusOrderByDoseTime_TimeAsc(prescriptionIds, EntityStatus.ACTIVE)
+            .stream()
+            .collect(
+                Collectors.groupingBy(
+                    PrescriptionDoseTime::getPrescriptionId,
+                    Collectors.mapping(PrescriptionDoseTime::getDoseTime, Collectors.toList())
+                )
+            );
     }
 
 }

@@ -2,7 +2,7 @@ package com.yakmeogeotgae.medication.application;
 
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
-import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
+import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
@@ -14,6 +14,7 @@ import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.implement.PetReader;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,7 @@ public class PrescriptionService {
     private final PrescriptionManager prescriptionManager;
     private final PrescriptionReader prescriptionReader;
 
-    public PrescriptionWithDoseTimes prescribe(
+    public PrescriptionDetail prescribe(
         Long memberId,
         Long familyId,
         Long petId,
@@ -49,10 +50,10 @@ public class PrescriptionService {
             memberId
         );
 
-        return PrescriptionWithDoseTimes.of(prescription, doseTimes);
+        return PrescriptionDetail.of(prescription, medicine, doseTimes);
     }
 
-    public PrescriptionWithDoseTimes updatePrescription(
+    public PrescriptionDetail updatePrescription(
         Long memberId,
         Long familyId,
         Long petId,
@@ -61,6 +62,7 @@ public class PrescriptionService {
         Family family = familyReader.findAsMember(familyId, memberId);
         Pet pet = petReader.findInFamily(family.getId(), petId);
         Prescription prescription = prescriptionManager.update(pet.getId(), updatePrescription);
+        Medicine medicine = medicineReader.findPrescribed(prescription.getMedicineId());
         List<DoseTime> doseTimes = prescriptionReader.findDoseTimes(prescription.getId());
 
         log.info(
@@ -70,7 +72,23 @@ public class PrescriptionService {
             memberId
         );
 
-        return PrescriptionWithDoseTimes.of(prescription, doseTimes);
+        return PrescriptionDetail.of(prescription, medicine, doseTimes);
+    }
+
+    public List<PrescriptionDetail> findPrescriptions(Long memberId, Long familyId, Long petId) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Pet pet = petReader.findInFamily(family.getId(), petId);
+        List<Prescription> prescriptions = prescriptionReader.findByPet(pet.getId());
+        List<Long> prescriptionIds = prescriptions.stream()
+            .map(Prescription::getId)
+            .toList();
+        Map<Long, List<DoseTime>> doseTimes = prescriptionReader.findDoseTimesByPrescription(prescriptionIds);
+        List<Long> medicineIds = prescriptions.stream()
+            .map(Prescription::getMedicineId)
+            .toList();
+        List<Medicine> medicines = medicineReader.findPrescribed(medicineIds);
+
+        return PrescriptionDetail.of(prescriptions, medicines, doseTimes);
     }
 
     public void deletePrescription(Long memberId, Long familyId, Long petId, Long prescriptionId) {

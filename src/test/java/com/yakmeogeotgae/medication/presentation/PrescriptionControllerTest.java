@@ -13,10 +13,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.medication.application.PrescriptionService;
-import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
+import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
 import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.DoseUnit;
+import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
@@ -54,7 +57,7 @@ class PrescriptionControllerTest {
     @MockitoBean
     private PrescriptionService prescriptionService;
 
-    @Covers("123:AC-1")
+    @Covers({"123:AC-1", "124:AC-6"})
     @Test
     void 처방을_걸면_경로의_가족과_반려동물과_보낸_값을_넘기고_건_처방이_돌아온다() {
         var newPrescription = NewPrescription.of(
@@ -71,7 +74,7 @@ class PrescriptionControllerTest {
             LocalDate.of(2026, 12, 31)
         );
         given(prescriptionService.prescribe(7L, 1L, 5L, newPrescription)).willReturn(
-            PrescriptionWithDoseTimes.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .petId(5L)
@@ -80,6 +83,7 @@ class PrescriptionControllerTest {
                     .startDate(START_DATE)
                     .endDate(LocalDate.of(2026, 12, 31))
                     .create(),
+                medicine(),
                 List.of(
                     new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE),
                     new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
@@ -89,7 +93,7 @@ class PrescriptionControllerTest {
 
         assertThat(prescribe("""
             {
-              "medicineId": "3",
+              "medicineId": 3,
               "repeatType": "WEEKDAYS",
               "weekdays": ["MONDAY", "THURSDAY"],
               "doseTimes": [
@@ -104,9 +108,12 @@ class PrescriptionControllerTest {
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("10"))
-            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo("5"))
-            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(10))
+            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(5))
+            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(3))
+            .hasPathSatisfying("$.data.medicineName", v -> v.assertThat().isEqualTo("심장약"))
+            .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("ML"))
+            .hasPathSatisfying("$.data.progressStatus", v -> v.assertThat().isEqualTo("ACTIVE"))
             .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("WEEKDAYS"))
             .hasPathSatisfying("$.data.weekdays", v -> v.assertThat().isEqualTo(List.of("MONDAY", "THURSDAY")))
             .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo("08:00"))
@@ -122,19 +129,20 @@ class PrescriptionControllerTest {
     @Test
     void 며칠마다의_처방을_끝나는_날_없이_걸면_응답에_날수만_있고_요일과_날짜와_끝나는_날이_없다() {
         given(prescriptionService.prescribe(anyLong(), anyLong(), anyLong(), any())).willReturn(
-            PrescriptionWithDoseTimes.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .repeatRule(new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, START_DATE, null))
                     .startDate(START_DATE)
                     .create(),
+                medicine(),
                 List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
             )
         );
 
         assertThat(prescribe("""
             {
-              "medicineId": "3",
+              "medicineId": 3,
               "repeatType": "EVERY_N_DAYS",
               "intervalDays": 3,
               "doseTimes": [{ "time": "08:00", "amount": 1 }],
@@ -163,7 +171,7 @@ class PrescriptionControllerTest {
         assertRejectedField(prescribe(body), field, prescriptionService);
     }
 
-    @Covers({"125:AC-1", "125:AC-4"})
+    @Covers({"124:AC-6", "125:AC-1", "125:AC-4"})
     @Test
     void 처방을_수정하면_경로의_처방과_보낸_값을_넘기고_수정한_처방이_기준일과_함께_돌아온다() {
         var updatePrescription = UpdatePrescription.of(
@@ -180,7 +188,7 @@ class PrescriptionControllerTest {
             LocalDate.of(2026, 12, 31)
         );
         given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
-            PrescriptionWithDoseTimes.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .petId(5L)
@@ -191,6 +199,7 @@ class PrescriptionControllerTest {
                     .startDate(START_DATE)
                     .endDate(LocalDate.of(2026, 12, 31))
                     .create(),
+                medicine(),
                 List.of(
                     new DoseTime(LocalTime.of(9, 0), new BigDecimal("0.5")),
                     new DoseTime(LocalTime.of(20, 0), BigDecimal.ONE)
@@ -214,9 +223,12 @@ class PrescriptionControllerTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("10"))
-            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo("5"))
-            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(10))
+            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(5))
+            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(3))
+            .hasPathSatisfying("$.data.medicineName", v -> v.assertThat().isEqualTo("심장약"))
+            .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("ML"))
+            .hasPathSatisfying("$.data.progressStatus", v -> v.assertThat().isEqualTo("ACTIVE"))
             .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("EVERY_N_DAYS"))
             .hasPathSatisfying("$.data.intervalDays", v -> v.assertThat().isEqualTo(3))
             .hasPathSatisfying("$.data.intervalStartDate", v -> v.assertThat().isEqualTo("2026-12-15"))
@@ -241,10 +253,11 @@ class PrescriptionControllerTest {
             null
         );
         given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
-            PrescriptionWithDoseTimes.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .create(),
+                medicine(),
                 List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
             )
         );
@@ -276,10 +289,11 @@ class PrescriptionControllerTest {
             null
         );
         given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
-            PrescriptionWithDoseTimes.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .create(),
+                medicine(),
                 List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
             )
         );
@@ -317,6 +331,14 @@ class PrescriptionControllerTest {
         assertRejectedField(update(body), field, prescriptionService);
     }
 
+    private Medicine medicine() {
+        return MedicineFixture.medicine()
+            .id(3L)
+            .name("심장약")
+            .unit(DoseUnit.ML)
+            .create();
+    }
+
     private MvcTestResult update(String body) {
         return mvcTester.put()
             .uri("/v1/families/1/pets/5/prescriptions/10")
@@ -324,6 +346,48 @@ class PrescriptionControllerTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
             .exchange();
+    }
+
+    @Covers("124:AC-1")
+    @Test
+    void 처방_목록을_보면_경로의_가족과_반려동물을_넘기고_처방마다_상태와_약이_돌아온다() {
+        given(prescriptionService.findPrescriptions(7L, 1L, 5L)).willReturn(
+            List.of(
+                PrescriptionDetail.of(
+                    PrescriptionFixture.prescription()
+                        .id(10L)
+                        .create(),
+                    medicine(),
+                    List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
+                ),
+                PrescriptionDetail.of(
+                    PrescriptionFixture.prescription()
+                        .id(8L)
+                        .ended()
+                        .create(),
+                    medicine(),
+                    List.of(new DoseTime(LocalTime.of(9, 0), BigDecimal.ONE))
+                )
+            )
+        );
+
+        assertThat(
+            mvcTester.get()
+                .uri("/v1/families/1/pets/5/prescriptions")
+                .with(accessTokenOf(tokenIssuer, 7L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo(10))
+            .hasPathSatisfying("$.data[0].progressStatus", v -> v.assertThat().isEqualTo("ACTIVE"))
+            .hasPathSatisfying("$.data[0].medicineName", v -> v.assertThat().isEqualTo("심장약"))
+            .hasPathSatisfying("$.data[0].doseTimes[0].time", v -> v.assertThat().isEqualTo("08:00"))
+            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo(8))
+            .hasPathSatisfying("$.data[1].progressStatus", v -> v.assertThat().isEqualTo("ENDED"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
     @Covers("128:AC-1")
@@ -348,7 +412,7 @@ class PrescriptionControllerTest {
     @Test
     void 처방을_종료하면_경로의_가족과_반려동물과_보낸_처방을_넘기고_데이터_없이_성공한다() {
         assertThat(endPrescription("""
-            { "prescriptionId": "10" }
+            { "prescriptionId": 10 }
             """))
             .apply(print())
             .hasStatus(HttpStatus.OK)
@@ -386,7 +450,7 @@ class PrescriptionControllerTest {
     private String dailyBody() {
         return """
             {
-              "medicineId": "3",
+              "medicineId": 3,
               "repeatType": "DAILY",
               "doseTimes": [{ "time": "08:00", "amount": 1 }],
               "startDate": "2026-12-08"

@@ -2,10 +2,12 @@ package com.yakmeogeotgae.medication.application;
 
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
@@ -27,6 +29,7 @@ import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -53,7 +56,7 @@ class PrescriptionServiceTest {
 
     private final JdbcTemplate jdbcTemplate;
 
-    @Covers("123:AC-1")
+    @Covers({"123:AC-1", "124:AC-6"})
     @Test
     void 가족장이_아닌_구성원도_반려동물에게_가족의_약을_걸면_처방이_그_반려동물과_약을_가리키고_복용_시각이_함께_돌아온다() {
         var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
@@ -67,6 +70,7 @@ class PrescriptionServiceTest {
 
         assertThat(prescribed.prescription().getPetId()).isEqualTo(petId);
         assertThat(prescribed.prescription().getMedicineId()).isEqualTo(medicineId);
+        assertThat(prescribed.medicine().getId()).isEqualTo(medicineId);
         assertThat(prescribed.doseTimes()).containsExactly(new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0")));
         assertThat(prescriptionRepository.count()).isOne();
     }
@@ -126,7 +130,7 @@ class PrescriptionServiceTest {
         assertThat(prescriptionRepository.count()).isZero();
     }
 
-    @Covers("125:AC-1")
+    @Covers({"124:AC-6", "125:AC-1"})
     @Test
     void 가족장이_아닌_구성원도_처방을_수정하면_수정한_처방과_새_복용_시각이_돌아온다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
@@ -144,6 +148,7 @@ class PrescriptionServiceTest {
         );
 
         assertThat(updated.prescription().getRepeatRule().repeatType()).isEqualTo(RepeatType.MONTHLY);
+        assertThat(updated.medicine().getId()).isEqualTo(updated.prescription().getMedicineId());
         assertThat(updated.doseTimes()).containsExactly(new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5")));
     }
 
@@ -373,6 +378,124 @@ class PrescriptionServiceTest {
             .hasValueSatisfying(prescription -> assertThat(prescription.isActive()).isTrue());
     }
 
+    @Covers("124:AC-1")
+    @Test
+    void 가족장이_아닌_구성원도_처방_목록을_보면_진행_중인_처방과_종료한_처방이_각자의_약과_복용_시각을_가진다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var apoquel = saveMedicine(familyId, "아포퀠 5.4mg");
+        var heart = saveMedicine(familyId, "심장약");
+        var active = prescriptionService.prescribe(leaderId, familyId, petId, newPrescription(apoquel))
+            .prescription()
+            .getId();
+        var ended = prescriptionService
+            .prescribe(leaderId, familyId, petId, newPrescription(heart, LocalTime.of(20, 0)))
+            .prescription()
+            .getId();
+        prescriptionService.endPrescription(leaderId, familyId, petId, ended);
+
+        var prescriptions = prescriptionService.findPrescriptions(memberId, familyId, petId);
+
+        var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
+        var evening = new DoseTime(LocalTime.of(20, 0), new BigDecimal("1.0"));
+        assertThat(prescriptions)
+            .extracting(
+                detail -> detail.prescription().getId(),
+                detail -> detail.prescription().getProgressStatus(),
+                detail -> detail.medicine().getId(),
+                PrescriptionDetail::doseTimes
+            )
+            .containsExactlyInAnyOrder(
+                tuple(active, PrescriptionProgressStatus.ACTIVE, apoquel, List.of(morning)),
+                tuple(ended, PrescriptionProgressStatus.ENDED, heart, List.of(evening))
+            );
+    }
+
+    @Covers("124:AC-7")
+    @Test
+    void 삭제한_약을_가리키는_처방이_남아_있어도_목록에_다른_처방과_함께_있고_수정된다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var apoquel = saveMedicine(familyId, "아포퀠 5.4mg");
+        var heart = saveMedicine(familyId, "심장약");
+        prescriptionService.prescribe(leaderId, familyId, petId, newPrescription(apoquel));
+        var dangling = prescriptionService.prescribe(leaderId, familyId, petId, newPrescription(heart))
+            .prescription()
+            .getId();
+        deleteMedicine(heart);
+
+        var prescriptions = prescriptionService.findPrescriptions(leaderId, familyId, petId);
+        var updated = prescriptionService.updatePrescription(leaderId, familyId, petId, updatePrescription(dangling));
+
+        assertThat(prescriptions).extracting(detail -> detail.medicine().getId())
+            .containsExactlyInAnyOrder(apoquel, heart);
+        assertThat(updated.medicine().getId()).isEqualTo(heart);
+    }
+
+    @Covers("124:AC-3")
+    @Test
+    void 처방을_건_적이_없는_반려동물의_처방_목록은_비어_있다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+
+        var prescriptions = prescriptionService.findPrescriptions(leaderId, familyId, petId);
+
+        assertThat(prescriptions).isEmpty();
+    }
+
+    @Covers("124:AC-4")
+    @Test
+    void 구성원이_아닌_회원이_처방_목록을_보면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+
+        assertRejected(
+            () -> prescriptionService.findPrescriptions(outsiderId, familyId, petId),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+    }
+
+    @Covers("124:AC-5")
+    @Test
+    void 별로_보낸_반려동물의_처방_목록을_보면_리소스를_찾을_수_없다고_거절한다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var inStarPetId = petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .inStar()
+                .create()
+        ).getId();
+
+        assertRejected(
+            () -> prescriptionService.findPrescriptions(leaderId, familyId, inStarPetId),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+    }
+
+    /** 약의 삭제와 처방 걸기가 겹치면 남는 상태를 만든다. */
+    private void deleteMedicine(Long medicineId) {
+        var medicine = medicineRepository.findById(medicineId).orElseThrow();
+        medicine.delete(false, LocalDateTime.now());
+        medicineRepository.saveAndFlush(medicine);
+    }
+
+    private Long saveMedicine(Long familyId, String name) {
+        return medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(familyId)
+                .name(name)
+                .create()
+        ).getId();
+    }
+
     private Long prescribe(Long memberId, Long familyId, Long petId) {
         return prescriptionService
             .prescribe(
@@ -406,13 +529,17 @@ class PrescriptionServiceTest {
     }
 
     private NewPrescription newPrescription(Long medicineId) {
+        return newPrescription(medicineId, LocalTime.of(8, 0));
+    }
+
+    private NewPrescription newPrescription(Long medicineId, LocalTime doseTime) {
         return NewPrescription.of(
             medicineId,
             RepeatType.DAILY,
             null,
             null,
             null,
-            List.of(NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE)),
+            List.of(NewDoseTime.of(doseTime, BigDecimal.ONE)),
             LocalDate.now().plusDays(1),
             null
         );

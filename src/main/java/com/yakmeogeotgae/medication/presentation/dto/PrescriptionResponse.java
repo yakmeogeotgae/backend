@@ -1,9 +1,12 @@
 package com.yakmeogeotgae.medication.presentation.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
+import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
 import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.DoseUnit;
+import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,13 +21,22 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record PrescriptionResponse(
     @Schema(description = "처방 id", example = "10")
-    String id,
+    Long id,
 
     @Schema(description = "반려동물 id", example = "7")
-    String petId,
+    Long petId,
 
     @Schema(description = "약 id", example = "3")
-    String medicineId,
+    Long medicineId,
+
+    @Schema(description = "약 이름", example = "아포퀠 5.4mg")
+    String medicineName,
+
+    @Schema(description = "약의 단위. 복용 시각의 양의 단위다", example = "TABLET")
+    DoseUnit unit,
+
+    @Schema(description = "처방의 상태. 진행 중이면 ACTIVE, 종료했으면 ENDED다", example = "ACTIVE")
+    PrescriptionProgressStatus progressStatus,
 
     @Schema(description = "반복 방식", example = "WEEKDAYS")
     RepeatType repeatType,
@@ -51,21 +63,25 @@ public record PrescriptionResponse(
     LocalDate endDate
 ) {
 
-    public static PrescriptionResponse from(PrescriptionWithDoseTimes prescriptionWithDoseTimes) {
-        Prescription prescription = prescriptionWithDoseTimes.prescription();
+    public static PrescriptionResponse from(PrescriptionDetail prescriptionDetail) {
+        Prescription prescription = prescriptionDetail.prescription();
+        Medicine medicine = prescriptionDetail.medicine();
         RepeatRule repeatRule = prescription.getRepeatRule();
 
         return PrescriptionResponse.builder()
-            .id(prescription.getId().toString())
-            .petId(prescription.getPetId().toString())
-            .medicineId(prescription.getMedicineId().toString())
+            .id(prescription.getId())
+            .petId(prescription.getPetId())
+            .medicineId(prescription.getMedicineId())
+            .medicineName(medicine.getName().value())
+            .unit(medicine.getUnit())
+            .progressStatus(prescription.getProgressStatus())
             .repeatType(repeatRule.repeatType())
             .weekdays(repeatRule.weekdays())
             .intervalDays(repeatRule.intervalDays())
             .intervalStartDate(repeatRule.intervalStartDate())
             .dayOfMonth(repeatRule.dayOfMonth())
             .doseTimes(
-                prescriptionWithDoseTimes.doseTimes()
+                prescriptionDetail.doseTimes()
                     .stream()
                     .map(DoseTimeResponse::from)
                     .toList()

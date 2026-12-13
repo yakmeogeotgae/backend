@@ -13,6 +13,7 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
@@ -63,6 +64,28 @@ class MedicineReaderTest {
         medicineRepository.saveAndFlush(medicine);
 
         assertRejected(() -> medicineReader.findInFamily(familyId, medicine.getId()), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("124:AC-7")
+    @Test
+    void 처방의_약을_찾으면_삭제한_약도_돌아온다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var deleted = MedicineFixture.saveMedicine(medicineRepository, familyId);
+        deleted.delete(false, LocalDateTime.now());
+        medicineRepository.saveAndFlush(deleted);
+        var heart = medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(familyId)
+                .name("심장약")
+                .create()
+        );
+
+        var one = medicineReader.findPrescribed(deleted.getId());
+        var all = medicineReader.findPrescribed(List.of(deleted.getId(), heart.getId()));
+
+        assertThat(one.getId()).isEqualTo(deleted.getId());
+        assertThat(all).extracting(Medicine::getId)
+            .containsExactlyInAnyOrder(deleted.getId(), heart.getId());
     }
 
     @Covers({"122:AC-1", "R-MED-1"})
