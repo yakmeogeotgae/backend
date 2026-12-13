@@ -8,6 +8,7 @@ import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 
 @Tag(name = "Prescription", description = "처방")
 public abstract class PrescriptionControllerDocs {
@@ -34,6 +35,22 @@ public abstract class PrescriptionControllerDocs {
         @Parameter(description = "가족 id", example = "1") Long familyId,
         @Parameter(description = "반려동물 id", example = "7") Long petId,
         PrescriptionCreateRequest request
+    );
+
+    @Operation(summary = "처방 목록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 반려동물(`petId`)의 처방을 본다. 가족의 구성원이면 가족장이 아니어도 한다.
+        진행 중인 처방(`progressStatus`가 `ACTIVE`)과 종료한 처방(`ENDED`)을 함께 준다. 삭제한 처방은 없다. 처방마다 모양은 처방 걸기의 응답과 같고, 복용 시각은 이른 시각부터 있다.
+        처방의 순서는 보장하지 않는다. 나눠 주지 않고 한 번에 모두 준다. 처방이 없으면 빈 목록이다.
+
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이거나 별로 보낸 반려동물이면 DEFAULT_NOT_FOUND(404)다.
+        - 가족 id, 반려동물 id가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<List<PrescriptionResponse>> findPrescriptions(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        @Parameter(description = "반려동물 id", example = "7") Long petId
     );
 
     @Operation(summary = "처방 수정", description = """

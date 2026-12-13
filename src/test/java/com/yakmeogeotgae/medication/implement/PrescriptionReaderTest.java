@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -22,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +38,69 @@ class PrescriptionReaderTest {
     private final PetRepository petRepository;
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
+
+    @Covers({"124:AC-1", "124:AC-2"})
+    @Test
+    void 반려동물의_처방을_찾으면_진행_중인_처방과_종료한_처방이_돌아오고_삭제한_처방과_다른_반려동물의_처방은_없다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var active = PrescriptionFixture.savePrescription(prescriptionRepository, bori, medicineId).getId();
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(bori)
+                .medicineId(medicineId)
+                .ended()
+                .create()
+        ).getId();
+        var deleted = PrescriptionFixture.prescription()
+            .petId(bori)
+            .medicineId(medicineId)
+            .ended()
+            .create();
+        deleted.delete(LocalDateTime.now());
+        prescriptionRepository.saveAndFlush(deleted);
+        PrescriptionFixture.savePrescription(prescriptionRepository, nabi, medicineId);
+
+        var prescriptions = prescriptionReader.findByPet(bori);
+
+        assertThat(prescriptions).extracting(Prescription::getId)
+            .containsExactlyInAnyOrder(active, ended);
+    }
+
+    @Covers("124:AC-1")
+    @Test
+    void 처방_여럿의_복용_시각을_찾으면_삭제하지_않은_시각이_처방마다_이른_시각부터_묶여_돌아온다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var active = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId).getId();
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(medicineId)
+                .ended()
+                .create()
+        ).getId();
+        var evening = new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"));
+        var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
+        var noon = new DoseTime(LocalTime.of(12, 0), new BigDecimal("2.0"));
+        var removed = PrescriptionDoseTime.of(active, noon);
+        removed.delete(LocalDateTime.now());
+        prescriptionDoseTimeRepository.saveAllAndFlush(
+            List.of(
+                PrescriptionDoseTime.of(active, evening),
+                PrescriptionDoseTime.of(ended, noon),
+                PrescriptionDoseTime.of(active, morning),
+                removed
+            )
+        );
+
+        var doseTimes = prescriptionReader.findDoseTimesByPrescription(List.of(active, ended));
+
+        assertThat(doseTimes).isEqualTo(Map.of(active, List.of(morning, evening), ended, List.of(noon)));
+    }
 
     @Covers("123:AC-4")
     @Test

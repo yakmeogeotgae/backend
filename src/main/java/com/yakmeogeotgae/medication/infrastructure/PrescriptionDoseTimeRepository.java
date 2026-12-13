@@ -12,6 +12,11 @@ public interface PrescriptionDoseTimeRepository extends JpaRepository<Prescripti
         EntityStatus status
     );
 
+    List<PrescriptionDoseTime> findAllByPrescriptionIdInAndStatusOrderByDoseTime_TimeAsc(
+        List<Long> prescriptionIds,
+        EntityStatus status
+    );
+
     List<PrescriptionDoseTime> findAllByPrescriptionIdAndStatus(Long prescriptionId, EntityStatus status);
 
     List<PrescriptionDoseTime> findAllByPrescriptionIdInAndStatus(List<Long> prescriptionIds, EntityStatus status);
