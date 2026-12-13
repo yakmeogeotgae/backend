@@ -4,9 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.family.domain.FamilyMember;
-import com.yakmeogeotgae.family.fixture.InviteAttemptLimitFixture;
+import com.yakmeogeotgae.family.implement.InviteAttemptLimitManager;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
-import com.yakmeogeotgae.family.infrastructure.InviteAttemptLimitRepository;
 import com.yakmeogeotgae.family.input.CheckInviteCode;
 import com.yakmeogeotgae.family.input.JoinFamily;
 import com.yakmeogeotgae.family.input.NewFamily;
@@ -29,7 +28,7 @@ class FamilyServiceJoinTest {
     private final FamilyService familyService;
     private final FamilyMemberRepository familyMemberRepository;
     private final MemberRepository memberRepository;
-    private final InviteAttemptLimitRepository inviteAttemptLimitRepository;
+    private final InviteAttemptLimitManager inviteAttemptLimitManager;
 
     @Covers("61:AC-1")
     @Test
@@ -156,12 +155,11 @@ class FamilyServiceJoinTest {
     }
 
     private void saveFailedAttempts(Long memberId, int count) {
-        inviteAttemptLimitRepository.saveAndFlush(
-            InviteAttemptLimitFixture.inviteAttemptLimit()
-                .memberId(memberId)
-                .failedAttempts(count, LocalDateTime.now().minusMinutes(1))
-                .create()
-        );
+        var failedAt = LocalDateTime.now().minusMinutes(1);
+
+        for (int i = 0; i < count; i++) {
+            inviteAttemptLimitManager.recordFailedAttempt(memberId, failedAt);
+        }
     }
 
     private String issueCode(Long leaderId, Long familyId) {

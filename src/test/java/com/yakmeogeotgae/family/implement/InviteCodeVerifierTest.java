@@ -4,10 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
-import com.yakmeogeotgae.family.fixture.InviteAttemptLimitFixture;
 import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
-import com.yakmeogeotgae.family.infrastructure.InviteAttemptLimitRepository;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -30,7 +28,7 @@ class InviteCodeVerifierTest {
     private static final String WRONG_CODE = "Z9Z9Z9";
 
     private final InviteCodeVerifier inviteCodeVerifier;
-    private final InviteAttemptLimitRepository inviteAttemptLimitRepository;
+    private final InviteAttemptLimitManager inviteAttemptLimitManager;
     private final InviteCodeRepository inviteCodeRepository;
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
@@ -133,12 +131,9 @@ class InviteCodeVerifierTest {
     }
 
     private void saveFailedAttempts(Long memberId, int count, LocalDateTime failedAt) {
-        inviteAttemptLimitRepository.saveAndFlush(
-            InviteAttemptLimitFixture.inviteAttemptLimit()
-                .memberId(memberId)
-                .failedAttempts(count, failedAt)
-                .create()
-        );
+        for (int i = 0; i < count; i++) {
+            inviteAttemptLimitManager.recordFailedAttempt(memberId, failedAt);
+        }
     }
 
     private Long saveFamilyWithCode() {
