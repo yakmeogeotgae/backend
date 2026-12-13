@@ -1,7 +1,7 @@
 # Spec: 처방 다시 활성화
 
 - 상태: 승인
-- 관련: ADR-0005, ADR-0018, ADR-0019, `docs/domain/medication.md` R-MED-6, R-MED-24, `docs/spec/109-pet-send-to-star.md`, `docs/spec/126-prescription-end.md`, `features/prescription.md` 다시 활성화한다, `policy/prescription.md` RX-6 종료와 재활성화, RX-8 재활성화의 시작, RX-17 같은 약의 중복 처방, RX-18 약과 처방의 관리 권한, `policy/pet.md` PET-7 별로 보낸 것 되돌리기
+- 관련: ADR-0005, ADR-0018, ADR-0019, `docs/domain/medication.md` R-MED-6, R-MED-25, `docs/spec/109-pet-send-to-star.md`, `docs/spec/126-prescription-end.md`, `features/prescription.md` 다시 활성화한다, `policy/prescription.md` RX-6 종료와 재활성화, RX-8 재활성화의 시작, RX-17 같은 약의 중복 처방, RX-18 약과 처방의 관리 권한, `policy/pet.md` PET-7 별로 보낸 것 되돌리기
 
 ## 목표
 가족의 구성원이 종료한 처방의 약을 다시 먹이려고 처방을 다시 활성화한다. 다시 활성화한 처방은 그날부터 새로 시작한다.

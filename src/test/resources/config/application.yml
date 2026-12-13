@@ -1,0 +1,4 @@
+# 테스트는 test 프로필로 실행한다. IDE와 Gradle에서 같게 동작하도록 여기서 켠다.
+spring:
+  profiles:
+    active: test

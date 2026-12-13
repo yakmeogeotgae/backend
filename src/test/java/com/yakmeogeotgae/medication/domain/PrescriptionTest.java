@@ -233,7 +233,7 @@ class PrescriptionTest {
         assertThat(prescription.getRepeatRule()).isEqualTo(rule);
     }
 
-    @Covers({"127:AC-2", "R-MED-24"})
+    @Covers({"127:AC-2", "R-MED-25"})
     @Test
     void 끝나는_날이_어제인_처방을_다시_활성화하면_끝나는_날이_없어진다() {
         var prescription = endedWithEndDate(TODAY.minusDays(1));
@@ -243,7 +243,7 @@ class PrescriptionTest {
         assertThat(prescription.getEndDate()).isNull();
     }
 
-    @Covers({"127:AC-3", "R-MED-24"})
+    @Covers({"127:AC-3", "R-MED-25"})
     @ParameterizedTest
     @NullSource
     @ValueSource(longs = {0, 1})
