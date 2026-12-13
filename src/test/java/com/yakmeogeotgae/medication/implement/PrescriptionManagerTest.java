@@ -4,12 +4,14 @@ import static java.time.DayOfWeek.MONDAY;
 import static java.time.DayOfWeek.THURSDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
+import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -29,7 +31,9 @@ import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -90,7 +94,7 @@ class PrescriptionManagerTest {
 
     @Covers({"123:AC-10", "R-MED-6"})
     @Test
-    void 반려동물에게_같은_약의_처방이_있으면_거절하고_새로_남지_않는다() {
+    void 반려동물에게_같은_약의_진행_중인_처방이_있으면_거절하고_새로_남지_않는다() {
         var familyId = saveFamily();
         var petId = savePet(familyId);
         var medicineId = saveMedicine(familyId);
@@ -117,6 +121,140 @@ class PrescriptionManagerTest {
 
         assertThat(prescriptionRepository.findAll()).extracting(Prescription::getPetId)
             .containsExactlyInAnyOrder(bori, nabi);
+    }
+
+    @Covers("128:AC-1")
+    @Test
+    void 처방을_삭제하면_처방과_그_처방의_복용_시각이_삭제_상태가_된다() {
+        var familyId = saveFamily();
+        var medicineId = saveMedicine(familyId);
+        var bori = savePet(familyId, "보리");
+        var twiceADay = NewPrescription.of(
+            medicineId,
+            RepeatType.DAILY,
+            null,
+            null,
+            null,
+            List.of(
+                NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE),
+                NewDoseTime.of(LocalTime.of(20, 0), BigDecimal.ONE)
+            ),
+            LocalDate.now().plusDays(1),
+            null
+        );
+        var boris = prescriptionManager.prescribe(bori, medicineId, twiceADay).getId();
+        var nabis = prescriptionManager.prescribe(savePet(familyId, "나비"), medicineId, dailyPrescription(medicineId))
+            .getId();
+
+        prescriptionManager.delete(bori, boris);
+
+        assertThat(prescriptionRepository.findAll())
+            .extracting(Prescription::getId, Prescription::isDeleted)
+            .containsExactlyInAnyOrder(tuple(boris, true), tuple(nabis, false));
+        assertThat(prescriptionDoseTimeRepository.findAll())
+            .extracting(PrescriptionDoseTime::getPrescriptionId, PrescriptionDoseTime::isDeleted)
+            .containsExactlyInAnyOrder(tuple(boris, true), tuple(boris, true), tuple(nabis, false));
+    }
+
+    @Covers("128:AC-2")
+    @Test
+    void 삭제한_처방과_같은_약을_같은_반려동물에게_다시_걸면_처방이_남는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var medicineId = saveMedicine(familyId);
+        var deleted = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId));
+        prescriptionManager.delete(petId, deleted.getId());
+
+        var prescribed = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId));
+
+        assertThat(prescriptionRepository.findById(prescribed.getId()))
+            .hasValueSatisfying(prescription -> assertThat(prescription.isActive()).isTrue());
+    }
+
+    @Covers("128:AC-5")
+    @Test
+    void 다른_반려동물의_처방을_삭제하면_리소스를_찾을_수_없다고_거절하고_처방이_남는다() {
+        var familyId = saveFamily();
+        var medicineId = saveMedicine(familyId);
+        var bori = savePet(familyId, "보리");
+        var nabis = prescriptionManager.prescribe(savePet(familyId, "나비"), medicineId, dailyPrescription(medicineId))
+            .getId();
+
+        assertThatThrownBy(() -> prescriptionManager.delete(bori, nabis))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+        assertThat(prescriptionRepository.findById(nabis))
+            .hasValueSatisfying(prescription -> assertThat(prescription.isActive()).isTrue());
+    }
+
+    @Covers("126:AC-1")
+    @Test
+    void 처방을_종료하면_종료_상태와_종료한_시각이_남고_처방은_삭제되지_않으며_복용_시각은_그대로다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var medicineId = saveMedicine(familyId);
+        var prescriptionId = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)).getId();
+        var before = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+
+        prescriptionManager.end(petId, prescriptionId);
+
+        assertThat(prescriptionRepository.findAll()).singleElement().satisfies(prescription -> {
+            assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ENDED);
+            assertThat(prescription.getEndedAt()).isBetween(before, LocalDateTime.now());
+            assertThat(prescription.isDeleted()).isFalse();
+        });
+        assertThat(prescriptionDoseTimeRepository.findAll())
+            .extracting(PrescriptionDoseTime::getDoseTime)
+            .containsExactly(new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0")));
+    }
+
+    @Covers("126:AC-3")
+    @Test
+    void 이미_종료한_처방을_다시_종료하면_리소스를_찾을_수_없다고_거절하고_종료한_시각이_그대로다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(saveMedicine(familyId))
+                .ended()
+                .create()
+        );
+
+        assertThatThrownBy(() -> prescriptionManager.end(petId, ended.getId()))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+        assertThat(prescriptionRepository.findAll()).singleElement()
+            .extracting(Prescription::getEndedAt)
+            .isEqualTo(ended.getEndedAt());
+    }
+
+    @Covers({"126:AC-2", "R-MED-6"})
+    @Test
+    void 종료한_처방의_약을_같은_반려동물에게_다시_걸면_진행_중인_처방이_새로_남는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var medicineId = saveMedicine(familyId);
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(medicineId)
+                .ended()
+                .create()
+        );
+
+        var prescribed = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId));
+
+        assertThat(prescriptionRepository.findAll())
+            .extracting(Prescription::getId, Prescription::getProgressStatus)
+            .containsExactlyInAnyOrder(
+                tuple(ended.getId(), PrescriptionProgressStatus.ENDED),
+                tuple(prescribed.getId(), PrescriptionProgressStatus.ACTIVE)
+            );
     }
 
     @Covers("133:AC-1")

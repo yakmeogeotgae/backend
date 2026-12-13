@@ -3,6 +3,7 @@ package com.yakmeogeotgae.medication.presentation;
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
@@ -218,7 +219,26 @@ class MedicineControllerTest {
             .hasStatus(HttpStatus.CONFLICT)
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MEDICINE_ALREADY_PRESCRIBED"))
-            .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("처방한 적이 있는 약은 이름과 단위를 바꿀 수 없습니다."));
+            .hasPathSatisfying(
+                "$.error.message",
+                v -> v.assertThat().isEqualTo("처방한 적이 있는 약은 삭제하거나 이름과 단위를 바꿀 수 없습니다.")
+            );
+    }
+
+    @Covers("130:AC-1")
+    @Test
+    void 약을_삭제하면_경로의_가족과_약을_넘긴다() {
+        assertThat(
+            mvcTester.delete()
+                .uri("/v1/families/3/medicines/1")
+                .with(accessTokenOf(tokenIssuer, 7L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
+        verify(medicineService).deleteMedicine(7L, 3L, 1L);
     }
 
     private MvcTestResult update(String body) {

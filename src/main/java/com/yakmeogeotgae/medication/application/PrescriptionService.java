@@ -51,4 +51,31 @@ public class PrescriptionService {
         return PrescriptionWithDoseTimes.of(prescription, doseTimes);
     }
 
+    public void deletePrescription(Long memberId, Long familyId, Long petId, Long prescriptionId) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Pet pet = petReader.findInFamily(family.getId(), petId);
+        prescriptionManager.delete(pet.getId(), prescriptionId);
+
+        log.info(
+            "[PrescriptionService] 처방 삭제 - prescriptionId={}, petId={}, memberId={}",
+            prescriptionId,
+            pet.getId(),
+            memberId
+        );
+    }
+
+    public void endPrescription(Long memberId, Long familyId, Long petId, Long prescriptionId) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Pet pet = petReader.findInFamily(family.getId(), petId);
+
+        prescriptionManager.end(pet.getId(), prescriptionId);
+
+        log.info(
+            "[PrescriptionService] 처방 종료 - prescriptionId={}, petId={}, memberId={}",
+            prescriptionId,
+            pet.getId(),
+            memberId
+        );
+    }
+
 }

@@ -8,6 +8,7 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import com.yakmeogeotgae.shared.error.FieldViolation;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -122,6 +123,31 @@ class MedicineTest {
             );
         assertThat(medicine.getName().value()).isEqualTo("심장약");
         assertThat(medicine.getMemo()).isEqualTo("밥 먹고 먹이기");
+    }
+
+    @Covers({"130:AC-1", "R-MED-3"})
+    @Test
+    void 처방한_적이_없는_약을_삭제하면_삭제_상태가_된다() {
+        var medicine = MedicineFixture.medicine().create();
+        var now = LocalDateTime.of(2026, 12, 13, 9, 0);
+
+        medicine.delete(false, now);
+
+        assertThat(medicine.isDeleted()).isTrue();
+        assertThat(medicine.getDeletedAt()).isEqualTo(now);
+    }
+
+    @Covers({"130:AC-3", "R-MED-3"})
+    @Test
+    void 처방한_적이_있는_약을_삭제하면_거절하고_삭제되지_않는다() {
+        var medicine = MedicineFixture.medicine().create();
+
+        assertThatThrownBy(() -> medicine.delete(true, LocalDateTime.of(2026, 12, 13, 9, 0)))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.MEDICINE_ALREADY_PRESCRIBED)
+            );
+        assertThat(medicine.isDeleted()).isFalse();
     }
 
 }

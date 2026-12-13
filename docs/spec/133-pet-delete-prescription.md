@@ -1,7 +1,7 @@
 # Spec: 반려동물을 삭제할 때 처방 함께 삭제
 
 - 상태: 승인
-- 관련: ADR-0008, ADR-0019, ADR-0020, `docs/domain/pet.md` R-PET-9, `docs/spec/108-pet-update-delete.md`, `docs/spec/123-prescription-create.md`, `features/pet.md` 잘못 등록한 반려동물을 삭제한다, `policy/pet.md` PET-9 잘못 등록한 반려동물, `policy/prescription.md` RX-19 약 삭제
+- 관련: ADR-0008, ADR-0019, ADR-0021, `docs/domain/pet.md` R-PET-9, `docs/spec/108-pet-update-delete.md`, `docs/spec/123-prescription-create.md`, `features/pet.md` 잘못 등록한 반려동물을 삭제한다, `policy/pet.md` PET-9 잘못 등록한 반려동물, `policy/prescription.md` RX-19 약 삭제
 
 ## 목표
 가족장이 잘못 등록한 반려동물을 삭제하면 그 반려동물의 처방도 함께 삭제한다.

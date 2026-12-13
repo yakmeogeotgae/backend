@@ -8,6 +8,7 @@ import com.yakmeogeotgae.medication.input.UpdateMedicine;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +53,15 @@ public class MedicineManager {
         medicine.update(medicineName, updateMedicine.unit(), updateMedicine.memo(), prescribed);
 
         return medicine;
+    }
+
+    /** 가족의 약 하나를 삭제한다. 삭제하지 않은 처방이 있는 약은 삭제하지 않는다(R-MED-3). */
+    @Transactional
+    public void delete(Long familyId, Long medicineId) {
+        Medicine medicine = medicineReader.findInFamily(familyId, medicineId);
+
+        boolean prescribed = prescriptionReader.existsByMedicine(medicine.getId());
+        medicine.delete(prescribed, LocalDateTime.now());
     }
 
 }

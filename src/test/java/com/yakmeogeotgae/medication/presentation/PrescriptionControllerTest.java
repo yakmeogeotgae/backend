@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
@@ -148,7 +149,7 @@ class PrescriptionControllerTest {
 
     @Covers("123:AC-10")
     @Test
-    void 반려동물에게_같은_약의_처방이_있으면_이미_있다고_거절한다() {
+    void 반려동물에게_같은_약의_진행_중인_처방이_있으면_이미_있다고_거절한다() {
         given(prescriptionService.prescribe(anyLong(), anyLong(), anyLong(), any()))
             .willThrow(new CustomException(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE));
 
@@ -178,8 +179,51 @@ class PrescriptionControllerTest {
         assertRejectedWithField(body, "weekdays");
     }
 
+    @Covers("128:AC-1")
+    @Test
+    void 처방을_삭제하면_경로의_가족과_반려동물과_처방을_넘기고_빈_데이터가_돌아온다() {
+        MvcTestResult result = mvcTester.delete()
+            .uri("/v1/families/1/pets/5/prescriptions/10")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .exchange();
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+        verify(prescriptionService).deletePrescription(7L, 1L, 5L, 10L);
+    }
+
+    @Covers("126:AC-1")
+    @Test
+    void 처방을_종료하면_경로의_가족과_반려동물과_보낸_처방을_넘기고_데이터_없이_성공한다() {
+        assertThat(endPrescription("""
+            { "prescriptionId": "10" }
+            """))
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+        verify(prescriptionService).endPrescription(7L, 1L, 5L, 10L);
+    }
+
+    @Covers("126:AC-7")
+    @Test
+    void 처방_id_없이_종료하면_처방_id를_알려_주고_거절한다() {
+        assertRejectedWithField(endPrescription("{}"), "prescriptionId");
+    }
+
     private void assertRejectedWithField(String body, String field) {
-        assertThat(prescribe(body))
+        assertRejectedWithField(prescribe(body), field);
+    }
+
+    private void assertRejectedWithField(MvcTestResult result, String field) {
+        assertThat(result)
             .apply(print())
             .hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
@@ -199,6 +243,15 @@ class PrescriptionControllerTest {
               "startDate": "2026-12-08"
             }
             """;
+    }
+
+    private MvcTestResult endPrescription(String body) {
+        return mvcTester.post()
+            .uri("/v1/families/1/pets/5/ended-prescriptions")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
     }
 
     private MvcTestResult prescribe(String body) {

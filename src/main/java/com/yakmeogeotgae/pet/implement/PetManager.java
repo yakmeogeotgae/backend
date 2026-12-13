@@ -54,7 +54,7 @@ public class PetManager {
         return pet;
     }
 
-    /** 반려동물을 삭제하고 삭제한 것을 알린다. 알림을 받는 곳은 같은 트랜잭션에서 처리한다(ADR-0020). */
+    /** 반려동물을 삭제하고 삭제한 것을 알린다. 알림을 받는 곳은 같은 트랜잭션에서 처리한다(ADR-0021). */
     @Transactional
     public void delete(Long familyId, Long petId) {
         Pet pet = petReader.findInFamily(familyId, petId);

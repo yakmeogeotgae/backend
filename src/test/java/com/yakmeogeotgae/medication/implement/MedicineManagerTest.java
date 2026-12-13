@@ -207,6 +207,78 @@ class MedicineManagerTest {
             .isEqualTo("심장약");
     }
 
+    @Covers({"130:AC-1", "R-MED-3"})
+    @Test
+    void 처방한_적이_없는_약을_삭제하면_삭제_상태로_남는다() {
+        var familyId = saveFamily();
+        var medicineId = saveMedicine(familyId, "심장약");
+        savePrescription(familyId, saveMedicine(familyId, "처방한 약"));
+
+        medicineManager.delete(familyId, medicineId);
+
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(Medicine::isDeleted)
+            .isEqualTo(true);
+    }
+
+    @Covers("130:AC-2")
+    @Test
+    void 삭제한_처방만_있는_약은_삭제한다() {
+        var familyId = saveFamily();
+        var medicineId = saveMedicine(familyId, "심장약");
+        var prescription = savePrescription(familyId, medicineId);
+        prescription.delete(LocalDateTime.now());
+        prescriptionRepository.saveAndFlush(prescription);
+
+        medicineManager.delete(familyId, medicineId);
+
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(Medicine::isDeleted)
+            .isEqualTo(true);
+    }
+
+    @Covers({"130:AC-3", "R-MED-3"})
+    @Test
+    void 처방한_적이_있는_약을_삭제하면_거절하고_삭제되지_않는다() {
+        var familyId = saveFamily();
+        var medicineId = saveMedicine(familyId, "심장약");
+        savePrescription(familyId, medicineId);
+
+        assertThatThrownBy(() -> medicineManager.delete(familyId, medicineId)).isInstanceOfSatisfying(
+            CustomException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.MEDICINE_ALREADY_PRESCRIBED)
+        );
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(Medicine::isDeleted)
+            .isEqualTo(false);
+    }
+
+    @Covers("130:AC-6")
+    @Test
+    void 다른_가족의_약은_삭제하지_못하고_삭제되지_않는다() {
+        var medicineId = saveMedicine(saveFamily(), "심장약");
+        var familyId = saveFamily();
+
+        assertThatThrownBy(() -> medicineManager.delete(familyId, medicineId)).isInstanceOfSatisfying(
+            CustomException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+        );
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(Medicine::isDeleted)
+            .isEqualTo(false);
+    }
+
+    @Covers("130:AC-7")
+    @Test
+    void 삭제한_약과_같은_이름으로_다시_등록한다() {
+        var familyId = saveFamily();
+        medicineManager.delete(familyId, saveMedicine(familyId, "심장약"));
+
+        var registered = medicineManager.register(familyId, NewMedicine.of("심장약", DoseUnit.TABLET, null));
+
+        assertThat(registered.getName().value()).isEqualTo("심장약");
+    }
+
     private Prescription savePrescription(Long familyId, Long medicineId) {
         Long petId = petRepository.saveAndFlush(
             PetFixture.pet()
