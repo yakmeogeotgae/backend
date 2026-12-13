@@ -32,6 +32,11 @@ public class PrescriptionReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
+    /** 그 약의 처방이 있는지 확인한다. 종료한 처방도 센다(RX-19). */
+    public boolean existsByMedicine(Long medicineId) {
+        return prescriptionRepository.existsByMedicineIdAndStatus(medicineId, EntityStatus.ACTIVE);
+    }
+
     /** 처방의 복용 시각을 이른 시각부터 찾는다. */
     public List<DoseTime> findDoseTimes(Long prescriptionId) {
         return prescriptionDoseTimeRepository

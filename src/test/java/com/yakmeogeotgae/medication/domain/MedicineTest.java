@@ -3,11 +3,14 @@ package com.yakmeogeotgae.medication.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import com.yakmeogeotgae.shared.error.FieldViolation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class MedicineTest {
 
@@ -53,6 +56,72 @@ class MedicineTest {
                 assertThat(e.getErrors()).extracting(FieldViolation::field).containsExactly("memo");
                 assertThat(e.getErrors().getFirst().reason()).isNotBlank();
             });
+    }
+
+    @Covers({"129:AC-1", "129:AC-2", "R-MED-3"})
+    @Test
+    void 처방한_적이_없는_약을_수정하면_이름과_단위와_메모가_바뀌고_메모를_주지_않으면_지워진다() {
+        var medicine = MedicineFixture.medicine()
+            .memo("밥 먹고 먹이기")
+            .create();
+        var name = new MedicineName("심장약");
+
+        medicine.update(name, DoseUnit.ML, null, false);
+
+        assertThat(medicine.getName()).isEqualTo(name);
+        assertThat(medicine.getUnit()).isEqualTo(DoseUnit.ML);
+        assertThat(medicine.getMemo()).isNull();
+    }
+
+    @Covers({"129:AC-3", "R-MED-3"})
+    @Test
+    void 처방한_적이_있는_약은_이름과_단위가_그대로면_메모를_고친다() {
+        var medicine = MedicineFixture.medicine()
+            .name("심장약")
+            .unit(DoseUnit.TABLET)
+            .create();
+
+        medicine.update(new MedicineName("심장약"), DoseUnit.TABLET, "밥 먹고 먹이기", true);
+
+        assertThat(medicine.getMemo()).isEqualTo("밥 먹고 먹이기");
+    }
+
+    @Covers({"129:AC-4", "R-MED-3"})
+    @ParameterizedTest
+    @CsvSource({"다른 약, TABLET", "Apoquel, TABLET", "apoquel, ML"})
+    void 처방한_적이_있는_약의_이름이나_단위를_바꾸면_거절하고_아무것도_바뀌지_않는다(String newName, DoseUnit newUnit) {
+        var medicine = MedicineFixture.medicine()
+            .name("apoquel")
+            .unit(DoseUnit.TABLET)
+            .memo("밥 먹고 먹이기")
+            .create();
+
+        assertThatThrownBy(() -> medicine.update(new MedicineName(newName), newUnit, "새 메모", true))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.MEDICINE_ALREADY_PRESCRIBED)
+            );
+        assertThat(medicine.getName().value()).isEqualTo("apoquel");
+        assertThat(medicine.getUnit()).isEqualTo(DoseUnit.TABLET);
+        assertThat(medicine.getMemo()).isEqualTo("밥 먹고 먹이기");
+    }
+
+    @Covers({"129:AC-7", "R-MED-18"})
+    @Test
+    void 수정하는_메모가_201자이면_거절한다() {
+        var medicine = MedicineFixture.medicine()
+            .name("심장약")
+            .memo("밥 먹고 먹이기")
+            .create();
+        var memo = "가".repeat(201);
+
+        assertThatThrownBy(() -> medicine.update(new MedicineName("신장약"), medicine.getUnit(), memo, false))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrors()).extracting(FieldViolation::field).containsExactly("memo")
+            );
+        assertThat(medicine.getName().value()).isEqualTo("심장약");
+        assertThat(medicine.getMemo()).isEqualTo("밥 먹고 먹이기");
     }
 
 }

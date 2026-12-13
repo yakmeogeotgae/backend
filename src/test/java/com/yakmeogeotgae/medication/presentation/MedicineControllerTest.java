@@ -12,7 +12,9 @@ import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.input.NewMedicine;
+import com.yakmeogeotgae.medication.input.UpdateMedicine;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
+import com.yakmeogeotgae.medication.presentation.dto.MedicineUpdateRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
@@ -153,6 +155,78 @@ class MedicineControllerTest {
         return mvcTester.get()
             .uri("/v1/families/3/medicines")
             .with(accessTokenOf(tokenIssuer, 7L))
+            .exchange();
+    }
+
+    @Covers("129:AC-1")
+    @Test
+    void 약을_수정하면_경로의_가족과_약과_보낸_값을_넘기고_수정한_약이_돌아온다() {
+        given(medicineService.updateMedicine(7L, 3L, UpdateMedicine.of(1L, "심장약", DoseUnit.ML, "밥 먹고 먹이기")))
+            .willReturn(medicine(1L, "심장약", DoseUnit.ML, "밥 먹고 먹이기"));
+
+        var request = new MedicineUpdateRequest("심장약", DoseUnit.ML, "밥 먹고 먹이기");
+
+        assertThat(update(objectMapper.writeValueAsString(request)))
+            .apply(print())
+            .hasStatusOk()
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("심장약"))
+            .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("ML"))
+            .hasPathSatisfying("$.data.memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"));
+    }
+
+    @Covers("129:AC-2")
+    @Test
+    void 메모_없이_약을_수정하면_메모를_비워_넘기고_응답에_메모가_없다() {
+        given(medicineService.updateMedicine(7L, 3L, UpdateMedicine.of(1L, "심장약", DoseUnit.TABLET, null)))
+            .willReturn(medicine(1L, "심장약", DoseUnit.TABLET, null));
+
+        assertThat(update("{\"name\": \"심장약\", \"unit\": \"TABLET\"}"))
+            .apply(print())
+            .hasStatusOk()
+            .bodyJson()
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("1"))
+            .doesNotHavePath("$.data.memo");
+    }
+
+    @Covers("129:AC-7")
+    @Test
+    void 단위_없는_수정은_단위를_알려_주고_거절한다() {
+        MvcTestResult result = update("{\"name\": \"심장약\"}");
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("unit"));
+        verifyNoInteractions(medicineService);
+    }
+
+    @Covers("129:AC-4")
+    @Test
+    void 처방한_적이_있는_약의_이름이나_단위를_바꾸면_바꿀_수_없다고_거절한다() {
+        given(medicineService.updateMedicine(7L, 3L, UpdateMedicine.of(1L, "신장약", DoseUnit.TABLET, null)))
+            .willThrow(new CustomException(ErrorCode.MEDICINE_ALREADY_PRESCRIBED));
+
+        var request = new MedicineUpdateRequest("신장약", DoseUnit.TABLET, null);
+
+        assertThat(update(objectMapper.writeValueAsString(request)))
+            .apply(print())
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MEDICINE_ALREADY_PRESCRIBED"))
+            .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("처방한 적이 있는 약은 이름과 단위를 바꿀 수 없습니다."));
+    }
+
+    private MvcTestResult update(String body) {
+        return mvcTester.put()
+            .uri("/v1/families/3/medicines/1")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
             .exchange();
     }
 

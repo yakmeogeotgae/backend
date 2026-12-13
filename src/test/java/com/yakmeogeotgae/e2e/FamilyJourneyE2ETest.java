@@ -15,6 +15,7 @@ import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
+import com.yakmeogeotgae.medication.presentation.dto.MedicineUpdateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionEndRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
@@ -147,6 +148,8 @@ class FamilyJourneyE2ETest {
         var end = new PrescriptionEndRequest(Long.valueOf(prescriptionId));
         send(HttpMethod.POST, endedPrescriptionsPath, invitee, json(end), 200);
         var prescribedAgain = send(HttpMethod.POST, prescriptionsPath, leader, json(everyMorning), 201);
+        var memoOnly = new MedicineUpdateRequest("아포퀠 5.4mg", DoseUnit.TABLET, "저녁에 먹이기");
+        var updatedMedicine = send(HttpMethod.PUT, medicinesPath + "/" + apoquelId, leader, json(memoOnly), 200);
 
         var familyPath = "/v1/families/%s".formatted(familyId);
         var rename = new FamilyRenameRequest("콩이네");
@@ -234,6 +237,7 @@ class FamilyJourneyE2ETest {
         assertThat(new JsonContent(prescribedAgain))
             .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(apoquelId))
             .hasPathSatisfying("$.data.id", v -> v.assertThat().isNotEqualTo(prescriptionId));
+        assertThat(new JsonContent(updatedMedicine)).extractingPath("$.data.memo").isEqualTo("저녁에 먹이기");
         assertThat(new JsonContent(renamed)).extractingPath("$.data.name").isEqualTo("콩이네");
         assertThat(new JsonContent(renamedFamilies)).extractingPath("$.data[*].name")
             .asArray()
