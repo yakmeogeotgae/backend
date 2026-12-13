@@ -3,6 +3,7 @@ package com.yakmeogeotgae.medication.presentation;
 import com.yakmeogeotgae.medication.application.PrescriptionService;
 import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
+import com.yakmeogeotgae.medication.presentation.dto.PrescriptionEndRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
@@ -38,6 +39,19 @@ class PrescriptionController extends PrescriptionControllerDocs {
         );
 
         return ApiResponse.success(PrescriptionResponse.from(prescription));
+    }
+
+    @Override
+    @PostMapping("/families/{familyId}/pets/{petId}/ended-prescriptions")
+    public ApiResponse<Void> endPrescription(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long petId,
+        @Valid @RequestBody PrescriptionEndRequest request
+    ) {
+        prescriptionService.endPrescription(memberId, familyId, petId, request.prescriptionId());
+
+        return ApiResponse.success();
     }
 
 }
