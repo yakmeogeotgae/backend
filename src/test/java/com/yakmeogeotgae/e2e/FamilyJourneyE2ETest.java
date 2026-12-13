@@ -54,6 +54,9 @@ import tools.jackson.databind.ObjectMapper;
  * 가족장이 남은 반려동물을 별로 보냈다가 되돌린다. 맞이한 회원이 약을 등록하면 가족장이 약 목록에서 보고, 가족장이 되돌린 반려동물에게 그 약을 건다. 맞이한 회원이 그 처방을 삭제하고 같은 약을 다시
  * 건다. 맞이한 회원이 그 처방을 종료하고, 가족장이 같은 약을 다시 건다. 가족의 이름을 바꾸고, 혼자인 가족은 삭제한다. 구성원을 내보냈다가 다시 맞이하고, 내보낸 가족을 삭제해도 안내는 남는다.
  * 가족장은 다음 가족장을 골라 탈퇴한다. 카카오는 fake다.
+ * 가족장이 남은 반려동물을 별로 보냈다가 되돌린다. 맞이한 회원이 약을 등록하면 가족장이 처방하지 않은 약을 삭제하고 약 목록에서 남은 약을 보고, 가족장이 되돌린 반려동물에게 그 약을 건다. 맞이한
+ * 회원이 그 처방을 종료하고, 가족장이 같은 약을 다시 건다. 가족의 이름을 바꾸고, 혼자인 가족은
+ * 삭제한다. 구성원을 내보냈다가 다시 맞이하고, 내보낸 가족을 삭제해도 안내는 남는다. 가족장은 다음 가족장을 골라 탈퇴한다. 카카오는 fake다.
  */
 @E2ETest
 @RequiredArgsConstructor
@@ -79,6 +82,7 @@ class FamilyJourneyE2ETest {
         "89:AC-1", "89:AC-3", "64:AC-1", "64:AC-5", "64:AC-6", "64:AC-7", "65:AC-3", "107:AC-1", "107:AC-7",
         "107:AC-8", "108:AC-1", "108:AC-5", "109:AC-1", "109:AC-4", "121:AC-1", "122:AC-1", "123:AC-1", "126:AC-1",
         "126:AC-2", "128:AC-1", "128:AC-2"})
+        "126:AC-2", "130:AC-1"})
     @Test
     void 가족장은_초대한_회원과_함께하는_가족의_이름을_바꾸고_혼자인_가족을_삭제한_뒤_다음_가족장을_골라_탈퇴한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나");
@@ -130,6 +134,10 @@ class FamilyJourneyE2ETest {
         var apoquel = new MedicineRegisterRequest("아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기");
         var registeredMedicine = send(HttpMethod.POST, medicinesPath, invitee, json(apoquel), 201);
         var apoquelId = dataOf(objectMapper, registeredMedicine, MedicineResponse.class).id();
+        var heart = new MedicineRegisterRequest("심장약", DoseUnit.ML, null);
+        var registeredHeart = send(HttpMethod.POST, medicinesPath, invitee, json(heart), 201);
+        var heartId = dataOf(objectMapper, registeredHeart, MedicineResponse.class).id();
+        send(HttpMethod.DELETE, medicinesPath + "/" + heartId, leader, null, 200);
         var medicines = send(HttpMethod.GET, medicinesPath, leader, null, 200);
         var prescriptionsPath = petsPath + "/" + boriId + "/prescriptions";
         var everyMorning = new PrescriptionCreateRequest(
