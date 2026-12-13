@@ -4,6 +4,7 @@ import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -85,6 +86,19 @@ public final class PrescriptionFixture {
         }
 
         return prescription;
+    }
+
+    public static Prescription savePrescription(
+        PrescriptionRepository prescriptionRepository,
+        Long petId,
+        Long medicineId
+    ) {
+        return prescriptionRepository.saveAndFlush(
+            prescription()
+                .petId(petId)
+                .medicineId(medicineId)
+                .create()
+        );
     }
 
 }

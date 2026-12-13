@@ -2,6 +2,10 @@ package com.yakmeogeotgae.family.fixture;
 
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.FamilyName;
+import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import org.springframework.test.util.ReflectionTestUtils;
 
 public final class FamilyFixture {
@@ -41,6 +45,22 @@ public final class FamilyFixture {
         }
 
         return family;
+    }
+
+    /** 가족장인 회원과 가족만 저장한다. 구성원 기록은 만들지 않는다. */
+    public static Family saveFamily(MemberRepository memberRepository, FamilyRepository familyRepository) {
+        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
+
+        return familyRepository.saveAndFlush(
+            family()
+                .leaderId(leaderId)
+                .create()
+        );
+    }
+
+    /** 가족과 가족장의 구성원 기록을 서버가 만드는 방식으로 만든다. */
+    public static Family createFamily(FamilyManager familyManager, Long leaderId) {
+        return familyManager.create(leaderId, "우리 가족");
     }
 
 }

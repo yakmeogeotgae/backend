@@ -22,7 +22,7 @@ class SocialAccountRepositoryTest {
     @Covers({"15:AC-21", "R-AUTH-1"})
     @Test
     void 같은_회원에게_소셜_계정을_둘_저장하면_거절한다() {
-        Long memberId = saveMember();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));
 
         assertThatThrownBy(
@@ -33,19 +33,13 @@ class SocialAccountRepositoryTest {
     @Covers({"15:AC-21", "R-AUTH-1"})
     @Test
     void 같은_제공자_회원_ID의_소셜_계정을_다른_회원에게_저장하면_거절한다() {
-        Long memberId = saveMember();
-        Long otherMemberId = saveMember();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
+        Long otherMemberId = MemberFixture.saveMember(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));
 
         assertThatThrownBy(
             () -> socialAccountRepository.saveAndFlush(SocialAccount.of(otherMemberId, SocialProvider.KAKAO, "1001"))
         ).isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    private Long saveMember() {
-        return memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
     }
 
 }

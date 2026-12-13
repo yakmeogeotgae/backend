@@ -95,7 +95,7 @@ class WithdrawalManagerTest {
         var aloneId = familyManager.create(memberId, "본가").getId();
         inviteCodeManager.issue(aloneId);
         var ledId = familyManager.create(memberId, "우리 가족").getId();
-        familyManager.join(ledId, memberRepository.saveAndFlush(MemberFixture.member().create()).getId());
+        familyManager.join(ledId, MemberFixture.saveMember(memberRepository).getId());
 
         assertThatThrownBy(() -> withdrawalManager.withdraw(memberId, Map.of())).isInstanceOfSatisfying(
             CustomException.class,

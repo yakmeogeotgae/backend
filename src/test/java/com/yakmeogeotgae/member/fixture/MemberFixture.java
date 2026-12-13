@@ -4,6 +4,7 @@ import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.Nickname;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.domain.SignUpConsent;
+import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import org.springframework.test.util.ReflectionTestUtils;
 
 public final class MemberFixture {
@@ -43,6 +44,10 @@ public final class MemberFixture {
         }
 
         return member;
+    }
+
+    public static Member saveMember(MemberRepository memberRepository) {
+        return memberRepository.saveAndFlush(member().create());
     }
 
 }

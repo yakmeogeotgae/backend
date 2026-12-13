@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.member.application;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -153,11 +154,10 @@ class MemberServiceWithdrawalTest {
     }
 
     private void assertReissueRejected(String refreshToken) {
-        assertThatThrownBy(() -> authService.reissue(ReissueRefreshToken.from(refreshToken)))
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED)
-            );
+        assertRejected(
+            () -> authService.reissue(ReissueRefreshToken.from(refreshToken)),
+            ErrorCode.DEFAULT_UNAUTHENTICATED
+        );
     }
 
 }

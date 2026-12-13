@@ -4,6 +4,7 @@ import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetName;
 import com.yakmeogeotgae.pet.domain.PetType;
+import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import java.time.LocalDateTime;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -66,6 +67,23 @@ public final class PetFixture {
         }
 
         return pet;
+    }
+
+    public static Pet savePet(PetRepository petRepository, Long familyId) {
+        return petRepository.saveAndFlush(
+            pet()
+                .familyId(familyId)
+                .create()
+        );
+    }
+
+    public static Pet savePet(PetRepository petRepository, Long familyId, String name) {
+        return petRepository.saveAndFlush(
+            pet()
+                .familyId(familyId)
+                .name(name)
+                .create()
+        );
     }
 
 }

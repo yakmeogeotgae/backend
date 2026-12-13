@@ -3,6 +3,7 @@ package com.yakmeogeotgae.medication.fixture;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.MedicineName;
+import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import org.springframework.test.util.ReflectionTestUtils;
 
 public final class MedicineFixture {
@@ -54,6 +55,14 @@ public final class MedicineFixture {
         }
 
         return medicine;
+    }
+
+    public static Medicine saveMedicine(MedicineRepository medicineRepository, Long familyId) {
+        return medicineRepository.saveAndFlush(
+            medicine()
+                .familyId(familyId)
+                .create()
+        );
     }
 
 }

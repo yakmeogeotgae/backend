@@ -1,7 +1,7 @@
 package com.yakmeogeotgae.auth.application;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
@@ -15,7 +15,6 @@ import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
-import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -25,7 +24,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 
 /** 리프레시 토큰의 재발급. 로그인은 구현 계층으로 바로 만든다. */
@@ -42,7 +40,7 @@ class AuthServiceTokenTest {
     @Covers("17:AC-1")
     @Test
     void 지금의_리프레시_토큰으로_재발급하면_같은_로그인의_해시가_새_리프레시_토큰의_것으로_바뀐다() {
-        Long memberId = savedMember();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         TokenResponse login = refreshTokenManager.issue(memberId);
         Long loginId = refreshTokenRepository.findAll().getFirst().getId();
         Instant before = Instant.now().truncatedTo(ChronoUnit.SECONDS);
@@ -69,7 +67,7 @@ class AuthServiceTokenTest {
     void 만료된_지금의_리프레시_토큰으로는_재발급하지_못하고_로그인은_바뀌지_않는다() {
         String expired = savedExpiredLogin();
 
-        assertUnauthenticated(() -> reissue(expired));
+        assertRejected(() -> reissue(expired), ErrorCode.DEFAULT_UNAUTHENTICATED);
 
         assertThat(refreshTokenRepository.findAll()).singleElement()
             .extracting(RefreshToken::getRefreshTokenHash)
@@ -78,7 +76,7 @@ class AuthServiceTokenTest {
 
     /** 15일 전에 발급해 이미 만료된 리프레시 토큰의 로그인을 저장하고 그 토큰을 돌려준다. */
     private String savedExpiredLogin() {
-        Long memberId = savedMember();
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
         Clock fifteenDaysAgo = Clock.fixed(Instant.now().minus(Duration.ofDays(15)), ZoneId.of("Asia/Seoul"));
         String expired = new TokenIssuer(jwtProperties, fifteenDaysAgo).issueRefreshToken(memberId);
         refreshTokenRepository.saveAndFlush(RefreshToken.issue(memberId, TokenHasher.hash(expired)));
@@ -88,20 +86,6 @@ class AuthServiceTokenTest {
 
     private TokenResponse reissue(String refreshToken) {
         return authService.reissue(ReissueRefreshToken.from(refreshToken));
-    }
-
-    private Long savedMember() {
-        return memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
-    }
-
-    private void assertUnauthenticated(ThrowingCallable call) {
-        assertThatThrownBy(call)
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED)
-            );
     }
 
     private Claims parse(String token) {

@@ -1,10 +1,10 @@
 package com.yakmeogeotgae.family.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
@@ -70,15 +70,7 @@ class FamilyControllerManageTest {
     void 이름이_없는_가족_이름_변경은_서비스를_부르지_않고_거절한다(String body) {
         MvcTestResult result = rename(body);
 
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("name"))
-            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
-        verifyNoInteractions(familyService);
+        assertRejectedField(result, "name", familyService);
     }
 
     @Covers("64:AC-5")

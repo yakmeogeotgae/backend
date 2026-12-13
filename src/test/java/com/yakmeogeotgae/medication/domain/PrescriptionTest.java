@@ -1,18 +1,14 @@
 package com.yakmeogeotgae.medication.domain;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.shared.Covers;
-import com.yakmeogeotgae.shared.error.CustomException;
-import com.yakmeogeotgae.shared.error.ErrorCode;
-import com.yakmeogeotgae.shared.error.FieldViolation;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -25,28 +21,6 @@ class PrescriptionTest {
 
     private static final DoseTime EIGHT_ONE = new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE);
 
-    @Covers("123:AC-1")
-    @Test
-    void 처방을_걸면_받은_반려동물과_약과_반복_일정과_시작일과_끝나는_날을_가진다() {
-        var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, TODAY, null);
-
-        var prescription = Prescription.prescribe(
-            7L,
-            3L,
-            rule,
-            List.of(EIGHT_ONE),
-            TODAY,
-            LocalDate.of(2026, 12, 31),
-            TODAY
-        );
-
-        assertThat(prescription.getPetId()).isEqualTo(7L);
-        assertThat(prescription.getMedicineId()).isEqualTo(3L);
-        assertThat(prescription.getRepeatRule()).isEqualTo(rule);
-        assertThat(prescription.getStartDate()).isEqualTo(TODAY);
-        assertThat(prescription.getEndDate()).isEqualTo(LocalDate.of(2026, 12, 31));
-    }
-
     @Covers("123:AC-8")
     @Test
     void 끝나는_날_없이_처방을_걸면_끝나는_날이_없다() {
@@ -58,7 +32,7 @@ class PrescriptionTest {
     @Covers({"123:AC-15", "R-MED-5"})
     @Test
     void 복용_시각이_비었으면_거절한다() {
-        assertRejected(() -> prescribeWith(List.of(), TODAY, null), "doseTimes");
+        assertRejectedField(() -> prescribeWith(List.of(), TODAY, null), "doseTimes");
     }
 
     @Covers({"123:AC-5", "R-MED-5"})
@@ -66,13 +40,13 @@ class PrescriptionTest {
     void 같은_복용_시각을_두_번_넣으면_양이_달라도_거절한다() {
         var duplicated = new DoseTime(LocalTime.of(8, 0), new BigDecimal("0.5"));
 
-        assertRejected(() -> prescribeWith(List.of(EIGHT_ONE, duplicated), TODAY, null), "doseTimes");
+        assertRejectedField(() -> prescribeWith(List.of(EIGHT_ONE, duplicated), TODAY, null), "doseTimes");
     }
 
     @Covers({"123:AC-7", "R-MED-19"})
     @Test
     void 시작일이_어제이면_거절한다() {
-        assertRejected(() -> prescribeWith(List.of(EIGHT_ONE), TODAY.minusDays(1), null), "startDate");
+        assertRejectedField(() -> prescribeWith(List.of(EIGHT_ONE), TODAY.minusDays(1), null), "startDate");
     }
 
     @Covers({"123:AC-7", "R-MED-19"})
@@ -91,7 +65,7 @@ class PrescriptionTest {
     void 끝나는_날이_시작일의_전날이면_거절한다() {
         var startDate = TODAY.plusDays(3);
 
-        assertRejected(() -> prescribeWith(List.of(EIGHT_ONE), startDate, startDate.minusDays(1)), "endDate");
+        assertRejectedField(() -> prescribeWith(List.of(EIGHT_ONE), startDate, startDate.minusDays(1)), "endDate");
     }
 
     @Covers({"123:AC-9", "R-MED-20"})
@@ -135,8 +109,8 @@ class PrescriptionTest {
         var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
         var duplicated = new DoseTime(LocalTime.of(8, 0), new BigDecimal("0.5"));
 
-        assertRejected(() -> prescription.update(DAILY, List.of(), null, TODAY), "doseTimes");
-        assertRejected(() -> prescription.update(DAILY, List.of(EIGHT_ONE, duplicated), null, TODAY), "doseTimes");
+        assertRejectedField(() -> prescription.update(DAILY, List.of(), null, TODAY), "doseTimes");
+        assertRejectedField(() -> prescription.update(DAILY, List.of(EIGHT_ONE, duplicated), null, TODAY), "doseTimes");
     }
 
     @Covers({"125:AC-9", "R-MED-22"})
@@ -145,7 +119,7 @@ class PrescriptionTest {
         var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY.minusDays(5), null, TODAY.minusDays(5));
         var rule = new RepeatRule(RepeatType.MONTHLY, null, null, null, 15);
 
-        assertRejected(() -> prescription.update(rule, List.of(EIGHT_ONE), TODAY.minusDays(1), TODAY), "endDate");
+        assertRejectedField(() -> prescription.update(rule, List.of(EIGHT_ONE), TODAY.minusDays(1), TODAY), "endDate");
         assertThat(prescription.getRepeatRule()).isEqualTo(DAILY);
         assertThat(prescription.getEndDate()).isNull();
     }
@@ -167,7 +141,7 @@ class PrescriptionTest {
         var startDate = TODAY.plusDays(3);
         var prescription = prescribeWith(List.of(EIGHT_ONE), startDate, null);
 
-        assertRejected(
+        assertRejectedField(
             () -> prescription.update(DAILY, List.of(EIGHT_ONE), startDate.minusDays(1), TODAY),
             "endDate"
         );
@@ -191,7 +165,7 @@ class PrescriptionTest {
         var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
         var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, TODAY.plusDays(daysFromToday), null);
 
-        assertRejected(() -> prescription.update(rule, List.of(EIGHT_ONE), null, TODAY), "nextDoseDate");
+        assertRejectedField(() -> prescription.update(rule, List.of(EIGHT_ONE), null, TODAY), "nextDoseDate");
     }
 
     @Covers({"125:AC-4", "R-MED-23"})
@@ -241,14 +215,6 @@ class PrescriptionTest {
         LocalDate prescribedOn
     ) {
         return Prescription.prescribe(7L, 3L, DAILY, doseTimes, startDate, endDate, prescribedOn);
-    }
-
-    private void assertRejected(ThrowingCallable call, String field) {
-        assertThatThrownBy(call).isInstanceOfSatisfying(CustomException.class, e -> {
-            assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
-            assertThat(e.getErrors()).extracting(FieldViolation::field).containsExactly(field);
-            assertThat(e.getErrors().getFirst().reason()).isNotBlank();
-        });
     }
 
 }

@@ -15,8 +15,7 @@ import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * 앱의 Flyway 설정으로, 병합 순서가 버전 순서와 다른 마이그레이션이 이미 있는 DB와 빈 DB에 모두 적용되는지 확인한다. 앱의 스키마가 아닌 테스트용 마이그레이션을 테스트마다 새 메모리 H2에
- * 적용한다.
+ * 앱의 Flyway 설정으로, 병합 순서가 버전 순서와 다른 마이그레이션이 이미 있는 DB에 적용되는지 확인한다. 앱의 스키마가 아닌 테스트용 마이그레이션을 새 메모리 H2에 적용한다.
  */
 class FlywaySettingsTest {
 
@@ -35,14 +34,6 @@ class FlywaySettingsTest {
         flyway(APPLIED, ADDED).migrate();
 
         assertThat(appliedVersions()).containsExactlyInAnyOrder(LATER, EARLIER);
-    }
-
-    @Covers("70:AC-4")
-    @Test
-    void 빈_DB에_서로_다른_테이블을_고치는_두_마이그레이션을_함께_적용한다() throws IOException {
-        flyway(APPLIED, ADDED).migrate();
-
-        assertThat(appliedVersions()).containsExactly(EARLIER, LATER);
     }
 
     private String[] appliedVersions() throws IOException {

@@ -22,7 +22,6 @@ import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
 import com.yakmeogeotgae.medication.input.UpdatePrescription;
-import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.implement.PetManager;
@@ -64,9 +63,9 @@ class PrescriptionManagerTest {
     @Covers("123:AC-1")
     @Test
     void 처방을_걸면_반려동물과_약과_요일과_복용_시각과_시작일과_끝나는_날이_남는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var medicineId = saveMedicine(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var startDate = LocalDate.now().plusDays(1);
         var newPrescription = NewPrescription.of(
             medicineId,
@@ -105,9 +104,9 @@ class PrescriptionManagerTest {
     @Covers("125:AC-16")
     @Test
     void 며칠마다로_처방을_걸면_시작일이_기준일이다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var medicineId = saveMedicine(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var startDate = LocalDate.now().plusDays(3);
         var newPrescription = NewPrescription.of(
             medicineId,
@@ -131,10 +130,10 @@ class PrescriptionManagerTest {
     @Covers({"123:AC-10", "R-MED-6"})
     @Test
     void 반려동물에게_같은_약의_진행_중인_처방이_있으면_거절하고_새로_남지_않는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var medicineId = saveMedicine(familyId);
-        savePrescription(petId, medicineId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId);
 
         assertThatThrownBy(() -> prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)))
             .isInstanceOfSatisfying(
@@ -147,11 +146,11 @@ class PrescriptionManagerTest {
     @Covers({"123:AC-11", "R-MED-6"})
     @Test
     void 같은_약을_다른_반려동물에게_걸면_처방이_따로_남는다() {
-        var familyId = saveFamily();
-        var bori = savePet(familyId, "보리");
-        var nabi = savePet(familyId, "나비");
-        var medicineId = saveMedicine(familyId);
-        savePrescription(bori, medicineId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        PrescriptionFixture.savePrescription(prescriptionRepository, bori, medicineId);
 
         prescriptionManager.prescribe(nabi, medicineId, dailyPrescription(medicineId));
 
@@ -162,11 +161,11 @@ class PrescriptionManagerTest {
     @Covers({"125:AC-2", "125:AC-3"})
     @Test
     void 복용_시각을_빼고_더하고_남은_양을_바꾸면_보낸_것만_남고_뺀_시각은_다시_넣을_수_있다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var prescriptionId = savePrescriptionWithDoseTimes(
             petId,
-            saveMedicine(familyId),
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId(),
             new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE),
             new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
         );
@@ -197,13 +196,13 @@ class PrescriptionManagerTest {
     @Covers({"125:AC-4", "125:AC-6", "R-MED-21"})
     @Test
     void 며칠마다의_처방을_수정하면_다음에_먹일_날이_기준일로_남는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var startDate = LocalDate.now().minusDays(3);
         var prescriptionId = prescriptionRepository.saveAndFlush(
             PrescriptionFixture.prescription()
                 .petId(petId)
-                .medicineId(saveMedicine(familyId))
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
                 .repeatRule(new RepeatRule(RepeatType.EVERY_N_DAYS, null, 2, startDate, null))
                 .startDate(startDate)
                 .create()
@@ -223,9 +222,13 @@ class PrescriptionManagerTest {
     @Covers("125:AC-7")
     @Test
     void 요일_지정으로_수정하면_요일이_남고_다시_매일로_수정하면_방식의_값이_남지_않는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            petId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        ).getId();
         var weekly = UpdatePrescription.of(
             prescriptionId,
             RepeatType.WEEKDAYS,
@@ -259,9 +262,13 @@ class PrescriptionManagerTest {
     @Covers("125:AC-7")
     @Test
     void 매달_같은_날로_수정하면_그_방식의_값만_남는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            petId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        ).getId();
         prescriptionManager.update(
             petId,
             update(prescriptionId, RepeatType.EVERY_N_DAYS, 2, LocalDate.now().plusDays(1))
@@ -291,12 +298,12 @@ class PrescriptionManagerTest {
     @Covers("125:AC-11")
     @Test
     void 끝나는_날_없이_수정하면_남아_있던_끝나는_날이_없어진다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var prescriptionId = prescriptionRepository.saveAndFlush(
             PrescriptionFixture.prescription()
                 .petId(petId)
-                .medicineId(saveMedicine(familyId))
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
                 .endDate(LocalDate.now().plusDays(10))
                 .create()
         ).getId();
@@ -313,9 +320,13 @@ class PrescriptionManagerTest {
     @Covers("125:AC-17")
     @Test
     void 종료한_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            petId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        ).getId();
         prescriptionManager.end(petId, prescriptionId);
         var update = update(prescriptionId, RepeatType.EVERY_N_DAYS, 2, LocalDate.now().plusDays(1));
 
@@ -333,10 +344,14 @@ class PrescriptionManagerTest {
     @Covers("125:AC-9")
     @Test
     void 수정이_거절되면_처방과_복용_시각이_바뀌지_않는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
-        var prescriptionId = savePrescriptionWithDoseTimes(petId, saveMedicine(familyId), morning);
+        var prescriptionId = savePrescriptionWithDoseTimes(
+            petId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId(),
+            morning
+        );
         var endedYesterday = UpdatePrescription.of(
             prescriptionId,
             RepeatType.MONTHLY,
@@ -363,9 +378,9 @@ class PrescriptionManagerTest {
     @Covers("128:AC-1")
     @Test
     void 처방을_삭제하면_처방과_그_처방의_복용_시각이_삭제_상태가_된다() {
-        var familyId = saveFamily();
-        var medicineId = saveMedicine(familyId);
-        var bori = savePet(familyId, "보리");
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var twiceADay = NewPrescription.of(
             medicineId,
             RepeatType.DAILY,
@@ -380,7 +395,12 @@ class PrescriptionManagerTest {
             null
         );
         var boris = prescriptionManager.prescribe(bori, medicineId, twiceADay).getId();
-        var nabis = prescriptionManager.prescribe(savePet(familyId, "나비"), medicineId, dailyPrescription(medicineId))
+        var nabis = prescriptionManager
+            .prescribe(
+                PetFixture.savePet(petRepository, familyId, "나비").getId(),
+                medicineId,
+                dailyPrescription(medicineId)
+            )
             .getId();
 
         prescriptionManager.delete(bori, boris);
@@ -396,9 +416,9 @@ class PrescriptionManagerTest {
     @Covers("128:AC-2")
     @Test
     void 삭제한_처방과_같은_약을_같은_반려동물에게_다시_걸면_처방이_남는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var medicineId = saveMedicine(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var deleted = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId));
         prescriptionManager.delete(petId, deleted.getId());
 
@@ -411,10 +431,15 @@ class PrescriptionManagerTest {
     @Covers("128:AC-5")
     @Test
     void 다른_반려동물의_처방을_삭제하면_리소스를_찾을_수_없다고_거절하고_처방이_남는다() {
-        var familyId = saveFamily();
-        var medicineId = saveMedicine(familyId);
-        var bori = savePet(familyId, "보리");
-        var nabis = prescriptionManager.prescribe(savePet(familyId, "나비"), medicineId, dailyPrescription(medicineId))
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabis = prescriptionManager
+            .prescribe(
+                PetFixture.savePet(petRepository, familyId, "나비").getId(),
+                medicineId,
+                dailyPrescription(medicineId)
+            )
             .getId();
 
         assertThatThrownBy(() -> prescriptionManager.delete(bori, nabis))
@@ -429,9 +454,9 @@ class PrescriptionManagerTest {
     @Covers("126:AC-1")
     @Test
     void 처방을_종료하면_종료_상태와_종료한_시각이_남고_처방은_삭제되지_않으며_복용_시각은_그대로다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var medicineId = saveMedicine(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var prescriptionId = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)).getId();
         var before = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
 
@@ -450,12 +475,12 @@ class PrescriptionManagerTest {
     @Covers("126:AC-3")
     @Test
     void 이미_종료한_처방을_다시_종료하면_리소스를_찾을_수_없다고_거절하고_종료한_시각이_그대로다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var ended = prescriptionRepository.saveAndFlush(
             PrescriptionFixture.prescription()
                 .petId(petId)
-                .medicineId(saveMedicine(familyId))
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
                 .ended()
                 .create()
         );
@@ -473,9 +498,9 @@ class PrescriptionManagerTest {
     @Covers({"126:AC-2", "R-MED-6"})
     @Test
     void 종료한_처방의_약을_같은_반려동물에게_다시_걸면_진행_중인_처방이_새로_남는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var medicineId = saveMedicine(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var ended = prescriptionRepository.saveAndFlush(
             PrescriptionFixture.prescription()
                 .petId(petId)
@@ -497,10 +522,10 @@ class PrescriptionManagerTest {
     @Covers("133:AC-1")
     @Test
     void 반려동물을_삭제하면_그_반려동물의_모든_처방과_복용_시각이_삭제_상태로_남는다() {
-        var familyId = saveFamily();
-        var petId = savePet(familyId);
-        var heartMedicineId = saveMedicine(familyId);
-        var jointMedicineId = saveMedicine(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var heartMedicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var jointMedicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         prescriptionManager.prescribe(petId, heartMedicineId, dailyPrescription(heartMedicineId));
         prescriptionManager.prescribe(petId, jointMedicineId, dailyPrescription(jointMedicineId));
 
@@ -515,10 +540,10 @@ class PrescriptionManagerTest {
     @Covers("133:AC-2")
     @Test
     void 반려동물을_삭제해도_다른_반려동물의_처방과_복용_시각은_삭제되지_않는다() {
-        var familyId = saveFamily();
-        var bori = savePet(familyId, "보리");
-        var nabi = savePet(familyId, "나비");
-        var medicineId = saveMedicine(familyId);
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         prescriptionManager.prescribe(bori, medicineId, dailyPrescription(medicineId));
         var nabiPrescription = prescriptionManager.prescribe(nabi, medicineId, dailyPrescription(medicineId));
 
@@ -543,15 +568,6 @@ class PrescriptionManagerTest {
             LocalDate.now().plusDays(1),
             null
         );
-    }
-
-    private Long savePrescription(Long petId, Long medicineId) {
-        return prescriptionRepository.saveAndFlush(
-            PrescriptionFixture.prescription()
-                .petId(petId)
-                .medicineId(medicineId)
-                .create()
-        ).getId();
     }
 
     private UpdatePrescription update(
@@ -586,12 +602,7 @@ class PrescriptionManagerTest {
     }
 
     private Long savePrescriptionWithDoseTimes(Long petId, Long medicineId, DoseTime... doseTimes) {
-        Long prescriptionId = prescriptionRepository.saveAndFlush(
-            PrescriptionFixture.prescription()
-                .petId(petId)
-                .medicineId(medicineId)
-                .create()
-        ).getId();
+        Long prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId).getId();
         prescriptionDoseTimeRepository.saveAllAndFlush(
             Stream.of(doseTimes)
                 .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
@@ -599,39 +610,6 @@ class PrescriptionManagerTest {
         );
 
         return prescriptionId;
-    }
-
-    private Long saveMedicine(Long familyId) {
-        return medicineRepository.saveAndFlush(
-            MedicineFixture.medicine()
-                .familyId(familyId)
-                .create()
-        ).getId();
-    }
-
-    private Long savePet(Long familyId) {
-        return savePet(familyId, "보리");
-    }
-
-    private Long savePet(Long familyId, String name) {
-        return petRepository.saveAndFlush(
-            PetFixture.pet()
-                .familyId(familyId)
-                .name(name)
-                .create()
-        ).getId();
-    }
-
-    private Long saveFamily() {
-        Long leaderId = memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
-
-        return familyRepository.saveAndFlush(
-            FamilyFixture.family()
-                .leaderId(leaderId)
-                .create()
-        ).getId();
     }
 
 }
