@@ -6,6 +6,7 @@ import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -18,6 +19,7 @@ public final class PrescriptionFixture {
     private RepeatRule repeatRule = new RepeatRule(RepeatType.DAILY, null, null, null);
     private LocalDate startDate = LocalDate.now();
     private LocalDate endDate;
+    private LocalDateTime endedAt;
 
     private PrescriptionFixture() {
     }
@@ -57,6 +59,12 @@ public final class PrescriptionFixture {
         return this;
     }
 
+    /** 종료한 처방으로 만든다. */
+    public PrescriptionFixture ended() {
+        this.endedAt = LocalDateTime.of(2026, 12, 1, 9, 0);
+        return this;
+    }
+
     /** 처방은 복용 시각을 갖지 않는다. 걸 때의 검사를 지나는 복용 시각 하나를 넘긴다. */
     public Prescription create() {
         Prescription prescription = Prescription.prescribe(
@@ -69,6 +77,9 @@ public final class PrescriptionFixture {
             startDate
         );
 
+        if (endedAt != null) {
+            prescription.end(endedAt);
+        }
         if (id != null) {
             ReflectionTestUtils.setField(prescription, "id", id);
         }
