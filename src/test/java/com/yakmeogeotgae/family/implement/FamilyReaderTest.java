@@ -60,7 +60,7 @@ class FamilyReaderTest {
         assertThat(found.getId()).isEqualTo(family.getId());
     }
 
-    @Covers({"59:AC-3", "108:AC-8", "109:AC-9"})
+    @Covers({"59:AC-3", "108:AC-8", "109:AC-9", "128:AC-3"})
     @Test
     void 구성원이_아닌_회원은_가족을_찾을_수_없다고_거절한다() {
         var family = saveFamily(saveMember());

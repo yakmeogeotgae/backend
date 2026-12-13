@@ -179,6 +179,24 @@ class PrescriptionControllerTest {
         assertRejectedWithField(body, "weekdays");
     }
 
+    @Covers("128:AC-1")
+    @Test
+    void 처방을_삭제하면_경로의_가족과_반려동물과_처방을_넘기고_빈_데이터가_돌아온다() {
+        MvcTestResult result = mvcTester.delete()
+            .uri("/v1/families/1/pets/5/prescriptions/10")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .exchange();
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+        verify(prescriptionService).deletePrescription(7L, 1L, 5L, 10L);
+    }
+
     @Covers("126:AC-1")
     @Test
     void 처방을_종료하면_경로의_가족과_반려동물과_보낸_처방을_넘기고_데이터_없이_성공한다() {

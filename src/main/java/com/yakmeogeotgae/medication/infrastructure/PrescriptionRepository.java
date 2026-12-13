@@ -24,4 +24,6 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 
     boolean existsByMedicineIdAndStatus(Long medicineId, EntityStatus status);
 
+    Optional<Prescription> findByIdAndPetIdAndStatus(Long id, Long petId, EntityStatus status);
+
 }

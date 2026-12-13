@@ -70,6 +70,18 @@ public class PrescriptionManager {
         return prescription;
     }
 
+    /** 반려동물의 처방을 삭제한다. 처방과 그 복용 시각을 함께 삭제한다. */
+    @Transactional
+    public void delete(Long petId, Long prescriptionId) {
+        Prescription prescription = prescriptionReader.findOfPet(petId, prescriptionId);
+        LocalDateTime now = LocalDateTime.now();
+
+        prescription.delete(now);
+        prescriptionDoseTimeRepository
+            .findAllByPrescriptionIdAndStatus(prescription.getId(), EntityStatus.ACTIVE)
+            .forEach(doseTime -> doseTime.delete(now));
+    }
+
     /** 반려동물의 진행 중인 처방을 종료한다. */
     @Transactional
     public void end(Long petId, Long prescriptionId) {

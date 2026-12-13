@@ -189,6 +189,58 @@ class PrescriptionServiceTest {
             .isEqualTo(expected);
     }
 
+    @Covers("128:AC-1")
+    @Test
+    void 가족장이_반려동물의_처방을_삭제하면_처방이_삭제_상태가_된다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = savePet(familyId);
+        var prescriptionId = prescribe(leaderId, familyId, petId);
+
+        prescriptionService.deletePrescription(leaderId, familyId, petId, prescriptionId);
+
+        assertThat(prescriptionRepository.findById(prescriptionId))
+            .hasValueSatisfying(prescription -> assertThat(prescription.isDeleted()).isTrue());
+    }
+
+    @Covers("128:AC-1")
+    @Test
+    void 가족장이_아닌_구성원도_반려동물의_처방을_삭제하면_처방이_삭제_상태가_된다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var petId = savePet(familyId);
+        var prescriptionId = prescribe(leaderId, familyId, petId);
+
+        prescriptionService.deletePrescription(memberId, familyId, petId, prescriptionId);
+
+        assertThat(prescriptionRepository.findById(prescriptionId))
+            .hasValueSatisfying(prescription -> assertThat(prescription.isDeleted()).isTrue());
+    }
+
+    @Covers("128:AC-3")
+    @Test
+    void 구성원이_아닌_회원이_처방을_삭제하면_리소스를_찾을_수_없다고_거절하고_처방이_남는다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var outsiderId = saveMember();
+        var petId = savePet(familyId);
+        var prescriptionId = prescribe(leaderId, familyId, petId);
+
+        assertRejectedAsNotFound(
+            () -> prescriptionService.deletePrescription(outsiderId, familyId, petId, prescriptionId)
+        );
+        assertThat(prescriptionRepository.findById(prescriptionId))
+            .hasValueSatisfying(prescription -> assertThat(prescription.isActive()).isTrue());
+    }
+
+    private Long prescribe(Long memberId, Long familyId, Long petId) {
+        return prescriptionService.prescribe(memberId, familyId, petId, newPrescription(saveMedicine(familyId)))
+            .prescription()
+            .getId();
+    }
+
     private void assertRejectedAsNotFound(ThrowingCallable call) {
         assertThatThrownBy(call)
             .isInstanceOfSatisfying(

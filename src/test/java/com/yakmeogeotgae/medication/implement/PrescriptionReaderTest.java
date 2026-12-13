@@ -122,6 +122,51 @@ class PrescriptionReaderTest {
         assertRejectedAsNotFound(() -> prescriptionReader.findActive(petId, ended.getId()));
     }
 
+    @Test
+    void 반려동물의_처방_하나를_찾는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId, "보리");
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+
+        var prescription = prescriptionReader.findOfPet(petId, prescriptionId);
+
+        assertThat(prescription.getId()).isEqualTo(prescriptionId);
+    }
+
+    @Covers("128:AC-5")
+    @Test
+    void 반려동물의_처방_중에_없는_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var petId = savePet(saveFamily(), "보리");
+
+        assertRejectedAsNotFound(() -> prescriptionReader.findOfPet(petId, 999L));
+    }
+
+    @Covers("128:AC-5")
+    @Test
+    void 반려동물의_처방_중에_삭제한_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId, "보리");
+        var prescription = PrescriptionFixture.prescription()
+            .petId(petId)
+            .medicineId(saveMedicine(familyId))
+            .create();
+        prescription.delete(LocalDateTime.now());
+        var prescriptionId = prescriptionRepository.saveAndFlush(prescription).getId();
+
+        assertRejectedAsNotFound(() -> prescriptionReader.findOfPet(petId, prescriptionId));
+    }
+
+    @Covers("128:AC-5")
+    @Test
+    void 반려동물의_처방_중에_다른_반려동물의_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = saveFamily();
+        var bori = savePet(familyId, "보리");
+        var nabi = savePet(familyId, "나비");
+        var nabisPrescriptionId = savePrescription(nabi, saveMedicine(familyId));
+
+        assertRejectedAsNotFound(() -> prescriptionReader.findOfPet(bori, nabisPrescriptionId));
+    }
+
     private void assertRejectedAsNotFound(ThrowingCallable call) {
         assertThatThrownBy(call)
             .isInstanceOfSatisfying(

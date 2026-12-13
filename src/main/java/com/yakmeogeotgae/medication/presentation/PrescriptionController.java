@@ -10,6 +10,7 @@ import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,6 +40,19 @@ class PrescriptionController extends PrescriptionControllerDocs {
         );
 
         return ApiResponse.success(PrescriptionResponse.from(prescription));
+    }
+
+    @Override
+    @DeleteMapping("/families/{familyId}/pets/{petId}/prescriptions/{prescriptionId}")
+    public ApiResponse<Void> deletePrescription(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long petId,
+        @PathVariable Long prescriptionId
+    ) {
+        prescriptionService.deletePrescription(memberId, familyId, petId, prescriptionId);
+
+        return ApiResponse.success();
     }
 
     @Override
