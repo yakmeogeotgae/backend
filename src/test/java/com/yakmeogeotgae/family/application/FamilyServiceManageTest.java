@@ -3,9 +3,13 @@ package com.yakmeogeotgae.family.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.yakmeogeotgae.family.domain.FamilyMember;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
+import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
+import com.yakmeogeotgae.family.input.CheckInviteCode;
+import com.yakmeogeotgae.family.input.JoinFamily;
 import com.yakmeogeotgae.family.input.NewFamily;
 import com.yakmeogeotgae.family.input.RenameFamily;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
@@ -25,6 +29,7 @@ class FamilyServiceManageTest {
 
     private final FamilyService familyService;
     private final FamilyRepository familyRepository;
+    private final FamilyMemberRepository familyMemberRepository;
     private final InviteCodeRepository inviteCodeRepository;
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
@@ -58,7 +63,7 @@ class FamilyServiceManageTest {
 
     @Covers("64:AC-5")
     @Test
-    void 혼자인_가족의_가족장이_가족을_삭제하면_가족이_삭제되고_초대_코드가_남지_않는다() {
+    void 혼자인_가족의_가족장이_가족을_삭제하면_가족이_삭제되어_보이지_않고_초대_코드가_남지_않는다() {
         var leaderId = saveMember();
         var familyId = createFamily(leaderId);
         familyService.issueInviteCode(leaderId, familyId);
@@ -68,6 +73,8 @@ class FamilyServiceManageTest {
         assertThat(familyRepository.findById(familyId))
             .hasValueSatisfying(family -> assertThat(family.isDeleted()).isTrue());
         assertThat(inviteCodeRepository.count()).isZero();
+        assertThat(familyService.findFamilies(leaderId)).isEmpty();
+        assertRejected(() -> familyService.findMembers(leaderId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers({"64:AC-6", "R-FAMILY-7"})
@@ -81,6 +88,27 @@ class FamilyServiceManageTest {
         assertRejected(() -> familyService.deleteFamily(leaderId, familyId), ErrorCode.FAMILY_HAS_OTHER_MEMBERS);
         assertThat(inviteCodeRepository.findAll()).singleElement()
             .satisfies(saved -> assertThat(saved.getCode()).isEqualTo(issued.getCode()));
+    }
+
+    @Covers("64:AC-7")
+    @Test
+    void 삭제한_가족의_코드로_확인하거나_참여하면_거절하고_구성원_기록이_생기지_않는다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var code = familyService.issueInviteCode(leaderId, familyId).getCode();
+        var memberId = saveMember();
+        familyService.deleteFamily(leaderId, familyId);
+
+        assertRejected(
+            () -> familyService.findInvitedFamily(memberId, CheckInviteCode.from(code)),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+        assertRejected(
+            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, code)),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+        assertThat(familyMemberRepository.findAll()).extracting(FamilyMember::getMemberId)
+            .containsExactly(leaderId);
     }
 
     private void assertRejected(ThrowingCallable call, ErrorCode errorCode) {
