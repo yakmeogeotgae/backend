@@ -5,12 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.shared.Covers;
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class PrescriptionTest {
@@ -202,6 +205,76 @@ class PrescriptionTest {
         assertThat(prescription.getRepeatRule()).isEqualTo(DAILY);
         assertThat(prescription.getStartDate()).isEqualTo(TODAY);
         assertThat(prescription.getEndDate()).isEqualTo(endDate);
+    }
+
+    @Covers("127:AC-1")
+    @ParameterizedTest
+    @CsvSource({"-5, WEEKDAYS", "3, MONTHLY"})
+    void 종료한_처방을_다시_활성화하면_진행_중이고_종료한_시각이_없으며_시작일이_그날이고_나머지는_그대로다(long daysFromToday, RepeatType repeatType) {
+        var rule = new RepeatRule(repeatType, List.of(DayOfWeek.MONDAY), null, null, 15);
+        var prescription = Prescription.prescribe(
+            7L,
+            3L,
+            rule,
+            List.of(EIGHT_ONE),
+            TODAY.plusDays(daysFromToday),
+            null,
+            TODAY.minusDays(5)
+        );
+        prescription.end(TODAY.atStartOfDay());
+
+        prescription.reactivate(TODAY);
+
+        assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ACTIVE);
+        assertThat(prescription.getEndedAt()).isNull();
+        assertThat(prescription.getStartDate()).isEqualTo(TODAY);
+        assertThat(prescription.getPetId()).isEqualTo(7L);
+        assertThat(prescription.getMedicineId()).isEqualTo(3L);
+        assertThat(prescription.getRepeatRule()).isEqualTo(rule);
+    }
+
+    @Covers({"127:AC-2", "R-MED-25"})
+    @Test
+    void 끝나는_날이_어제인_처방을_다시_활성화하면_끝나는_날이_없어진다() {
+        var prescription = endedWithEndDate(TODAY.minusDays(1));
+
+        prescription.reactivate(TODAY);
+
+        assertThat(prescription.getEndDate()).isNull();
+    }
+
+    @Covers({"127:AC-3", "R-MED-25"})
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0, 1})
+    void 끝나는_날이_없거나_오늘이거나_내일인_처방을_다시_활성화하면_끝나는_날이_그대로다(Long daysFromToday) {
+        var endDate = daysFromToday == null ? null : TODAY.plusDays(daysFromToday);
+        var prescription = endedWithEndDate(endDate);
+
+        prescription.reactivate(TODAY);
+
+        assertThat(prescription.getEndDate()).isEqualTo(endDate);
+    }
+
+    @Covers("127:AC-4")
+    @Test
+    void 며칠마다의_처방을_다시_활성화하면_날수는_그대로이고_기준일이_그날이다() {
+        var startDate = TODAY.minusDays(5);
+        var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, startDate, null);
+        var prescription = Prescription.prescribe(7L, 3L, rule, List.of(EIGHT_ONE), startDate, null, startDate);
+        prescription.end(TODAY.atStartOfDay());
+
+        prescription.reactivate(TODAY);
+
+        assertThat(prescription.getRepeatRule()).isEqualTo(
+            new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, TODAY, null)
+        );
+    }
+
+    private Prescription endedWithEndDate(LocalDate endDate) {
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY.minusDays(5), endDate, TODAY.minusDays(5));
+        prescription.end(TODAY.atStartOfDay());
+        return prescription;
     }
 
     private Prescription prescribeWith(List<DoseTime> doseTimes, LocalDate startDate, LocalDate endDate) {

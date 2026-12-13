@@ -96,6 +96,19 @@ public class Prescription extends BaseEntity {
         this.endedAt = now;
     }
 
+    /** 종료한 처방을 다시 활성화한다. 그날부터 새로 시작해, 시작일과 며칠마다의 기준일이 그날이고 지난 끝나는 날은 남지 않는다(R-MED-25). */
+    public void reactivate(LocalDate today) {
+        requireNonNull(today, "today");
+
+        this.progressStatus = PrescriptionProgressStatus.ACTIVE;
+        this.endedAt = null;
+        this.startDate = today;
+        if (endDate != null && endDate.isBefore(today)) {
+            this.endDate = null;
+        }
+        this.repeatRule = repeatRule.countingFrom(today);
+    }
+
     private static void validate(List<DoseTime> doseTimes, LocalDate startDate, LocalDate endDate, LocalDate today) {
         validateDoseTimes(doseTimes);
         if (startDate.isBefore(today)) {

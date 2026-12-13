@@ -278,6 +278,67 @@ class PrescriptionServiceTest {
         assertProgressStatus(prescriptionId, PrescriptionProgressStatus.ACTIVE);
     }
 
+    @Covers("127:AC-1")
+    @Test
+    void 가족장이_아닌_구성원도_반려동물의_종료한_처방을_다시_활성화한다() {
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var prescriptionId = saveEndedPrescription(familyId, petId);
+
+        prescriptionService.reactivatePrescription(memberId, familyId, petId, prescriptionId);
+
+        assertProgressStatus(prescriptionId, PrescriptionProgressStatus.ACTIVE);
+    }
+
+    @Covers("127:AC-7")
+    @Test
+    void 구성원이_아닌_회원이_처방을_다시_활성화하면_리소스를_찾을_수_없다고_거절하고_처방은_종료_상태다() {
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId).getId();
+        var prescriptionId = saveEndedPrescription(familyId, petId);
+
+        assertRejected(
+            () -> prescriptionService.reactivatePrescription(outsiderId, familyId, petId, prescriptionId),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+        assertProgressStatus(prescriptionId, PrescriptionProgressStatus.ENDED);
+    }
+
+    @Covers({"127:AC-8", "R-PET-8"})
+    @Test
+    void 별로_보낸_반려동물의_처방을_다시_활성화하면_리소스를_찾을_수_없다고_거절하고_처방은_종료_상태다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var inStarPetId = petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .inStar()
+                .create()
+        ).getId();
+        var prescriptionId = saveEndedPrescription(familyId, inStarPetId);
+
+        assertRejected(
+            () -> prescriptionService.reactivatePrescription(leaderId, familyId, inStarPetId, prescriptionId),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+        assertProgressStatus(prescriptionId, PrescriptionProgressStatus.ENDED);
+    }
+
+    private Long saveEndedPrescription(Long familyId, Long petId) {
+        return prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .ended()
+                .create()
+        ).getId();
+    }
+
     private void assertProgressStatus(Long prescriptionId, PrescriptionProgressStatus expected) {
         assertThat(prescriptionRepository.findById(prescriptionId)).get()
             .extracting(Prescription::getProgressStatus)
