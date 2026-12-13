@@ -109,6 +109,20 @@ public class PrescriptionManager {
         prescription.end(LocalDateTime.now());
     }
 
+    /** 끝나는 날이 지난 진행 중인 처방을 모두 종료한다(R-MED-24). */
+    @Transactional
+    public void endAllPastEndDate() {
+        LocalDateTime now = LocalDateTime.now();
+
+        List<Prescription> prescriptions = prescriptionRepository.findAllByEndDateBeforeAndProgressStatusAndStatus(
+            now.toLocalDate(),
+            PrescriptionProgressStatus.ACTIVE,
+            EntityStatus.ACTIVE
+        );
+
+        prescriptions.forEach(prescription -> prescription.end(now));
+    }
+
     /** 별로 보낸 반려동물의 진행 중인 처방을 별로 보낸 시각으로 종료한다(R-PET-4). */
     @EventListener
     @Transactional
