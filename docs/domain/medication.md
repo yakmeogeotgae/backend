@@ -52,6 +52,7 @@
 
 #### 행위
 - 등록 (`register`): 가족, 약 이름, 단위, 메모를 받는다 (R-MED-1, R-MED-2, R-MED-4, R-MED-18)
+- 수정 (`update`): 약 이름, 단위, 메모를 받는다. 처방한 적이 있으면 이름과 단위를 바꾸지 않는다 (R-MED-2, R-MED-3, R-MED-4, R-MED-18)
 
 #### 규칙
 - R-MED-1: 약 목록은 가족 사이에 공유하지 않는다 (`policy/prescription.md` RX-2 약 목록의 소유)

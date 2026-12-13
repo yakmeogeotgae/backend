@@ -4,6 +4,7 @@ import com.yakmeogeotgae.medication.application.MedicineService;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
+import com.yakmeogeotgae.medication.presentation.dto.MedicineUpdateRequest;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -45,6 +47,19 @@ class MedicineController extends MedicineControllerDocs {
             .toList();
 
         return ApiResponse.success(medicines);
+    }
+
+    @Override
+    @PutMapping("/families/{familyId}/medicines/{medicineId}")
+    public ApiResponse<MedicineResponse> updateMedicine(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long medicineId,
+        @Valid @RequestBody MedicineUpdateRequest request
+    ) {
+        Medicine medicine = medicineService.updateMedicine(memberId, familyId, request.toUpdateMedicine(medicineId));
+
+        return ApiResponse.success(MedicineResponse.from(medicine));
     }
 
 }
