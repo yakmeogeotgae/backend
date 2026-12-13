@@ -4,7 +4,9 @@ import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.implement.MedicineManager;
+import com.yakmeogeotgae.medication.implement.MedicineReader;
 import com.yakmeogeotgae.medication.input.NewMedicine;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,7 @@ public class MedicineService {
 
     private final FamilyReader familyReader;
     private final MedicineManager medicineManager;
+    private final MedicineReader medicineReader;
 
     public Medicine registerMedicine(Long memberId, Long familyId, NewMedicine newMedicine) {
         Family family = familyReader.findAsMember(familyId, memberId);
@@ -29,6 +32,12 @@ public class MedicineService {
         );
 
         return medicine;
+    }
+
+    public List<Medicine> findMedicines(Long memberId, Long familyId) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+
+        return medicineReader.findByFamily(family.getId());
     }
 
 }
