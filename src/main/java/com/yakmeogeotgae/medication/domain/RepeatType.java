@@ -7,7 +7,7 @@ public enum RepeatType {
     DAILY,
     /** 요일 지정 */
     WEEKDAYS,
-    /** 며칠마다. 시작일부터 센다 */
+    /** 며칠마다. 기준일부터 센다 */
     EVERY_N_DAYS,
     /** 매달 같은 날 */
     MONTHLY

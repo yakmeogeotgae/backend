@@ -10,6 +10,7 @@ import com.yakmeogeotgae.medication.implement.MedicineReader;
 import com.yakmeogeotgae.medication.implement.PrescriptionManager;
 import com.yakmeogeotgae.medication.implement.PrescriptionReader;
 import com.yakmeogeotgae.medication.input.NewPrescription;
+import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.implement.PetReader;
 import java.util.List;
@@ -45,6 +46,27 @@ public class PrescriptionService {
             prescription.getId(),
             pet.getId(),
             medicine.getId(),
+            memberId
+        );
+
+        return PrescriptionWithDoseTimes.of(prescription, doseTimes);
+    }
+
+    public PrescriptionWithDoseTimes updatePrescription(
+        Long memberId,
+        Long familyId,
+        Long petId,
+        UpdatePrescription updatePrescription
+    ) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Pet pet = petReader.findInFamily(family.getId(), petId);
+        Prescription prescription = prescriptionManager.update(pet.getId(), updatePrescription);
+        List<DoseTime> doseTimes = prescriptionReader.findDoseTimes(prescription.getId());
+
+        log.info(
+            "[PrescriptionService] 처방 수정 - prescriptionId={}, petId={}, memberId={}",
+            prescription.getId(),
+            pet.getId(),
             memberId
         );
 

@@ -6,17 +6,16 @@ import com.yakmeogeotgae.shared.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 처방의 복용 시각 하나. 한 처방에 같은 시각이 없다(R-MED-5). 처방은 연관관계 없이 ID로 가리킨다. */
+/**
+ * 처방의 복용 시각 하나. 한 처방에 삭제되지 않은 같은 시각이 없다(R-MED-5). DB에서는 마이그레이션의 부분 유일 인덱스가 지킨다. 처방은 연관관계 없이 ID로 가리킨다.
+ */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"prescription_id", "dose_time"}))
 public class PrescriptionDoseTime extends BaseEntity {
 
     @Column(nullable = false)

@@ -12,9 +12,11 @@ import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
+import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
+import com.yakmeogeotgae.pet.implement.PetManager;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -38,6 +40,7 @@ class PrescriptionServiceTest {
     private final MedicineRepository medicineRepository;
     private final PetRepository petRepository;
     private final FamilyManager familyManager;
+    private final PetManager petManager;
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
 
@@ -120,6 +123,130 @@ class PrescriptionServiceTest {
         assertThat(prescriptionRepository.count()).isZero();
     }
 
+    @Covers("125:AC-1")
+    @Test
+    void 가족장이_처방을_수정하면_수정한_처방과_새_복용_시각이_돌아온다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = savePet(familyId);
+        var prescriptionId = prescribe(leaderId, familyId, petId);
+
+        var updated = prescriptionService.updatePrescription(
+            leaderId,
+            familyId,
+            petId,
+            updatePrescription(prescriptionId)
+        );
+
+        assertThat(updated.prescription().getRepeatRule().repeatType()).isEqualTo(RepeatType.MONTHLY);
+        assertThat(updated.doseTimes()).containsExactly(new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5")));
+    }
+
+    @Covers("125:AC-1")
+    @Test
+    void 가족장이_아닌_구성원도_처방을_수정할_수_있다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var petId = savePet(familyId);
+        var prescriptionId = prescribe(leaderId, familyId, petId);
+
+        var updated = prescriptionService.updatePrescription(
+            memberId,
+            familyId,
+            petId,
+            updatePrescription(prescriptionId)
+        );
+
+        assertThat(updated.prescription().getRepeatRule().repeatType()).isEqualTo(RepeatType.MONTHLY);
+    }
+
+    @Covers("125:AC-12")
+    @Test
+    void 구성원이_아닌_회원이_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = savePet(familyId);
+        var prescriptionId = prescribe(leaderId, familyId, petId);
+        var outsiderId = saveMember();
+
+        assertRejectedAsNotFound(
+            () -> prescriptionService.updatePrescription(
+                outsiderId,
+                familyId,
+                petId,
+                updatePrescription(prescriptionId)
+            )
+        );
+        assertUnchanged(prescriptionId);
+    }
+
+    @Covers("125:AC-13")
+    @Test
+    void 별로_보낸_반려동물의_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var petId = savePet(familyId);
+        var prescriptionId = prescribe(leaderId, familyId, petId);
+        petManager.sendToStar(familyId, petId);
+
+        assertRejectedAsNotFound(
+            () -> prescriptionService.updatePrescription(
+                leaderId,
+                familyId,
+                petId,
+                updatePrescription(prescriptionId)
+            )
+        );
+        assertUnchanged(prescriptionId);
+    }
+
+    @Covers("125:AC-14")
+    @Test
+    void 다른_반려동물의_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var prescriptionId = prescribe(leaderId, familyId, savePet(familyId, "보리"));
+        var nabi = savePet(familyId, "나비");
+
+        assertRejectedAsNotFound(
+            () -> prescriptionService.updatePrescription(
+                leaderId,
+                familyId,
+                nabi,
+                updatePrescription(prescriptionId)
+            )
+        );
+        assertUnchanged(prescriptionId);
+    }
+
+    private Long prescribe(Long memberId, Long familyId, Long petId) {
+        return prescriptionService.prescribe(memberId, familyId, petId, newPrescription(saveMedicine(familyId)))
+            .prescription()
+            .getId();
+    }
+
+    private UpdatePrescription updatePrescription(Long prescriptionId) {
+        return UpdatePrescription.of(
+            prescriptionId,
+            RepeatType.MONTHLY,
+            null,
+            null,
+            15,
+            null,
+            List.of(NewDoseTime.of(LocalTime.of(20, 0), new BigDecimal("0.5"))),
+            null
+        );
+    }
+
+    private void assertUnchanged(Long prescriptionId) {
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(
+                prescription -> assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.DAILY)
+            );
+    }
+
     private void assertRejectedAsNotFound(ThrowingCallable call) {
         assertThatThrownBy(call)
             .isInstanceOfSatisfying(
@@ -153,6 +280,15 @@ class PrescriptionServiceTest {
         return petRepository.saveAndFlush(
             PetFixture.pet()
                 .familyId(familyId)
+                .create()
+        ).getId();
+    }
+
+    private Long savePet(Long familyId, String name) {
+        return petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name(name)
                 .create()
         ).getId();
     }

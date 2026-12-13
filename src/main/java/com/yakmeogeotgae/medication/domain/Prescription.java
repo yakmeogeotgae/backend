@@ -63,16 +63,49 @@ public class Prescription extends BaseEntity {
         return prescription;
     }
 
+    /**
+     * 반복 일정, 끝나는 날을 바꾼다. 반려동물, 약, 시작일은 바꾸지 않는다. 복용 시각은 하나 이상이고 같은 시각이 없다(R-MED-5). 끝나는 날은 오늘보다 앞이 아니고(R-MED-22)
+     * 시작일보다 앞이 아니다(R-MED-20). 며칠마다의 기준일은 오늘보다 뒤다(R-MED-23). 복용 시각은 검사만 하고 갖지 않는다.
+     */
+    public void update(RepeatRule repeatRule, List<DoseTime> doseTimes, LocalDate endDate, LocalDate today) {
+        requireNonNull(repeatRule, "repeatRule");
+        requireNonNull(doseTimes, "doseTimes");
+        requireNonNull(today, "today");
+        validateUpdate(repeatRule, doseTimes, endDate, today);
+
+        this.repeatRule = repeatRule;
+        this.endDate = endDate;
+    }
+
     private static void validate(List<DoseTime> doseTimes, LocalDate startDate, LocalDate endDate, LocalDate today) {
+        validateDoseTimes(doseTimes);
+        if (startDate.isBefore(today)) {
+            throw CustomException.validation("startDate", "시작일은 오늘이나 그 뒤여야 합니다.");
+        }
+        validateEndDateFrom(startDate, endDate);
+    }
+
+    private void validateUpdate(RepeatRule repeatRule, List<DoseTime> doseTimes, LocalDate endDate, LocalDate today) {
+        validateDoseTimes(doseTimes);
+        if (endDate != null && endDate.isBefore(today)) {
+            throw CustomException.validation("endDate", "끝나는 날은 오늘이나 그 뒤여야 합니다.");
+        }
+        validateEndDateFrom(startDate, endDate);
+        if (repeatRule.countsFromOnOrBefore(today)) {
+            throw CustomException.validation("nextDoseDate", "다음에 먹일 날은 내일이나 그 뒤여야 합니다.");
+        }
+    }
+
+    private static void validateDoseTimes(List<DoseTime> doseTimes) {
         if (doseTimes.isEmpty()) {
             throw CustomException.validation("doseTimes", "복용 시각은 하나 이상이어야 합니다.");
         }
         if (doseTimes.stream().map(DoseTime::time).distinct().count() != doseTimes.size()) {
             throw CustomException.validation("doseTimes", "한 처방에 같은 복용 시각을 두 번 넣을 수 없습니다.");
         }
-        if (startDate.isBefore(today)) {
-            throw CustomException.validation("startDate", "시작일은 오늘이나 그 뒤여야 합니다.");
-        }
+    }
+
+    private static void validateEndDateFrom(LocalDate startDate, LocalDate endDate) {
         if (endDate != null && endDate.isBefore(startDate)) {
             throw CustomException.validation("endDate", "끝나는 날은 시작일이나 그 뒤여야 합니다.");
         }

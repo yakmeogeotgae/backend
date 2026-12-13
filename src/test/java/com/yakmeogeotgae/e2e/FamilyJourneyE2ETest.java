@@ -17,6 +17,8 @@ import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineUpdateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
+import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
+import com.yakmeogeotgae.medication.presentation.dto.PrescriptionUpdateRequest;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
 import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
@@ -74,8 +76,8 @@ class FamilyJourneyE2ETest {
     @Covers({"96:AC-6", "15:AC-1", "18:AC-1", "58:AC-1", "59:AC-1", "60:AC-1", "61:AC-1", "61:AC-2", "61:AC-3",
         "61:AC-5",
         "89:AC-1", "89:AC-3", "64:AC-1", "64:AC-5", "64:AC-6", "64:AC-7", "65:AC-3", "107:AC-1", "107:AC-7",
-        "107:AC-8", "108:AC-1", "108:AC-5", "109:AC-1", "109:AC-4", "121:AC-1", "122:AC-1",
-        "123:AC-1"})
+        "107:AC-8", "108:AC-1", "108:AC-5", "109:AC-1", "109:AC-4", "121:AC-1", "122:AC-1", "123:AC-1",
+        "125:AC-1"})
     @Test
     void 가족장은_초대한_회원과_함께하는_가족의_이름을_바꾸고_혼자인_가족을_삭제한_뒤_다음_가족장을_골라_탈퇴한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나");
@@ -142,6 +144,24 @@ class FamilyJourneyE2ETest {
         var prescribed = send(HttpMethod.POST, prescriptionsPath, leader, json(everyMorning), 201);
         var memoOnly = new MedicineUpdateRequest("아포퀠 5.4mg", DoseUnit.TABLET, "저녁에 먹이기");
         var updatedMedicine = send(HttpMethod.PUT, medicinesPath + "/" + apoquelId, leader, json(memoOnly), 200);
+        var prescriptionId = dataOf(objectMapper, prescribed, PrescriptionResponse.class).id();
+        var tomorrow = LocalDate.now().plusDays(1);
+        var everyOtherEvening = new PrescriptionUpdateRequest(
+            RepeatType.EVERY_N_DAYS,
+            null,
+            2,
+            null,
+            tomorrow,
+            List.of(new PrescriptionCreateRequest.DoseTime(LocalTime.of(20, 0), BigDecimal.ONE)),
+            null
+        );
+        var updatedPrescription = send(
+            HttpMethod.PUT,
+            prescriptionsPath + "/" + prescriptionId,
+            invitee,
+            json(everyOtherEvening),
+            200
+        );
 
         var familyPath = "/v1/families/%s".formatted(familyId);
         var rename = new FamilyRenameRequest("콩이네");
@@ -227,6 +247,11 @@ class FamilyJourneyE2ETest {
             .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("DAILY"))
             .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo("08:00"));
         assertThat(new JsonContent(updatedMedicine)).extractingPath("$.data.memo").isEqualTo("저녁에 먹이기");
+        assertThat(new JsonContent(updatedPrescription))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(prescriptionId))
+            .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("EVERY_N_DAYS"))
+            .hasPathSatisfying("$.data.intervalStartDate", v -> v.assertThat().isEqualTo(tomorrow.toString()))
+            .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo("20:00"));
         assertThat(new JsonContent(renamed)).extractingPath("$.data.name").isEqualTo("콩이네");
         assertThat(new JsonContent(renamedFamilies)).extractingPath("$.data[*].name")
             .asArray()

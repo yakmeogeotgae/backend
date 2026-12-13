@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
@@ -17,10 +18,13 @@ import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 
 @IntegrationTest
@@ -55,6 +59,38 @@ class PrescriptionReaderTest {
         var doseTimes = prescriptionReader.findDoseTimes(bori);
 
         assertThat(doseTimes).containsExactly(morning, evening);
+    }
+
+    @Covers("125:AC-14")
+    @Test
+    void 반려동물의_처방을_찾으면_그_처방이_돌아온다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId, "보리");
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+
+        var prescription = prescriptionReader.findOfPet(petId, prescriptionId);
+
+        assertThat(prescription.getId()).isEqualTo(prescriptionId);
+    }
+
+    @Covers("125:AC-14")
+    @Test
+    void 없는_처방이나_다른_반려동물의_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = saveFamily();
+        var bori = savePet(familyId, "보리");
+        var nabi = savePet(familyId, "나비");
+        var nabiPrescriptionId = savePrescription(nabi, saveMedicine(familyId));
+
+        assertRejectedAsNotFound(() -> prescriptionReader.findOfPet(bori, nabiPrescriptionId + 1));
+        assertRejectedAsNotFound(() -> prescriptionReader.findOfPet(bori, nabiPrescriptionId));
+    }
+
+    private void assertRejectedAsNotFound(ThrowingCallable call) {
+        assertThatThrownBy(call)
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
     }
 
     private Long savePrescription(Long petId, Long medicineId) {

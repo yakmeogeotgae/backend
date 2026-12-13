@@ -7,10 +7,13 @@ import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
+import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
+import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,6 +25,7 @@ public class PrescriptionManager {
 
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+    private final PrescriptionReader prescriptionReader;
 
     /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 처방이 있으면 거절한다(R-MED-6). 처방과 복용 시각을 함께 저장한다. */
     @Transactional
@@ -30,12 +34,10 @@ public class PrescriptionManager {
             newPrescription.repeatType(),
             newPrescription.weekdays(),
             newPrescription.intervalDays(),
+            newPrescription.startDate(),
             newPrescription.dayOfMonth()
         );
-        List<DoseTime> doseTimes = newPrescription.doseTimes()
-            .stream()
-            .map(doseTime -> new DoseTime(doseTime.time(), doseTime.amount()))
-            .toList();
+        List<DoseTime> doseTimes = toDoseTimes(newPrescription.doseTimes());
 
         if (prescriptionRepository.existsByPetIdAndMedicineIdAndStatus(petId, medicineId, EntityStatus.ACTIVE)) {
             throw new CustomException(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE);
@@ -52,13 +54,53 @@ public class PrescriptionManager {
                 LocalDate.now()
             )
         );
-        prescriptionDoseTimeRepository.saveAll(
-            doseTimes.stream()
-                .map(doseTime -> PrescriptionDoseTime.of(prescription.getId(), doseTime))
-                .toList()
-        );
+        saveDoseTimes(prescription.getId(), doseTimes);
 
         return prescription;
+    }
+
+    /** 반려동물의 처방을 수정한다. 처방과 복용 시각을 함께 바꾼다. 며칠마다의 기준일은 다음에 먹일 날이다. */
+    @Transactional
+    public Prescription update(Long petId, UpdatePrescription updatePrescription) {
+        Prescription prescription = prescriptionReader.findOfPet(petId, updatePrescription.prescriptionId());
+        RepeatRule repeatRule = new RepeatRule(
+            updatePrescription.repeatType(),
+            updatePrescription.weekdays(),
+            updatePrescription.intervalDays(),
+            updatePrescription.nextDoseDate(),
+            updatePrescription.dayOfMonth()
+        );
+        List<DoseTime> doseTimes = toDoseTimes(updatePrescription.doseTimes());
+
+        prescription.update(repeatRule, doseTimes, updatePrescription.endDate(), LocalDate.now());
+        deleteDoseTimes(prescription.getId());
+        saveDoseTimes(prescription.getId(), doseTimes);
+
+        return prescription;
+    }
+
+    private List<DoseTime> toDoseTimes(List<NewDoseTime> doseTimes) {
+        return doseTimes.stream()
+            .map(doseTime -> new DoseTime(doseTime.time(), doseTime.amount()))
+            .toList();
+    }
+
+    private void saveDoseTimes(Long prescriptionId, List<DoseTime> doseTimes) {
+        prescriptionDoseTimeRepository.saveAll(
+            doseTimes.stream()
+                .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
+                .toList()
+        );
+    }
+
+    private void deleteDoseTimes(Long prescriptionId) {
+        LocalDateTime now = LocalDateTime.now();
+
+        prescriptionDoseTimeRepository
+            .findAllByPrescriptionIdAndStatusOrderByDoseTime_TimeAsc(prescriptionId, EntityStatus.ACTIVE)
+            .forEach(doseTime -> doseTime.delete(now));
+        // 삭제 표시를 먼저 DB에 반영한다. 저장은 바로 INSERT해서, 반영하지 않으면 남긴 시각이 부분 유일 인덱스에 걸린다.
+        prescriptionDoseTimeRepository.flush();
     }
 
 }

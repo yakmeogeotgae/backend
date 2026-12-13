@@ -15,7 +15,7 @@ public final class PrescriptionFixture {
     private Long id;
     private Long petId = 1L;
     private Long medicineId = 1L;
-    private RepeatRule repeatRule = new RepeatRule(RepeatType.DAILY, null, null, null);
+    private RepeatRule repeatRule = new RepeatRule(RepeatType.DAILY, null, null, null, null);
     private LocalDate startDate = LocalDate.now();
     private LocalDate endDate;
 

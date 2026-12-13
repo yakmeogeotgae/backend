@@ -19,6 +19,7 @@ import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
+import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
@@ -30,6 +31,9 @@ import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -72,7 +76,7 @@ class PrescriptionControllerTest {
                     .id(10L)
                     .petId(5L)
                     .medicineId(3L)
-                    .repeatRule(new RepeatRule(RepeatType.WEEKDAYS, List.of(MONDAY, THURSDAY), null, null))
+                    .repeatRule(new RepeatRule(RepeatType.WEEKDAYS, List.of(MONDAY, THURSDAY), null, null, null))
                     .startDate(START_DATE)
                     .endDate(LocalDate.of(2026, 12, 31))
                     .create(),
@@ -114,14 +118,14 @@ class PrescriptionControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"123:AC-2", "123:AC-8"})
+    @Covers({"123:AC-2", "123:AC-8", "125:AC-16"})
     @Test
     void 며칠마다의_처방을_끝나는_날_없이_걸면_응답에_날수만_있고_요일과_날짜와_끝나는_날이_없다() {
         given(prescriptionService.prescribe(anyLong(), anyLong(), anyLong(), any())).willReturn(
             PrescriptionWithDoseTimes.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
-                    .repeatRule(new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, null))
+                    .repeatRule(new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, START_DATE, null))
                     .startDate(START_DATE)
                     .create(),
                 List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
@@ -141,6 +145,7 @@ class PrescriptionControllerTest {
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
             .hasPathSatisfying("$.data.intervalDays", v -> v.assertThat().isEqualTo(3))
+            .hasPathSatisfying("$.data.intervalStartDate", v -> v.assertThat().isEqualTo("2026-12-08"))
             .doesNotHavePath("$.data.weekdays")
             .doesNotHavePath("$.data.dayOfMonth")
             .doesNotHavePath("$.data.endDate");
@@ -167,7 +172,7 @@ class PrescriptionControllerTest {
     @Covers("123:AC-15")
     @Test
     void 반복_방식이_정한_값이_아닌_처방은_반복_방식을_알려_주고_거절한다() {
-        assertRejectedWithField(dailyBody().replace("\"DAILY\"", "\"YEARLY\""), "repeatType");
+        assertRejectedWithField(prescribe(dailyBody().replace("\"DAILY\"", "\"YEARLY\"")), "repeatType");
     }
 
     @Covers("123:AC-15")
@@ -175,11 +180,174 @@ class PrescriptionControllerTest {
     void 요일이_정한_값이_아닌_처방은_요일을_알려_주고_거절한다() {
         var body = dailyBody().replace("\"DAILY\"", "\"WEEKDAYS\", \"weekdays\": [\"MON\"]");
 
-        assertRejectedWithField(body, "weekdays");
+        assertRejectedWithField(prescribe(body), "weekdays");
     }
 
-    private void assertRejectedWithField(String body, String field) {
-        assertThat(prescribe(body))
+    @Covers({"125:AC-1", "125:AC-4"})
+    @Test
+    void 처방을_수정하면_경로의_처방과_보낸_값을_넘기고_수정한_처방이_기준일과_함께_돌아온다() {
+        var updatePrescription = UpdatePrescription.of(
+            10L,
+            RepeatType.EVERY_N_DAYS,
+            null,
+            3,
+            null,
+            LocalDate.of(2026, 12, 15),
+            List.of(
+                NewDoseTime.of(LocalTime.of(9, 0), new BigDecimal("0.5")),
+                NewDoseTime.of(LocalTime.of(20, 0), new BigDecimal("1"))
+            ),
+            LocalDate.of(2026, 12, 31)
+        );
+        given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
+            PrescriptionWithDoseTimes.of(
+                PrescriptionFixture.prescription()
+                    .id(10L)
+                    .petId(5L)
+                    .medicineId(3L)
+                    .repeatRule(
+                        new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, LocalDate.of(2026, 12, 15), null)
+                    )
+                    .startDate(START_DATE)
+                    .endDate(LocalDate.of(2026, 12, 31))
+                    .create(),
+                List.of(
+                    new DoseTime(LocalTime.of(9, 0), new BigDecimal("0.5")),
+                    new DoseTime(LocalTime.of(20, 0), BigDecimal.ONE)
+                )
+            )
+        );
+
+        assertThat(update("""
+            {
+              "repeatType": "EVERY_N_DAYS",
+              "intervalDays": 3,
+              "nextDoseDate": "2026-12-15",
+              "doseTimes": [
+                { "time": "09:00", "amount": 0.5 },
+                { "time": "20:00", "amount": 1 }
+              ],
+              "endDate": "2026-12-31"
+            }
+            """))
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("10"))
+            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo("5"))
+            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("EVERY_N_DAYS"))
+            .hasPathSatisfying("$.data.intervalDays", v -> v.assertThat().isEqualTo(3))
+            .hasPathSatisfying("$.data.intervalStartDate", v -> v.assertThat().isEqualTo("2026-12-15"))
+            .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo("09:00"))
+            .hasPathSatisfying("$.data.doseTimes[0].amount", v -> v.assertThat().isEqualTo(0.5))
+            .hasPathSatisfying("$.data.doseTimes[1].time", v -> v.assertThat().isEqualTo("20:00"))
+            .hasPathSatisfying("$.data.startDate", v -> v.assertThat().isEqualTo("2026-12-08"))
+            .hasPathSatisfying("$.data.endDate", v -> v.assertThat().isEqualTo("2026-12-31"));
+    }
+
+    @Covers("125:AC-7")
+    @Test
+    void 요일과_날짜를_보내_수정하면_그대로_넘긴다() {
+        var updatePrescription = UpdatePrescription.of(
+            10L,
+            RepeatType.WEEKDAYS,
+            List.of(MONDAY, THURSDAY),
+            null,
+            15,
+            null,
+            List.of(NewDoseTime.of(LocalTime.of(8, 0), new BigDecimal("1"))),
+            null
+        );
+        given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
+            PrescriptionWithDoseTimes.of(
+                PrescriptionFixture.prescription()
+                    .id(10L)
+                    .create(),
+                List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
+            )
+        );
+
+        assertThat(update("""
+            {
+              "repeatType": "WEEKDAYS",
+              "weekdays": ["MONDAY", "THURSDAY"],
+              "dayOfMonth": 15,
+              "doseTimes": [{ "time": "08:00", "amount": 1 }]
+            }
+            """))
+            .apply(print())
+            .hasStatus(HttpStatus.OK);
+    }
+
+    @Covers({"125:AC-7", "125:AC-11"})
+    @ParameterizedTest
+    @ValueSource(strings = {"", ", \"endDate\": null"})
+    void 끝나는_날을_빼거나_null로_수정하면_응답에_끝나는_날이_없고_그_방식이_쓰는_값만_있다(String endDate) {
+        var updatePrescription = UpdatePrescription.of(
+            10L,
+            RepeatType.DAILY,
+            null,
+            null,
+            null,
+            null,
+            List.of(NewDoseTime.of(LocalTime.of(8, 0), new BigDecimal("1"))),
+            null
+        );
+        given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
+            PrescriptionWithDoseTimes.of(
+                PrescriptionFixture.prescription()
+                    .id(10L)
+                    .create(),
+                List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
+            )
+        );
+
+        assertThat(update("""
+            {
+              "repeatType": "DAILY",
+              "doseTimes": [{ "time": "08:00", "amount": 1 }]%s
+            }
+            """.formatted(endDate)))
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .doesNotHavePath("$.data.weekdays")
+            .doesNotHavePath("$.data.intervalDays")
+            .doesNotHavePath("$.data.intervalStartDate")
+            .doesNotHavePath("$.data.dayOfMonth")
+            .doesNotHavePath("$.data.endDate");
+    }
+
+    @Covers("125:AC-15")
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+        "repeatType": "YEARLY"                        | repeatType
+        "repeatType": "WEEKDAYS", "weekdays": ["MON"] | weekdays
+        """)
+    void 정한_값이_아닌_반복_방식이나_요일로_수정하면_그_필드를_알려_주고_거절한다(String repeat, String field) {
+        var body = """
+            {
+              %s,
+              "doseTimes": [{ "time": "08:00", "amount": 1 }]
+            }
+            """.formatted(repeat);
+
+        assertRejectedWithField(update(body), field);
+    }
+
+    private MvcTestResult update(String body) {
+        return mvcTester.put()
+            .uri("/v1/families/1/pets/5/prescriptions/10")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
+    }
+
+    private void assertRejectedWithField(MvcTestResult result, String field) {
+        assertThat(result)
             .apply(print())
             .hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
