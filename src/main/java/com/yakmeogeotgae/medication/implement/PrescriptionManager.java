@@ -71,7 +71,7 @@ public class PrescriptionManager {
 
         prescription.delete(now);
         prescriptionDoseTimeRepository
-            .findAllByPrescriptionIdAndStatusOrderByDoseTime_TimeAsc(prescription.getId(), EntityStatus.ACTIVE)
+            .findAllByPrescriptionIdAndStatus(prescription.getId(), EntityStatus.ACTIVE)
             .forEach(doseTime -> doseTime.delete(now));
     }
 
