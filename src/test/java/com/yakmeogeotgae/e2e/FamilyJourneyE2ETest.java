@@ -128,14 +128,14 @@ class FamilyJourneyE2ETest {
         var prescribed = requests
             .send(HttpMethod.POST, prescriptionsPath, leader, requests.json(everyMorning), 201);
         assertThat(new JsonContent(prescribed))
-            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(boriId))
-            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(apoquelId))
+            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(Integer.valueOf(boriId)))
+            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(Integer.valueOf(apoquelId)))
             .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("DAILY"))
             .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo("08:00"));
         var prescriptionId = dataOf(objectMapper, prescribed, PrescriptionResponse.class).id();
 
         var endedPrescriptionsPath = petsPath + "/" + boriId + "/ended-prescriptions";
-        var end = new PrescriptionEndRequest(Long.valueOf(prescriptionId));
+        var end = new PrescriptionEndRequest(prescriptionId);
         requests.send(HttpMethod.POST, endedPrescriptionsPath, invitee, requests.json(end), 200);
     }
 

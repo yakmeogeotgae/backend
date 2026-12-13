@@ -93,7 +93,7 @@ class PrescriptionControllerTest {
 
         assertThat(prescribe("""
             {
-              "medicineId": "3",
+              "medicineId": 3,
               "repeatType": "WEEKDAYS",
               "weekdays": ["MONDAY", "THURSDAY"],
               "doseTimes": [
@@ -108,9 +108,9 @@ class PrescriptionControllerTest {
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("10"))
-            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo("5"))
-            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(10))
+            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(5))
+            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(3))
             .hasPathSatisfying("$.data.medicineName", v -> v.assertThat().isEqualTo("심장약"))
             .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("ML"))
             .hasPathSatisfying("$.data.progressStatus", v -> v.assertThat().isEqualTo("ACTIVE"))
@@ -142,7 +142,7 @@ class PrescriptionControllerTest {
 
         assertThat(prescribe("""
             {
-              "medicineId": "3",
+              "medicineId": 3,
               "repeatType": "EVERY_N_DAYS",
               "intervalDays": 3,
               "doseTimes": [{ "time": "08:00", "amount": 1 }],
@@ -223,9 +223,9 @@ class PrescriptionControllerTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo("10"))
-            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo("5"))
-            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo("3"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(10))
+            .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(5))
+            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(3))
             .hasPathSatisfying("$.data.medicineName", v -> v.assertThat().isEqualTo("심장약"))
             .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("ML"))
             .hasPathSatisfying("$.data.progressStatus", v -> v.assertThat().isEqualTo("ACTIVE"))
@@ -381,11 +381,11 @@ class PrescriptionControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
-            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo("10"))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo(10))
             .hasPathSatisfying("$.data[0].progressStatus", v -> v.assertThat().isEqualTo("ACTIVE"))
             .hasPathSatisfying("$.data[0].medicineName", v -> v.assertThat().isEqualTo("심장약"))
             .hasPathSatisfying("$.data[0].doseTimes[0].time", v -> v.assertThat().isEqualTo("08:00"))
-            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo("8"))
+            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo(8))
             .hasPathSatisfying("$.data[1].progressStatus", v -> v.assertThat().isEqualTo("ENDED"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
@@ -412,7 +412,7 @@ class PrescriptionControllerTest {
     @Test
     void 처방을_종료하면_경로의_가족과_반려동물과_보낸_처방을_넘기고_데이터_없이_성공한다() {
         assertThat(endPrescription("""
-            { "prescriptionId": "10" }
+            { "prescriptionId": 10 }
             """))
             .apply(print())
             .hasStatus(HttpStatus.OK)
@@ -432,7 +432,7 @@ class PrescriptionControllerTest {
     private String dailyBody() {
         return """
             {
-              "medicineId": "3",
+              "medicineId": 3,
               "repeatType": "DAILY",
               "doseTimes": [{ "time": "08:00", "amount": 1 }],
               "startDate": "2026-12-08"

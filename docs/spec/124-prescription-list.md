@@ -56,9 +56,9 @@ Authorization: Bearer 액세스 토큰
   "result": "SUCCESS",
   "data": [
     {
-      "id": "10",
-      "petId": "7",
-      "medicineId": "3",
+      "id": 10,
+      "petId": 7,
+      "medicineId": 3,
       "medicineName": "아포퀠 5.4mg",
       "unit": "TABLET",
       "progressStatus": "ACTIVE",
@@ -81,9 +81,9 @@ Authorization: Bearer 액세스 토큰
       "endDate": "2026-12-31"
     },
     {
-      "id": "8",
-      "petId": "7",
-      "medicineId": "1",
+      "id": 8,
+      "petId": 7,
+      "medicineId": 1,
       "medicineName": "심장약",
       "unit": "ML",
       "progressStatus": "ENDED",

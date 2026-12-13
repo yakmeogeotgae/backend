@@ -21,13 +21,13 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record PrescriptionResponse(
     @Schema(description = "처방 id", example = "10")
-    String id,
+    Long id,
 
     @Schema(description = "반려동물 id", example = "7")
-    String petId,
+    Long petId,
 
     @Schema(description = "약 id", example = "3")
-    String medicineId,
+    Long medicineId,
 
     @Schema(description = "약 이름", example = "아포퀠 5.4mg")
     String medicineName,
@@ -69,9 +69,9 @@ public record PrescriptionResponse(
         RepeatRule repeatRule = prescription.getRepeatRule();
 
         return PrescriptionResponse.builder()
-            .id(prescription.getId().toString())
-            .petId(prescription.getPetId().toString())
-            .medicineId(prescription.getMedicineId().toString())
+            .id(prescription.getId())
+            .petId(prescription.getPetId())
+            .medicineId(prescription.getMedicineId())
             .medicineName(medicine.getName().value())
             .unit(medicine.getUnit())
             .progressStatus(prescription.getProgressStatus())
