@@ -1,0 +1,86 @@
+package com.yakmeogeotgae.medication.implement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.medication.domain.Medicine;
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
+import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.Test;
+
+@IntegrationTest
+@RequiredArgsConstructor
+class MedicineReaderTest {
+
+    private final MedicineReader medicineReader;
+    private final MedicineRepository medicineRepository;
+    private final FamilyRepository familyRepository;
+    private final MemberRepository memberRepository;
+
+    @Covers("123:AC-14")
+    @Test
+    void 가족의_약_하나를_찾는다() {
+        var familyId = saveFamily();
+        var medicine = saveMedicine(familyId);
+
+        var found = medicineReader.findInFamily(familyId, medicine.getId());
+
+        assertThat(found.getId()).isEqualTo(medicine.getId());
+    }
+
+    @Covers("123:AC-14")
+    @Test
+    void 없는_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = saveFamily();
+
+        assertRejectedAsNotFound(() -> medicineReader.findInFamily(familyId, 999L));
+    }
+
+    @Covers("123:AC-14")
+    @Test
+    void 다른_가족의_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = saveFamily();
+        var others = saveMedicine(saveFamily());
+
+        assertRejectedAsNotFound(() -> medicineReader.findInFamily(familyId, others.getId()));
+    }
+
+    private void assertRejectedAsNotFound(ThrowingCallable call) {
+        assertThatThrownBy(call)
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+    }
+
+    private Medicine saveMedicine(Long familyId) {
+        return medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(familyId)
+                .create()
+        );
+    }
+
+    private Long saveFamily() {
+        Long leaderId = memberRepository.saveAndFlush(
+            MemberFixture.member().create()
+        ).getId();
+
+        return familyRepository.saveAndFlush(
+            FamilyFixture.family()
+                .leaderId(leaderId)
+                .create()
+        ).getId();
+    }
+
+}
