@@ -10,6 +10,7 @@ import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -68,6 +69,15 @@ public class Medicine extends BaseEntity {
         if (prescribed && (!name.equals(newName) || unit != newUnit)) {
             throw new CustomException(ErrorCode.MEDICINE_ALREADY_PRESCRIBED);
         }
+    }
+
+    /** 약을 삭제한다. 처방한 적이 있는 약은 삭제하지 않는다(R-MED-3). */
+    public void delete(boolean prescribed, LocalDateTime now) {
+        if (prescribed) {
+            throw new CustomException(ErrorCode.MEDICINE_ALREADY_PRESCRIBED);
+        }
+
+        delete(now);
     }
 
     private static void validateMemo(String memo) {

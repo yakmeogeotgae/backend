@@ -43,7 +43,7 @@ public enum ErrorCode {
 
     // MEDICINE
     MEDICINE_NAME_DUPLICATED       (HttpStatus.CONFLICT, "같은 이름의 약이 이미 있습니다.", LogLevel.INFO),
-    MEDICINE_ALREADY_PRESCRIBED    (HttpStatus.CONFLICT, "처방한 적이 있는 약은 이름과 단위를 바꿀 수 없습니다.", LogLevel.INFO),
+    MEDICINE_ALREADY_PRESCRIBED    (HttpStatus.CONFLICT, "처방한 적이 있는 약은 삭제하거나 이름과 단위를 바꿀 수 없습니다.", LogLevel.INFO),
 
     // PRESCRIPTION
     PRESCRIPTION_ALREADY_ACTIVE    (HttpStatus.CONFLICT, "이 반려동물에게 같은 약의 처방이 이미 있습니다.", LogLevel.INFO),

@@ -7,7 +7,10 @@ import com.yakmeogeotgae.shared.error.CustomException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -34,6 +37,13 @@ public class Prescription extends BaseEntity {
     /** 계속 먹이는 약이면 null이다(RX-5). */
     private LocalDate endDate;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private PrescriptionProgressStatus progressStatus;
+
+    /** 종료하지 않은 처방이면 null이다. */
+    private LocalDateTime endedAt;
+
     /**
      * 반려동물에게 약을 건다. 복용 시각은 하나 이상이고 같은 시각이 없다(R-MED-5). 시작일은 오늘보다 앞이 아니고(R-MED-19), 끝나는 날은 시작일보다 앞이 아니다
      * (R-MED-20). 복용 시각은 검사만 하고 갖지 않는다. 복용 시각은 {@link PrescriptionDoseTime}이 가진다.
@@ -59,6 +69,7 @@ public class Prescription extends BaseEntity {
         prescription.repeatRule = requireNonNull(repeatRule, "repeatRule");
         prescription.startDate = startDate;
         prescription.endDate = endDate;
+        prescription.progressStatus = PrescriptionProgressStatus.ACTIVE;
 
         return prescription;
     }
@@ -75,6 +86,14 @@ public class Prescription extends BaseEntity {
 
         this.repeatRule = repeatRule;
         this.endDate = endDate;
+    }
+
+    /** 처방을 종료한다. 처방과 걸 때 정한 값은 남는다(R-MED-9). */
+    public void end(LocalDateTime now) {
+        requireNonNull(now, "now");
+
+        this.progressStatus = PrescriptionProgressStatus.ENDED;
+        this.endedAt = now;
     }
 
     private static void validate(List<DoseTime> doseTimes, LocalDate startDate, LocalDate endDate, LocalDate today) {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
+import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.input.NewMedicine;
 import com.yakmeogeotgae.medication.input.UpdateMedicine;
@@ -128,6 +129,38 @@ class MedicineServiceTest {
         assertThat(medicineRepository.findById(medicineId)).get()
             .extracting(medicine -> medicine.getName().value())
             .isEqualTo("아포퀠 5.4mg");
+    }
+
+    @Covers("130:AC-1")
+    @Test
+    void 가족장이_약을_삭제하면_약이_삭제된다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
+
+        medicineService.deleteMedicine(leaderId, familyId, medicineId);
+
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(Medicine::isDeleted)
+            .isEqualTo(true);
+    }
+
+    @Covers({"130:AC-4", "R-MED-17"})
+    @Test
+    void 가족장이_아닌_구성원이_약을_삭제하면_권한이_없다고_거절하고_약이_삭제되지_않는다() {
+        var leaderId = saveMember();
+        var familyId = createFamily(leaderId);
+        var memberId = saveMember();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var medicineId = medicineService.registerMedicine(leaderId, familyId, newMedicine()).getId();
+
+        assertThatThrownBy(() -> medicineService.deleteMedicine(memberId, familyId, medicineId)).isInstanceOfSatisfying(
+            CustomException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_FORBIDDEN)
+        );
+        assertThat(medicineRepository.findById(medicineId)).get()
+            .extracting(Medicine::isDeleted)
+            .isEqualTo(false);
     }
 
     private UpdateMedicine updateMedicine(Long medicineId) {

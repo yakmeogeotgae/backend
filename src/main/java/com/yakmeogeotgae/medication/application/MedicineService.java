@@ -55,4 +55,16 @@ public class MedicineService {
         return medicine;
     }
 
+    public void deleteMedicine(Long memberId, Long familyId, Long medicineId) {
+        Family family = familyReader.findForLeader(familyId, memberId);
+        medicineManager.delete(family.getId(), medicineId);
+
+        log.info(
+            "[MedicineService] 약 삭제 - medicineId={}, familyId={}, memberId={}",
+            medicineId,
+            family.getId(),
+            memberId
+        );
+    }
+
 }

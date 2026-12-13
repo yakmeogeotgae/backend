@@ -91,7 +91,7 @@ class PetReaderTest {
         assertThat(found.getId()).isEqualTo(bori.getId());
     }
 
-    @Covers("108:AC-8")
+    @Covers({"108:AC-8", "128:AC-4"})
     @Test
     void 없는_반려동물을_찾으면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = saveFamily();
@@ -99,7 +99,7 @@ class PetReaderTest {
         assertRejectedAsNotFound(() -> petReader.findInFamily(familyId, 999L));
     }
 
-    @Covers("108:AC-8")
+    @Covers({"108:AC-8", "128:AC-4"})
     @Test
     void 삭제한_반려동물을_찾으면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = saveFamily();
@@ -112,7 +112,7 @@ class PetReaderTest {
         assertRejectedAsNotFound(() -> petReader.findInFamily(familyId, deleted.getId()));
     }
 
-    @Covers("108:AC-8")
+    @Covers({"108:AC-8", "128:AC-4"})
     @Test
     void 다른_가족의_반려동물을_찾으면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = saveFamily();
@@ -146,7 +146,7 @@ class PetReaderTest {
             .containsExactly(bori.getId());
     }
 
-    @Covers({"109:AC-7", "R-PET-8"})
+    @Covers({"109:AC-7", "R-PET-8", "128:AC-4"})
     @Test
     void 별로_보낸_반려동물을_가족의_반려동물_하나로_찾으면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = saveFamily();

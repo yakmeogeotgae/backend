@@ -22,6 +22,7 @@
 | 끝나는 날 | `endDate` | 처방의 약을 마지막으로 먹이는 날. 선택 |
 | 진행 중 | `Active` | 복용을 만드는 처방의 상태 |
 | 종료 | `Ended` | 복용을 더 만들지 않는 처방의 상태 |
+| 종료한 시각 | `endedAt` | 처방을 종료한 시각 |
 | 다시 활성화 | `reactivate` | 종료한 처방을 진행 중으로 바꾸는 일 |
 | 복용 | `Dose` | 처방에 따라 예정 시각에 먹이는 한 번 |
 | 아직 먹이지 않음 | `Pending` | 기록이 없고 놓침이 아닌 복용 |
@@ -54,6 +55,7 @@
 #### 행위
 - 등록 (`register`): 가족, 약 이름, 단위, 메모를 받는다 (R-MED-1, R-MED-2, R-MED-4, R-MED-18)
 - 수정 (`update`): 약 이름, 단위, 메모를 받는다. 처방한 적이 있으면 이름과 단위를 바꾸지 않는다 (R-MED-2, R-MED-3, R-MED-4, R-MED-18)
+- 삭제 (`delete`): 처방한 적이 없는 약만 삭제한다. 삭제한 처방은 처방한 적으로 세지 않는다 (R-MED-3, R-MED-17)
 
 #### 규칙
 - R-MED-1: 약 목록은 가족 사이에 공유하지 않는다 (`policy/prescription.md` RX-2 약 목록의 소유)
@@ -68,13 +70,17 @@
 - 반려동물 id (`petId`): 반려동물을 가리키는 식별자
 - 약 id (`medicineId`): 약을 가리키는 식별자
 - 반복 일정 (`repeatRule`): 값 객체 `RepeatRule` (R-MED-21)
-- 복용 시각 (`doseTimes`): 값 객체 `DoseTime`. 하나 이상 (R-MED-5)
-- 시작일 (`startDate`): 약을 먹이기 시작하는 날 (R-MED-19)
+- 시작일 (`startDate`): R-MED-19
 - 끝나는 날 (`endDate`): 선택 (R-MED-20)
+- 상태 (`progressStatus`): `ACTIVE`, `ENDED` (R-MED-6)
+- 종료한 시각 (`endedAt`): 종료한 처방에만 있다
+- 복용 시각 (`PrescriptionDoseTime`): 처방의 엔티티. 하나 이상 (R-MED-5)
 
 #### 행위
 - 걸기 (`prescribe`): 반려동물, 약, 반복 일정, 복용 시각, 시작일, 끝나는 날을 받는다 (R-MED-4, R-MED-5, R-MED-6, R-MED-19, R-MED-20, R-MED-21)
-- 수정 (`update`): 반복 일정, 복용 시각, 끝나는 날을 받아 바꾼다. 반려동물, 약, 시작일은 바꾸지 않는다 (R-MED-4, R-MED-5, R-MED-9, R-MED-20, R-MED-21, R-MED-22, R-MED-23)
+- 수정 (`update`): 진행 중인 처방의 반복 일정, 복용 시각, 끝나는 날을 받아 바꾼다. 반려동물, 약, 시작일은 바꾸지 않는다 (R-MED-4, R-MED-5, R-MED-9, R-MED-20, R-MED-21, R-MED-22, R-MED-23)
+- 종료 (`end`): 진행 중인 처방을 종료로 바꾸고 종료한 시각을 남긴다. 처방은 지우지 않는다 (R-MED-9)
+- 삭제: 사람이 남긴 기록이 없을 때만 삭제한다. 복용 시각도 함께 삭제한다 (R-MED-10)
 
 #### 규칙
 - R-MED-5: 한 처방에는 같은 복용 시각이 없다 (`policy/prescription.md` RX-11 반복 일정)
@@ -82,23 +88,28 @@
 - R-MED-9: 처방을 수정하거나 종료해도 지난 복용과 이미 남긴 기록은 바뀌거나 없어지지 않는다 (`policy/prescription.md` RX-14 처방 수정, RX-21 종료할 때 남은 복용, RX-7 종료한 처방의 기록)
 - R-MED-10: 사람이 남긴 기록이 있는 처방은 삭제하지 않는다 (`policy/prescription.md` RX-20 잘못 건 처방의 삭제)
 - R-MED-19: 처방의 시작일은 처방을 건 날보다 앞이 아니다 (`policy/prescription.md` RX-12 시작일)
-- R-MED-20: 처방의 끝나는 날은 시작일보다 앞이 아니다 (티켓 담당자의 결정 (#123))
-- R-MED-21: 반복 일정은 정한 범위의 값이다 (`policy/prescription.md` RX-11 반복 일정, 티켓 담당자의 결정 (#123))
+- R-MED-20: 처방의 끝나는 날은 시작일보다 앞이 아니다 (티켓 담당자의 결정, #123)
+- R-MED-21: 반복 일정은 정한 범위의 값이다 (`policy/prescription.md` RX-11 반복 일정, 티켓 담당자의 결정, #123)
 - R-MED-22: 처방을 수정할 때 끝나는 날은 오늘보다 앞이 아니다 (`policy/prescription.md` RX-14 처방 수정)
 - R-MED-23: 처방을 며칠마다로 수정할 때 기준일은 오늘보다 뒤다 (`policy/prescription.md` RX-14 처방 수정)
 
-### 반복 일정 (`RepeatRule`, 값 객체)
+### 복용 시각 (`PrescriptionDoseTime`, 처방의 엔티티)
 #### 속성
-- 반복 방식 (`repeatType`): `DAILY`, `WEEKDAYS`, `EVERY_N_DAYS`, `MONTHLY`
-- 요일 (`weekdays`): 요일 지정의 값
-- 날수 (`intervalDays`): 며칠마다의 값
-- 기준일 (`intervalStartDate`): 며칠마다의 값. 이 날부터 날수를 센다
-- 날짜 (`dayOfMonth`): 매달 같은 날의 값
+- 처방 id (`prescriptionId`): 처방을 가리키는 식별자
+- 시각과 양 (`doseTime`): 값 객체 `DoseTime` (R-MED-5)
 
 ### 복용 시각 (`DoseTime`, 값 객체)
 #### 속성
-- 시각 (`time`): 하루 중 먹이는 시각
-- 양 (`amount`): 그 시각에 먹이는 양 (R-MED-4)
+- 시각 (`time`): 하루 중 먹이는 시각 (R-MED-5)
+- 양 (`amount`): 양의 규칙을 스스로 지킨다 (R-MED-4)
+
+### 반복 일정 (`RepeatRule`, 값 객체)
+#### 속성
+- 반복 방식 (`repeatType`): `DAILY`, `WEEKDAYS`, `EVERY_N_DAYS`, `MONTHLY` (R-MED-21)
+- 요일 (`weekdays`): 요일 지정만 가진다 (R-MED-21)
+- 날수 (`intervalDays`): 며칠마다만 가진다 (R-MED-21)
+- 기준일 (`intervalStartDate`): 며칠마다만 가진다. 이 날부터 날수를 센다 (R-MED-21)
+- 날짜 (`dayOfMonth`): 매달 같은 날만 가진다 (R-MED-21)
 
 ### 복용 (`Dose`, 루트: 복용)
 복용은 기록을 가진다. 속성과 행위는 정하지 않았다.
