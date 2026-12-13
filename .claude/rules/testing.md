@@ -254,7 +254,7 @@ E2E 테스트는 실제 서버에 보내므로 `.with()`와 `print()` 없이 토
 - CI의 테스트는 Flyway가 만든 스키마를 JPA의 검증(`ddl-auto=validate`)과 함께 **반드시** 써야 한다.
 - 작업하는 사람은 DB를 쓰는 테스트의 컨텍스트 설정(`@DynamicPropertySource`, 테스트 클래스마다 다른 `@MockitoBean`)을 테스트 클래스마다 다르게 하지 않는 것을 **권장한다**.
 
-H2에서 만들 수 없는 DB 제약(예: 부분 유니크 인덱스)을 설계하고 로컬에서 확인하는 방법은 정하지 않았다. 그런 제약이 처음 필요한 티켓에서 정한다.
+H2에서 만들 수 없는 DB 제약(예: 부분 유니크 인덱스)은 로컬에서 확인하지 않고 CI의 PostgreSQL이 확인한다.
 
 Spring은 설정이 다른 테스트마다 컨텍스트를 따로 띄워 캐시에 남기고, 컨텍스트마다 DB 연결(Hikari 기본 10개)을 붙잡는다. 컨텍스트가 늘면 CI의 PostgreSQL 연결 한도(기본 100개)를 넘는다. 로컬의 H2에는 이 한도가 없어 로컬 빌드로는 드러나지 않는다. 소셜 로그인 클라이언트의 fake는 `FakeSocialTokenClientsContextCustomizerFactory`가 모든 테스트에 같은 설정으로 넣는다.
 

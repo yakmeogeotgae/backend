@@ -12,6 +12,7 @@ import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
+import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -20,6 +21,7 @@ import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepositor
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
+import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
@@ -35,6 +37,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
@@ -43,12 +46,19 @@ import org.junit.jupiter.api.Test;
 class PrescriptionManagerTest {
 
     private final PrescriptionManager prescriptionManager;
+
+    private final PrescriptionReader prescriptionReader;
+
     private final PrescriptionRepository prescriptionRepository;
+
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+
     private final MedicineRepository medicineRepository;
     private final PetManager petManager;
     private final PetRepository petRepository;
+
     private final FamilyRepository familyRepository;
+
     private final MemberRepository memberRepository;
 
     @Covers("123:AC-1")
@@ -92,6 +102,32 @@ class PrescriptionManagerTest {
             );
     }
 
+    @Covers("125:AC-16")
+    @Test
+    void 며칠마다로_처방을_걸면_시작일이_기준일이다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var medicineId = saveMedicine(familyId);
+        var startDate = LocalDate.now().plusDays(3);
+        var newPrescription = NewPrescription.of(
+            medicineId,
+            RepeatType.EVERY_N_DAYS,
+            null,
+            2,
+            null,
+            List.of(NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE)),
+            startDate,
+            null
+        );
+
+        prescriptionManager.prescribe(petId, medicineId, newPrescription);
+
+        assertThat(prescriptionRepository.findAll()).singleElement()
+            .satisfies(
+                prescription -> assertThat(prescription.getRepeatRule().intervalStartDate()).isEqualTo(startDate)
+            );
+    }
+
     @Covers({"123:AC-10", "R-MED-6"})
     @Test
     void 반려동물에게_같은_약의_진행_중인_처방이_있으면_거절하고_새로_남지_않는다() {
@@ -121,6 +157,207 @@ class PrescriptionManagerTest {
 
         assertThat(prescriptionRepository.findAll()).extracting(Prescription::getPetId)
             .containsExactlyInAnyOrder(bori, nabi);
+    }
+
+    @Covers({"125:AC-2", "125:AC-3"})
+    @Test
+    void 복용_시각을_빼고_더하고_남은_양을_바꾸면_보낸_것만_남고_뺀_시각은_다시_넣을_수_있다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var prescriptionId = savePrescriptionWithDoseTimes(
+            petId,
+            saveMedicine(familyId),
+            new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE),
+            new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
+        );
+
+        prescriptionManager.update(
+            petId,
+            dailyUpdate(
+                prescriptionId,
+                NewDoseTime.of(LocalTime.of(20, 0), BigDecimal.ONE),
+                NewDoseTime.of(LocalTime.of(9, 0), new BigDecimal("0.5"))
+            )
+        );
+
+        assertThat(prescriptionReader.findDoseTimes(prescriptionId)).containsExactly(
+            new DoseTime(LocalTime.of(9, 0), new BigDecimal("0.5")),
+            new DoseTime(LocalTime.of(20, 0), BigDecimal.ONE)
+        );
+
+        prescriptionManager.update(
+            petId,
+            dailyUpdate(prescriptionId, NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE))
+        );
+
+        assertThat(prescriptionReader.findDoseTimes(prescriptionId))
+            .containsExactly(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE));
+    }
+
+    @Covers({"125:AC-4", "125:AC-6", "R-MED-21"})
+    @Test
+    void 며칠마다의_처방을_수정하면_다음에_먹일_날이_기준일로_남는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var startDate = LocalDate.now().minusDays(3);
+        var prescriptionId = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(saveMedicine(familyId))
+                .repeatRule(new RepeatRule(RepeatType.EVERY_N_DAYS, null, 2, startDate, null))
+                .startDate(startDate)
+                .create()
+        ).getId();
+        var nextDoseDate = LocalDate.now().plusDays(1);
+        var everyTwoDays = update(prescriptionId, RepeatType.EVERY_N_DAYS, 2, nextDoseDate);
+
+        prescriptionManager.update(petId, everyTwoDays);
+
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(prescription -> {
+                assertThat(prescription.getRepeatRule().intervalDays()).isEqualTo(2);
+                assertThat(prescription.getRepeatRule().intervalStartDate()).isEqualTo(nextDoseDate);
+            });
+    }
+
+    @Covers("125:AC-7")
+    @Test
+    void 요일_지정으로_수정하면_요일이_남고_다시_매일로_수정하면_방식의_값이_남지_않는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+        var weekly = UpdatePrescription.of(
+            prescriptionId,
+            RepeatType.WEEKDAYS,
+            List.of(THURSDAY, MONDAY),
+            null,
+            null,
+            null,
+            List.of(NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE)),
+            null
+        );
+
+        prescriptionManager.update(petId, weekly);
+
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(
+                prescription -> assertThat(prescription.getRepeatRule().weekdays()).containsExactly(MONDAY, THURSDAY)
+            );
+
+        prescriptionManager.update(
+            petId,
+            dailyUpdate(prescriptionId, NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE))
+        );
+
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(prescription -> {
+                assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.DAILY);
+                assertThat(prescription.getRepeatRule().weekdays()).isNull();
+            });
+    }
+
+    @Covers("125:AC-7")
+    @Test
+    void 매달_같은_날로_수정하면_그_방식의_값만_남는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+        prescriptionManager.update(
+            petId,
+            update(prescriptionId, RepeatType.EVERY_N_DAYS, 2, LocalDate.now().plusDays(1))
+        );
+        var monthly = UpdatePrescription.of(
+            prescriptionId,
+            RepeatType.MONTHLY,
+            null,
+            null,
+            15,
+            null,
+            List.of(NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE)),
+            null
+        );
+
+        prescriptionManager.update(petId, monthly);
+
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(prescription -> {
+                assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.MONTHLY);
+                assertThat(prescription.getRepeatRule().dayOfMonth()).isEqualTo(15);
+                assertThat(prescription.getRepeatRule().intervalDays()).isNull();
+                assertThat(prescription.getRepeatRule().intervalStartDate()).isNull();
+            });
+    }
+
+    @Covers("125:AC-11")
+    @Test
+    void 끝나는_날_없이_수정하면_남아_있던_끝나는_날이_없어진다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var prescriptionId = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(saveMedicine(familyId))
+                .endDate(LocalDate.now().plusDays(10))
+                .create()
+        ).getId();
+
+        prescriptionManager.update(
+            petId,
+            dailyUpdate(prescriptionId, NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE))
+        );
+
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(prescription -> assertThat(prescription.getEndDate()).isNull());
+    }
+
+    @Covers("125:AC-17")
+    @Test
+    void 종료한_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+        prescriptionManager.end(petId, prescriptionId);
+        var update = update(prescriptionId, RepeatType.EVERY_N_DAYS, 2, LocalDate.now().plusDays(1));
+
+        assertThatThrownBy(() -> prescriptionManager.update(petId, update))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(
+                prescription -> assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.DAILY)
+            );
+    }
+
+    @Covers("125:AC-9")
+    @Test
+    void 수정이_거절되면_처방과_복용_시각이_바뀌지_않는다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
+        var prescriptionId = savePrescriptionWithDoseTimes(petId, saveMedicine(familyId), morning);
+        var endedYesterday = UpdatePrescription.of(
+            prescriptionId,
+            RepeatType.MONTHLY,
+            null,
+            null,
+            15,
+            null,
+            List.of(NewDoseTime.of(LocalTime.of(20, 0), BigDecimal.ONE)),
+            LocalDate.now().minusDays(1)
+        );
+
+        assertThatThrownBy(() -> prescriptionManager.update(petId, endedYesterday))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED)
+            );
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(
+                prescription -> assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.DAILY)
+            );
+        assertThat(prescriptionReader.findDoseTimes(prescriptionId)).containsExactly(morning);
     }
 
     @Covers("128:AC-1")
@@ -308,13 +545,60 @@ class PrescriptionManagerTest {
         );
     }
 
-    private void savePrescription(Long petId, Long medicineId) {
-        prescriptionRepository.saveAndFlush(
+    private Long savePrescription(Long petId, Long medicineId) {
+        return prescriptionRepository.saveAndFlush(
             PrescriptionFixture.prescription()
                 .petId(petId)
                 .medicineId(medicineId)
                 .create()
+        ).getId();
+    }
+
+    private UpdatePrescription update(
+        Long prescriptionId,
+        RepeatType repeatType,
+        Integer intervalDays,
+        LocalDate nextDoseDate
+    ) {
+        return UpdatePrescription.of(
+            prescriptionId,
+            repeatType,
+            null,
+            intervalDays,
+            null,
+            nextDoseDate,
+            List.of(NewDoseTime.of(LocalTime.of(8, 0), BigDecimal.ONE)),
+            null
         );
+    }
+
+    private UpdatePrescription dailyUpdate(Long prescriptionId, NewDoseTime... doseTimes) {
+        return UpdatePrescription.of(
+            prescriptionId,
+            RepeatType.DAILY,
+            null,
+            null,
+            null,
+            null,
+            List.of(doseTimes),
+            null
+        );
+    }
+
+    private Long savePrescriptionWithDoseTimes(Long petId, Long medicineId, DoseTime... doseTimes) {
+        Long prescriptionId = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(medicineId)
+                .create()
+        ).getId();
+        prescriptionDoseTimeRepository.saveAllAndFlush(
+            Stream.of(doseTimes)
+                .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
+                .toList()
+        );
+
+        return prescriptionId;
     }
 
     private Long saveMedicine(Long familyId) {

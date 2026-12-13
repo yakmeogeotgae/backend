@@ -35,6 +35,9 @@ public record PrescriptionResponse(
     @Schema(description = "며칠마다의 날수. EVERY_N_DAYS가 아니면 내보내지 않는다", example = "3")
     Integer intervalDays,
 
+    @Schema(description = "며칠마다의 기준일. 이 날부터 날수를 센다. EVERY_N_DAYS가 아니면 내보내지 않는다", example = "2026-12-15")
+    LocalDate intervalStartDate,
+
     @Schema(description = "매달 같은 날의 날짜. MONTHLY가 아니면 내보내지 않는다", example = "15")
     Integer dayOfMonth,
 
@@ -59,6 +62,7 @@ public record PrescriptionResponse(
             .repeatType(repeatRule.repeatType())
             .weekdays(repeatRule.weekdays())
             .intervalDays(repeatRule.intervalDays())
+            .intervalStartDate(repeatRule.intervalStartDate())
             .dayOfMonth(repeatRule.dayOfMonth())
             .doseTimes(
                 prescriptionWithDoseTimes.doseTimes()

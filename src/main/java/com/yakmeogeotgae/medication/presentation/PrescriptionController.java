@@ -5,6 +5,7 @@ import com.yakmeogeotgae.medication.application.dto.PrescriptionWithDoseTimes;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionEndRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
+import com.yakmeogeotgae.medication.presentation.dto.PrescriptionUpdateRequest;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,6 +39,25 @@ class PrescriptionController extends PrescriptionControllerDocs {
             familyId,
             petId,
             request.toNewPrescription()
+        );
+
+        return ApiResponse.success(PrescriptionResponse.from(prescription));
+    }
+
+    @Override
+    @PutMapping("/families/{familyId}/pets/{petId}/prescriptions/{prescriptionId}")
+    public ApiResponse<PrescriptionResponse> updatePrescription(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long petId,
+        @PathVariable Long prescriptionId,
+        @Valid @RequestBody PrescriptionUpdateRequest request
+    ) {
+        PrescriptionWithDoseTimes prescription = prescriptionService.updatePrescription(
+            memberId,
+            familyId,
+            petId,
+            request.toUpdatePrescription(prescriptionId)
         );
 
         return ApiResponse.success(PrescriptionResponse.from(prescription));

@@ -7,6 +7,7 @@ import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -27,6 +28,9 @@ public record RepeatRule(
     /** 며칠마다의 날수. */
     Integer intervalDays,
 
+    /** 며칠마다의 기준일. 이 날부터 날수를 센다. */
+    LocalDate intervalStartDate,
+
     /** 매달 같은 날의 날짜. */
     Integer dayOfMonth
 ) {
@@ -42,7 +46,13 @@ public record RepeatRule(
 
         weekdays = repeatType == RepeatType.WEEKDAYS ? validWeekdays(weekdays) : null;
         intervalDays = repeatType == RepeatType.EVERY_N_DAYS ? validIntervalDays(intervalDays) : null;
+        intervalStartDate = repeatType == RepeatType.EVERY_N_DAYS ? validIntervalStartDate(intervalStartDate) : null;
         dayOfMonth = repeatType == RepeatType.MONTHLY ? validDayOfMonth(dayOfMonth) : null;
+    }
+
+    /** 며칠마다의 기준일이 그날이거나 그 앞인지 답한다. 다른 방식은 기준일이 없어 아니다. */
+    public boolean countsFromOnOrBefore(LocalDate date) {
+        return intervalStartDate != null && !intervalStartDate.isAfter(date);
     }
 
     private static List<DayOfWeek> validWeekdays(List<DayOfWeek> weekdays) {
@@ -62,6 +72,14 @@ public record RepeatRule(
         }
 
         return intervalDays;
+    }
+
+    private static LocalDate validIntervalStartDate(LocalDate intervalStartDate) {
+        if (intervalStartDate == null) {
+            throw CustomException.validation("nextDoseDate", "며칠마다는 다음에 먹일 날을 골라야 합니다.");
+        }
+
+        return intervalStartDate;
     }
 
     private static Integer validDayOfMonth(Integer dayOfMonth) {

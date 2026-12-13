@@ -8,6 +8,8 @@ import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
+import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
+import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.pet.domain.PetDeleted;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
@@ -35,12 +37,10 @@ public class PrescriptionManager {
             newPrescription.repeatType(),
             newPrescription.weekdays(),
             newPrescription.intervalDays(),
+            newPrescription.startDate(),
             newPrescription.dayOfMonth()
         );
-        List<DoseTime> doseTimes = newPrescription.doseTimes()
-            .stream()
-            .map(doseTime -> new DoseTime(doseTime.time(), doseTime.amount()))
-            .toList();
+        List<DoseTime> doseTimes = toDoseTimes(newPrescription.doseTimes());
 
         boolean alreadyActive = prescriptionRepository.existsByPetIdAndMedicineIdAndProgressStatusAndStatus(
             petId,
@@ -63,11 +63,27 @@ public class PrescriptionManager {
                 LocalDate.now()
             )
         );
-        prescriptionDoseTimeRepository.saveAll(
-            doseTimes.stream()
-                .map(doseTime -> PrescriptionDoseTime.of(prescription.getId(), doseTime))
-                .toList()
+        saveDoseTimes(prescription.getId(), doseTimes);
+
+        return prescription;
+    }
+
+    /** 반려동물의 진행 중인 처방을 수정한다. 처방과 복용 시각을 함께 바꾼다. 며칠마다의 기준일은 다음에 먹일 날이다. */
+    @Transactional
+    public Prescription update(Long petId, UpdatePrescription updatePrescription) {
+        Prescription prescription = prescriptionReader.findActive(petId, updatePrescription.prescriptionId());
+        RepeatRule repeatRule = new RepeatRule(
+            updatePrescription.repeatType(),
+            updatePrescription.weekdays(),
+            updatePrescription.intervalDays(),
+            updatePrescription.nextDoseDate(),
+            updatePrescription.dayOfMonth()
         );
+        List<DoseTime> doseTimes = toDoseTimes(updatePrescription.doseTimes());
+
+        prescription.update(repeatRule, doseTimes, updatePrescription.endDate(), LocalDate.now());
+        deleteDoseTimes(prescription.getId());
+        saveDoseTimes(prescription.getId(), doseTimes);
 
         return prescription;
     }
@@ -111,6 +127,30 @@ public class PrescriptionManager {
 
         prescriptions.forEach(prescription -> prescription.delete(now));
         doseTimes.forEach(doseTime -> doseTime.delete(now));
+    }
+
+    private List<DoseTime> toDoseTimes(List<NewDoseTime> doseTimes) {
+        return doseTimes.stream()
+            .map(doseTime -> new DoseTime(doseTime.time(), doseTime.amount()))
+            .toList();
+    }
+
+    private void saveDoseTimes(Long prescriptionId, List<DoseTime> doseTimes) {
+        prescriptionDoseTimeRepository.saveAll(
+            doseTimes.stream()
+                .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
+                .toList()
+        );
+    }
+
+    private void deleteDoseTimes(Long prescriptionId) {
+        LocalDateTime now = LocalDateTime.now();
+
+        prescriptionDoseTimeRepository
+            .findAllByPrescriptionIdAndStatus(prescriptionId, EntityStatus.ACTIVE)
+            .forEach(doseTime -> doseTime.delete(now));
+        // 삭제 표시를 먼저 DB에 반영한다. 저장은 바로 INSERT해서, 반영하지 않으면 남긴 시각이 부분 유일 인덱스에 걸린다.
+        prescriptionDoseTimeRepository.flush();
     }
 
 }
