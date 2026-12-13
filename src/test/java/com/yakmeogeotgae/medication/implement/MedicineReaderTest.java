@@ -67,8 +67,11 @@ class MedicineReaderTest {
 
     @Covers({"122:AC-1", "R-MED-1"})
     @Test
-    void 가족의_약_목록을_찾으면_그_가족의_약만_모두_돌아온다() {
+    void 가족의_약_목록을_찾으면_그_가족의_삭제하지_않은_약만_모두_돌아온다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var deleted = MedicineFixture.saveMedicine(medicineRepository, familyId);
+        deleted.delete(false, LocalDateTime.now());
+        medicineRepository.saveAndFlush(deleted);
         var apoquel = MedicineFixture.saveMedicine(medicineRepository, familyId);
         var heart = medicineRepository.saveAndFlush(
             MedicineFixture.medicine()

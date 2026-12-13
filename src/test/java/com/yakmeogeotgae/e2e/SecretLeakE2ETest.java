@@ -16,6 +16,7 @@ import com.yakmeogeotgae.auth.presentation.dto.ReissueResponse;
 import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
 import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
 import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.E2ERequests;
 import com.yakmeogeotgae.shared.E2ETest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.Clock;
@@ -32,12 +33,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.json.JsonContent;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import tools.jackson.databind.ObjectMapper;
 
 /** 가입, 로그인, 재발급, 로그아웃, 탈퇴의 성공과 실패에서 비밀 값이 로그와 DB에 남지 않는지와, 인증 거절의 응답이 같은지 확인한다. 카카오와 Apple은 fake다. */
@@ -61,13 +59,11 @@ class SecretLeakE2ETest {
     @LocalServerPort
     private int port;
 
-    private RestTestClient client;
+    private E2ERequests requests;
 
     @BeforeEach
     void setUp() {
-        client = RestTestClient.bindToServer()
-            .baseUrl("http://localhost:" + port)
-            .build();
+        requests = new E2ERequests(port, objectMapper);
         providers.kakao().confirm(KAKAO_TOKEN, "98765");
         providers.apple().confirm(APPLE_TOKEN, "001234.apple-member.0001");
         providers.apple().confirm(OTHER_APPLE_TOKEN, "001234.apple-member.0002");
@@ -117,11 +113,11 @@ class SecretLeakE2ETest {
 
         // 액세스 토큰: 성공, 헤더 없음, 깨진 토큰, 만료된 토큰, 리프레시 토큰(401)
         var expiredToken = expiredAccessToken();
-        var myInfo = send(HttpMethod.GET, "/v1/members/me", apple.accessToken(), null, 200);
-        var noHeader = send(HttpMethod.GET, "/v1/members/me", null, null, 401);
-        var garbage = send(HttpMethod.GET, "/v1/members/me", GARBAGE_TOKEN, null, 401);
-        var expired = send(HttpMethod.GET, "/v1/members/me", expiredToken, null, 401);
-        var refreshAsAccess = send(HttpMethod.GET, "/v1/members/me", apple.refreshToken(), null, 401);
+        var myInfo = requests.send(HttpMethod.GET, "/v1/members/me", apple.accessToken(), null, 200);
+        var noHeader = requests.send(HttpMethod.GET, "/v1/members/me", null, null, 401);
+        var garbage = requests.send(HttpMethod.GET, "/v1/members/me", GARBAGE_TOKEN, null, 401);
+        var expired = requests.send(HttpMethod.GET, "/v1/members/me", expiredToken, null, 401);
+        var refreshAsAccess = requests.send(HttpMethod.GET, "/v1/members/me", apple.refreshToken(), null, 401);
 
         var serverTokens = Stream.of(
             List.of(kakao.accessToken(), kakao.refreshToken()),
@@ -148,13 +144,13 @@ class SecretLeakE2ETest {
         assertNotStored(notStored);
 
         // 탈퇴: 깨진 본문(400), 성공, 다시 탈퇴(404), Apple 해지의 실패(200)
-        var withdraw = json(new MemberWithdrawRequest(CODE, APPLE_TOKEN, null));
-        send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw.substring(1), 400);
-        send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 200);
-        var withdrawnAgain = send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 404);
+        var withdraw = requests.json(new MemberWithdrawRequest(CODE, APPLE_TOKEN, null));
+        requests.send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw.substring(1), 400);
+        requests.send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 200);
+        var withdrawnAgain = requests.send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 404);
         providers.appleAuthorization().failRevoke(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
-        var otherWithdraw = json(new MemberWithdrawRequest(CODE, OTHER_APPLE_TOKEN, null));
-        send(HttpMethod.DELETE, "/v1/members/me", otherApple.accessToken(), otherWithdraw, 200);
+        var otherWithdraw = requests.json(new MemberWithdrawRequest(CODE, OTHER_APPLE_TOKEN, null));
+        requests.send(HttpMethod.DELETE, "/v1/members/me", otherApple.accessToken(), otherWithdraw, 200);
 
         assertNotStored(notStored);
         var secrets = new ArrayList<>(serverTokens);
@@ -190,19 +186,19 @@ class SecretLeakE2ETest {
             .nickname(nickname)
             .create();
 
-        return json(request);
+        return requests.json(request);
     }
 
     private String loginBody(SocialProvider provider, String providerToken) {
-        return json(new AuthLoginRequest(provider, providerToken));
+        return requests.json(new AuthLoginRequest(provider, providerToken));
     }
 
     private String reissueBody(String refreshToken) {
-        return json(new AuthReissueRequest(refreshToken));
+        return requests.json(new AuthReissueRequest(refreshToken));
     }
 
     private String logoutBody(String refreshToken) {
-        return json(new AuthLogoutRequest(refreshToken));
+        return requests.json(new AuthLogoutRequest(refreshToken));
     }
 
     private String expiredAccessToken() {
@@ -232,30 +228,8 @@ class SecretLeakE2ETest {
         }
     }
 
-    private String json(Object request) {
-        return objectMapper.writeValueAsString(request);
-    }
-
     private String post(String path, String body, int expectedStatus) {
-        return send(HttpMethod.POST, path, null, body, expectedStatus);
-    }
-
-    private String send(HttpMethod method, String path, String accessToken, String body, int expectedStatus) {
-        RestTestClient.RequestBodySpec spec = client.method(method).uri(path);
-        if (accessToken != null) {
-            spec = spec.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
-        }
-        RestTestClient.RequestHeadersSpec<?> request = spec;
-        if (body != null) {
-            request = spec.contentType(MediaType.APPLICATION_JSON).body(body);
-        }
-
-        return request.exchange()
-            .expectStatus()
-            .isEqualTo(expectedStatus)
-            .expectBody(String.class)
-            .returnResult()
-            .getResponseBody();
+        return requests.send(HttpMethod.POST, path, null, body, expectedStatus);
     }
 
 }
