@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -13,6 +14,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.ElementCollection;
 
 /** {@code docs/architecture.md}의 의존 방향. 아직 클래스가 없는 계층이 있어서 검사할 클래스가 없는 규칙도 통과시킨다. */
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
@@ -70,6 +72,15 @@ class ArchitectureTest {
             ROOT + "..infrastructure..",
             ROOT + "..external.."
         )
+        .allowEmptyShould(true);
+
+    /** 값의 목록은 ID를 가진 엔티티로 둔다(ADR-0020). */
+    @ArchTest
+    static final ArchRule 도메인_계층에_ElementCollection이_없다 = noFields().that()
+        .areDeclaredInClassesThat()
+        .resideInAPackage(ROOT + "..domain..")
+        .should()
+        .beAnnotatedWith(ElementCollection.class)
         .allowEmptyShould(true);
 
     @ArchTest
