@@ -25,7 +25,7 @@ public abstract class PrescriptionControllerDocs {
         - 그 반려동물에게 같은 약의 진행 중인 처방이 이미 있으면 PRESCRIPTION_ALREADY_ACTIVE(409)이고, 처방은 생기지 않는다. 종료한 처방의 약은 다시 건다.
         - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
         - 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이거나 별로 보낸 반려동물이면 DEFAULT_NOT_FOUND(404)다.
-        - 약이 없거나 다른 가족의 약이면 DEFAULT_NOT_FOUND(404)다.
+        - 약이 없거나 삭제했거나 다른 가족의 약이면 DEFAULT_NOT_FOUND(404)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
     public abstract ApiResponse<PrescriptionResponse> prescribe(

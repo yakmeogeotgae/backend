@@ -14,6 +14,7 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,7 @@ class MedicineReaderTest {
         assertThat(found.getId()).isEqualTo(medicine.getId());
     }
 
-    @Covers("123:AC-14")
+    @Covers({"123:AC-14", "130:AC-6"})
     @Test
     void 없는_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = saveFamily();
@@ -46,13 +47,24 @@ class MedicineReaderTest {
         assertRejectedAsNotFound(() -> medicineReader.findInFamily(familyId, 999L));
     }
 
-    @Covers("123:AC-14")
+    @Covers({"123:AC-14", "130:AC-6"})
     @Test
     void 다른_가족의_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = saveFamily();
         var others = saveMedicine(saveFamily());
 
         assertRejectedAsNotFound(() -> medicineReader.findInFamily(familyId, others.getId()));
+    }
+
+    @Covers("130:AC-6")
+    @Test
+    void 삭제한_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = saveFamily();
+        var medicine = saveMedicine(familyId);
+        medicine.delete(false, LocalDateTime.now());
+        medicineRepository.saveAndFlush(medicine);
+
+        assertRejectedAsNotFound(() -> medicineReader.findInFamily(familyId, medicine.getId()));
     }
 
     @Covers({"122:AC-1", "R-MED-1"})
