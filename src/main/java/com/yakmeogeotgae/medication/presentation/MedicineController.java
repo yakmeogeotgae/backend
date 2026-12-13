@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -60,6 +61,18 @@ class MedicineController extends MedicineControllerDocs {
         Medicine medicine = medicineService.updateMedicine(memberId, familyId, request.toUpdateMedicine(medicineId));
 
         return ApiResponse.success(MedicineResponse.from(medicine));
+    }
+
+    @Override
+    @DeleteMapping("/families/{familyId}/medicines/{medicineId}")
+    public ApiResponse<Void> deleteMedicine(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long medicineId
+    ) {
+        medicineService.deleteMedicine(memberId, familyId, medicineId);
+
+        return ApiResponse.success();
     }
 
 }
