@@ -15,7 +15,9 @@ import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
 import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
+import com.yakmeogeotgae.medication.presentation.dto.MedicineUpdateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
+import com.yakmeogeotgae.medication.presentation.dto.PrescriptionEndRequest;
 import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
@@ -50,7 +52,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * 가족 돌봄 여정. 가입한 회원이 프로필을 바꾸고 가족을 만든 뒤, 반려동물을 등록하고 초대 코드로 다른 회원을 맞이한다. 맞이한 회원도 반려동물을 등록하고 정보를 고치고, 가족장이 그 반려동물을 삭제한다.
  * 가족장이 남은 반려동물을 별로 보냈다가 되돌린다. 맞이한 회원이 약을 등록하면 가족장이 약 목록에서 보고, 가족장이 되돌린 반려동물에게 그 약을 건다. 맞이한 회원이 그 처방을 삭제하고 같은 약을 다시
- * 건다. 가족의 이름을 바꾸고, 혼자인 가족은 삭제한다. 구성원을 내보냈다가 다시 맞이하고, 내보낸 가족을 삭제해도 안내는 남는다. 가족장은 다음 가족장을 골라 탈퇴한다. 카카오는 fake다.
+ * 건다. 맞이한 회원이 그 처방을 종료하고, 가족장이 같은 약을 다시 건다. 가족의 이름을 바꾸고, 혼자인 가족은 삭제한다. 구성원을 내보냈다가 다시 맞이하고, 내보낸 가족을 삭제해도 안내는 남는다.
+ * 가족장은 다음 가족장을 골라 탈퇴한다. 카카오는 fake다.
  */
 @E2ETest
 @RequiredArgsConstructor
@@ -74,8 +77,8 @@ class FamilyJourneyE2ETest {
     @Covers({"96:AC-6", "15:AC-1", "18:AC-1", "58:AC-1", "59:AC-1", "60:AC-1", "61:AC-1", "61:AC-2", "61:AC-3",
         "61:AC-5",
         "89:AC-1", "89:AC-3", "64:AC-1", "64:AC-5", "64:AC-6", "64:AC-7", "65:AC-3", "107:AC-1", "107:AC-7",
-        "107:AC-8", "108:AC-1", "108:AC-5", "109:AC-1", "109:AC-4", "121:AC-1", "122:AC-1",
-        "123:AC-1", "128:AC-1", "128:AC-2"})
+        "107:AC-8", "108:AC-1", "108:AC-5", "109:AC-1", "109:AC-4", "121:AC-1", "122:AC-1", "123:AC-1", "126:AC-1",
+        "126:AC-2", "128:AC-1", "128:AC-2"})
     @Test
     void 가족장은_초대한_회원과_함께하는_가족의_이름을_바꾸고_혼자인_가족을_삭제한_뒤_다음_가족장을_골라_탈퇴한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나");
@@ -142,7 +145,14 @@ class FamilyJourneyE2ETest {
         var prescribed = send(HttpMethod.POST, prescriptionsPath, leader, json(everyMorning), 201);
         var prescriptionId = dataOf(objectMapper, prescribed, PrescriptionResponse.class).id();
         send(HttpMethod.DELETE, prescriptionsPath + "/" + prescriptionId, invitee, null, 200);
-        send(HttpMethod.POST, prescriptionsPath, invitee, json(everyMorning), 201);
+        var redone = send(HttpMethod.POST, prescriptionsPath, invitee, json(everyMorning), 201);
+        var redoneId = dataOf(objectMapper, redone, PrescriptionResponse.class).id();
+        var endedPrescriptionsPath = petsPath + "/" + boriId + "/ended-prescriptions";
+        var end = new PrescriptionEndRequest(Long.valueOf(redoneId));
+        send(HttpMethod.POST, endedPrescriptionsPath, invitee, json(end), 200);
+        var prescribedAgain = send(HttpMethod.POST, prescriptionsPath, leader, json(everyMorning), 201);
+        var memoOnly = new MedicineUpdateRequest("아포퀠 5.4mg", DoseUnit.TABLET, "저녁에 먹이기");
+        var updatedMedicine = send(HttpMethod.PUT, medicinesPath + "/" + apoquelId, leader, json(memoOnly), 200);
 
         var familyPath = "/v1/families/%s".formatted(familyId);
         var rename = new FamilyRenameRequest("콩이네");
@@ -227,6 +237,10 @@ class FamilyJourneyE2ETest {
             .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(apoquelId))
             .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("DAILY"))
             .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo("08:00"));
+        assertThat(new JsonContent(prescribedAgain))
+            .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(apoquelId))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isNotEqualTo(prescriptionId));
+        assertThat(new JsonContent(updatedMedicine)).extractingPath("$.data.memo").isEqualTo("저녁에 먹이기");
         assertThat(new JsonContent(renamed)).extractingPath("$.data.name").isEqualTo("콩이네");
         assertThat(new JsonContent(renamedFamilies)).extractingPath("$.data[*].name")
             .asArray()

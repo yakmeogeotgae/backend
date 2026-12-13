@@ -9,6 +9,7 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import com.yakmeogeotgae.shared.error.FieldViolation;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -99,6 +100,31 @@ class PrescriptionTest {
         var prescription = prescribeWith(List.of(EIGHT_ONE), startDate, startDate);
 
         assertThat(prescription.getEndDate()).isEqualTo(startDate);
+    }
+
+    @Covers("126:AC-1")
+    @Test
+    void 건_처방은_진행_중이고_종료한_시각이_없다() {
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
+
+        assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ACTIVE);
+        assertThat(prescription.getEndedAt()).isNull();
+    }
+
+    @Covers("126:AC-1")
+    @Test
+    void 처방을_종료하면_종료_상태와_종료한_시각이_남고_반복_일정과_시작일과_끝나는_날은_그대로다() {
+        var endDate = TODAY.plusDays(30);
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, endDate);
+        var now = LocalDateTime.of(2026, 12, 10, 9, 30);
+
+        prescription.end(now);
+
+        assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ENDED);
+        assertThat(prescription.getEndedAt()).isEqualTo(now);
+        assertThat(prescription.getRepeatRule()).isEqualTo(DAILY);
+        assertThat(prescription.getStartDate()).isEqualTo(TODAY);
+        assertThat(prescription.getEndDate()).isEqualTo(endDate);
     }
 
     private Prescription prescribeWith(List<DoseTime> doseTimes, LocalDate startDate, LocalDate endDate) {

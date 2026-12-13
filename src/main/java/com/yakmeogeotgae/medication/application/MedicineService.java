@@ -6,6 +6,7 @@ import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.implement.MedicineManager;
 import com.yakmeogeotgae.medication.implement.MedicineReader;
 import com.yakmeogeotgae.medication.input.NewMedicine;
+import com.yakmeogeotgae.medication.input.UpdateMedicine;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +39,20 @@ public class MedicineService {
         Family family = familyReader.findAsMember(familyId, memberId);
 
         return medicineReader.findByFamily(family.getId());
+    }
+
+    public Medicine updateMedicine(Long memberId, Long familyId, UpdateMedicine updateMedicine) {
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Medicine medicine = medicineManager.update(family.getId(), updateMedicine);
+
+        log.info(
+            "[MedicineService] 약 수정 - medicineId={}, familyId={}, memberId={}",
+            medicine.getId(),
+            family.getId(),
+            memberId
+        );
+
+        return medicine;
     }
 
 }
