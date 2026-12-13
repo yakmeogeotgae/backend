@@ -44,6 +44,9 @@ public enum ErrorCode {
     // MEDICINE
     MEDICINE_NAME_DUPLICATED       (HttpStatus.CONFLICT, "같은 이름의 약이 이미 있습니다.", LogLevel.INFO),
 
+    // PRESCRIPTION
+    PRESCRIPTION_ALREADY_ACTIVE    (HttpStatus.CONFLICT, "이 반려동물에게 같은 약의 처방이 이미 있습니다.", LogLevel.INFO),
+
     // @formatter:on
     ;
 

@@ -20,8 +20,12 @@ import org.springframework.util.StringUtils;
  */
 class TestDatabaseContextCustomizerFactory implements ContextCustomizerFactory {
 
+    /**
+     * H2는 테스트 JVM을 띄운 시간대(UTC)를 쓴다. 앱이 시간대를 KST로 바꿔도 따라오지 않아, 날짜와 시각을 옮겨 저장한다. 예: 2026-12-09를 저장하면
+     * 2026-12-08로 읽는다. 그래서 KST로 맞춘다.
+     */
     private static final String H2_URL = "jdbc:h2:mem:yakmeogeotgae-test"
-        + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH";
+        + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;TIME ZONE=Asia/Seoul";
 
     static Map<String, Object> databaseProperties(Map<String, String> environmentVariables) {
         String externalUrl = environmentVariables.get("TEST_DB_URL");
