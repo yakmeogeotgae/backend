@@ -29,4 +29,10 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 
     List<Prescription> findAllByPetIdAndStatus(Long petId, EntityStatus status);
 
+    List<Prescription> findAllByPetIdAndProgressStatusAndStatus(
+        Long petId,
+        PrescriptionProgressStatus progressStatus,
+        EntityStatus status
+    );
+
 }
