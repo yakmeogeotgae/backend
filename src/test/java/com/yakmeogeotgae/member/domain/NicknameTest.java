@@ -1,12 +1,9 @@
 package com.yakmeogeotgae.member.domain;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.shared.Covers;
-import com.yakmeogeotgae.shared.error.CustomException;
-import com.yakmeogeotgae.shared.error.ErrorCode;
-import com.yakmeogeotgae.shared.error.FieldViolation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -43,7 +40,7 @@ class NicknameTest {
     @ParameterizedTest
     @ValueSource(strings = {"   ", "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"})
     void 공백만_입력하거나_공백을_지운_뒤_31자_이상이면_거절한다(String input) {
-        assertRejected(input);
+        assertRejectedField(() -> new Nickname(input), "nickname");
     }
 
     @Covers({"15:AC-4", "R-MEMBER-2"})
@@ -66,15 +63,7 @@ class NicknameTest {
         "\t누나"
     })
     void 완성된_한글_영문_숫자가_아닌_문자가_있으면_거절한다(String input) {
-        assertRejected(input);
-    }
-
-    private void assertRejected(String input) {
-        assertThatThrownBy(() -> new Nickname(input)).isInstanceOfSatisfying(CustomException.class, e -> {
-            assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
-            assertThat(e.getErrors()).extracting(FieldViolation::field).containsExactly("nickname");
-            assertThat(e.getErrors().getFirst().reason()).isNotBlank();
-        });
+        assertRejectedField(() -> new Nickname(input), "nickname");
     }
 
 }

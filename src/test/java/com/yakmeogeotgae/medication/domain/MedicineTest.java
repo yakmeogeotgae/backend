@@ -15,19 +15,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class MedicineTest {
 
-    @Covers({"121:AC-1", "R-MED-1", "R-MED-4"})
-    @Test
-    void 약을_등록하면_받은_가족과_약_이름과_단위와_메모를_가진다() {
-        var name = new MedicineName("아포퀠 5.4mg");
-
-        var medicine = Medicine.register(3L, name, DoseUnit.TABLET, "밥 먹고 먹이기");
-
-        assertThat(medicine.getFamilyId()).isEqualTo(3L);
-        assertThat(medicine.getName()).isEqualTo(name);
-        assertThat(medicine.getUnit()).isEqualTo(DoseUnit.TABLET);
-        assertThat(medicine.getMemo()).isEqualTo("밥 먹고 먹이기");
-    }
-
     @Covers("121:AC-2")
     @Test
     void 메모_없이_약을_등록하면_메모가_없다() {

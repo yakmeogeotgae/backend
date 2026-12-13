@@ -1,9 +1,9 @@
 package com.yakmeogeotgae.auth.presentation;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.application.AuthService;
@@ -121,15 +121,7 @@ class AuthControllerTest {
             .content(body)
             .exchange();
 
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("provider"))
-            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
-        verifyNoInteractions(authService);
+        assertRejectedField(result, "provider", authService);
     }
 
 }

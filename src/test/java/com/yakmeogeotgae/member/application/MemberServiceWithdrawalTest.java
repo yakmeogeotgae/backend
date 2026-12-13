@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.member.application;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -16,6 +17,7 @@ import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.member.application.dto.SignUpResult;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.member.input.ChooseNextLeaders;
 import com.yakmeogeotgae.member.input.NewMemberProfile;
@@ -69,7 +71,7 @@ class MemberServiceWithdrawalTest {
 
         memberService.withdraw(memberId, NO_NEXT_LEADERS, WITH_APPLE);
 
-        assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
+        assertThat(MemberRows.find(memberRepository, memberId).isDeleted()).isTrue();
         assertThat(socialAccountRepository.findAll()).isEmpty();
         assertThat(providers.appleAuthorization().revocations()).containsExactly(new Revocation(CLIENT_ID, CODE));
     }
@@ -82,7 +84,7 @@ class MemberServiceWithdrawalTest {
 
         memberService.withdraw(signUp.member().getId(), NO_NEXT_LEADERS, WITH_APPLE);
 
-        assertThat(memberRepository.findById(signUp.member().getId()).orElseThrow().isDeleted()).isTrue();
+        assertThat(MemberRows.find(memberRepository, signUp.member().getId()).isDeleted()).isTrue();
         assertThat(socialAccountRepository.findAll()).isEmpty();
         assertReissueRejected(signUp.tokens().refreshToken());
     }
@@ -127,14 +129,14 @@ class MemberServiceWithdrawalTest {
 
         memberService.withdraw(signUp.member().getId(), NO_NEXT_LEADERS, WITHOUT_APPLE);
 
-        Member withdrawn = memberRepository.findById(signUp.member().getId()).orElseThrow();
+        Member withdrawn = MemberRows.find(memberRepository, signUp.member().getId());
         assertThat(withdrawn.isDeleted()).isTrue();
         assertThat(withdrawn.getDeletedAt()).isBetween(before, LocalDateTime.now().plusNanos(1_000));
         assertThat(withdrawn.getNickname()).isNull();
         assertThat(withdrawn.getProfileIcon()).isNull();
         assertReissueRejected(signUp.tokens().refreshToken());
         assertReissueRejected(otherDevice.refreshToken());
-        Member remaining = memberRepository.findById(other.member().getId()).orElseThrow();
+        Member remaining = MemberRows.find(memberRepository, other.member().getId());
         assertThat(remaining.isActive()).isTrue();
         assertThat(remaining.getNickname().value()).isEqualTo("콩이 누나");
         assertThat(remaining.getProfileIcon()).isEqualTo(ProfileIcon.ICON_2);
@@ -153,11 +155,10 @@ class MemberServiceWithdrawalTest {
     }
 
     private void assertReissueRejected(String refreshToken) {
-        assertThatThrownBy(() -> authService.reissue(ReissueRefreshToken.from(refreshToken)))
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED)
-            );
+        assertRejected(
+            () -> authService.reissue(ReissueRefreshToken.from(refreshToken)),
+            ErrorCode.DEFAULT_UNAUTHENTICATED
+        );
     }
 
 }

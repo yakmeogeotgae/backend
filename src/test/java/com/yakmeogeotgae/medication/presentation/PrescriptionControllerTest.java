@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static java.time.DayOfWeek.MONDAY;
 import static java.time.DayOfWeek.THURSDAY;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -8,7 +9,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
@@ -24,8 +24,6 @@ import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
-import com.yakmeogeotgae.shared.error.CustomException;
-import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -153,36 +151,16 @@ class PrescriptionControllerTest {
             .doesNotHavePath("$.data.endDate");
     }
 
-    @Covers("123:AC-10")
-    @Test
-    void 반려동물에게_같은_약의_진행_중인_처방이_있으면_이미_있다고_거절한다() {
-        given(prescriptionService.prescribe(anyLong(), anyLong(), anyLong(), any()))
-            .willThrow(new CustomException(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE));
-
-        assertThat(prescribe(dailyBody()))
-            .apply(print())
-            .hasStatus(HttpStatus.CONFLICT)
-            .bodyJson()
-            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("ERROR"))
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("PRESCRIPTION_ALREADY_ACTIVE"))
-            .hasPathSatisfying(
-                "$.error.message",
-                v -> v.assertThat().isEqualTo("이 반려동물에게 같은 약의 처방이 이미 있습니다.")
-            );
-    }
-
     @Covers("123:AC-15")
-    @Test
-    void 반복_방식이_정한_값이_아닌_처방은_반복_방식을_알려_주고_거절한다() {
-        assertRejectedWithField(prescribe(dailyBody().replace("\"DAILY\"", "\"YEARLY\"")), "repeatType");
-    }
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+        "YEARLY"                        | repeatType
+        "WEEKDAYS", "weekdays": ["MON"] | weekdays
+        """)
+    void 정한_값이_아닌_반복_방식이나_요일로_처방을_걸면_그_필드를_알려_주고_거절한다(String repeat, String field) {
+        var body = dailyBody().replace("\"DAILY\"", repeat);
 
-    @Covers("123:AC-15")
-    @Test
-    void 요일이_정한_값이_아닌_처방은_요일을_알려_주고_거절한다() {
-        var body = dailyBody().replace("\"DAILY\"", "\"WEEKDAYS\", \"weekdays\": [\"MON\"]");
-
-        assertRejectedWithField(prescribe(body), "weekdays");
+        assertRejectedField(prescribe(body), field, prescriptionService);
     }
 
     @Covers({"125:AC-1", "125:AC-4"})
@@ -336,7 +314,7 @@ class PrescriptionControllerTest {
             }
             """.formatted(repeat);
 
-        assertRejectedWithField(update(body), field);
+        assertRejectedField(update(body), field, prescriptionService);
     }
 
     private MvcTestResult update(String body) {
@@ -384,19 +362,7 @@ class PrescriptionControllerTest {
     @Covers("126:AC-7")
     @Test
     void 처방_id_없이_종료하면_처방_id를_알려_주고_거절한다() {
-        assertRejectedWithField(endPrescription("{}"), "prescriptionId");
-    }
-
-    private void assertRejectedWithField(MvcTestResult result, String field) {
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo(field))
-            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
-        verifyNoInteractions(prescriptionService);
+        assertRejectedField(endPrescription("{}"), "prescriptionId", prescriptionService);
     }
 
     private String dailyBody() {

@@ -3,11 +3,10 @@ package com.yakmeogeotgae.family.implement;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.family.domain.InviteCode;
-import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.fixture.FamilyRows;
 import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
-import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -29,7 +28,7 @@ class InviteCodeReaderTest {
     @Covers("61:AC-3")
     @Test
     void 소문자로_입력한_코드로_그_코드의_초대_코드를_찾는다() {
-        var familyId = saveFamily();
+        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
         saveInviteCode(familyId, LocalDateTime.now());
 
         var found = inviteCodeReader.findUsableByCode("a1b2c3").orElseThrow();
@@ -40,7 +39,7 @@ class InviteCodeReaderTest {
     @Covers("61:AC-4")
     @Test
     void 어느_가족의_것도_아닌_코드로_초대_코드를_찾으면_없다() {
-        saveInviteCode(saveFamily(), LocalDateTime.now());
+        saveInviteCode(FamilyRows.save(memberRepository, familyRepository).getId(), LocalDateTime.now());
 
         assertThat(inviteCodeReader.findUsableByCode("Z9Z9Z9")).isEmpty();
     }
@@ -48,7 +47,7 @@ class InviteCodeReaderTest {
     @Covers({"61:AC-4", "R-FAMILY-5"})
     @Test
     void 만료된_코드로_초대_코드를_찾으면_없다() {
-        saveInviteCode(saveFamily(), LocalDateTime.now().minusHours(25));
+        saveInviteCode(FamilyRows.save(memberRepository, familyRepository).getId(), LocalDateTime.now().minusHours(25));
 
         assertThat(inviteCodeReader.findUsableByCode(CODE)).isEmpty();
     }
@@ -56,7 +55,7 @@ class InviteCodeReaderTest {
     @Covers("61:AC-3")
     @Test
     void 소문자로_입력한_코드로_참여할_가족의_초대_코드를_찾는다() {
-        var familyId = saveFamily();
+        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
         saveInviteCode(familyId, LocalDateTime.now());
 
         var found = inviteCodeReader.findForJoin(familyId, "a1b2c3").orElseThrow();
@@ -67,8 +66,8 @@ class InviteCodeReaderTest {
     @Covers("61:AC-8")
     @Test
     void 다른_가족의_코드로_참여할_가족의_초대_코드를_찾으면_없다() {
-        saveInviteCode(saveFamily(), LocalDateTime.now());
-        var familyId = saveFamily();
+        saveInviteCode(FamilyRows.save(memberRepository, familyRepository).getId(), LocalDateTime.now());
+        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
         inviteCodeRepository.saveAndFlush(
             InviteCodeFixture.inviteCode()
                 .familyId(familyId)
@@ -82,7 +81,7 @@ class InviteCodeReaderTest {
     @Covers({"61:AC-8", "R-FAMILY-5"})
     @Test
     void 만료된_코드로_참여할_가족의_초대_코드를_찾으면_없다() {
-        var familyId = saveFamily();
+        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
         saveInviteCode(familyId, LocalDateTime.now().minusHours(25));
 
         assertThat(inviteCodeReader.findForJoin(familyId, CODE)).isEmpty();
@@ -91,7 +90,7 @@ class InviteCodeReaderTest {
     @Covers({"89:AC-2", "R-FAMILY-5"})
     @Test
     void 만료된_코드만_있는_가족에는_쓸_수_있는_코드가_없다() {
-        var familyId = saveFamily();
+        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
         saveInviteCode(familyId, LocalDateTime.now().minusHours(25));
 
         assertThat(inviteCodeReader.findUsable(familyId)).isEmpty();
@@ -105,18 +104,6 @@ class InviteCodeReaderTest {
                 .issuedAt(issuedAt)
                 .create()
         );
-    }
-
-    private Long saveFamily() {
-        var leaderId = memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
-
-        return familyRepository.saveAndFlush(
-            FamilyFixture.family()
-                .leaderId(leaderId)
-                .create()
-        ).getId();
     }
 
 }

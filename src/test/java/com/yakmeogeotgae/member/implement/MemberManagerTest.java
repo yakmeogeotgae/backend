@@ -3,9 +3,9 @@ package com.yakmeogeotgae.member.implement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -28,7 +28,7 @@ class MemberManagerTest {
 
         memberManager.update(memberId, "누나", ProfileIcon.ICON_3);
 
-        var saved = saved(memberId);
+        var saved = MemberRows.find(memberRepository, memberId);
         assertThat(saved.getNickname().value()).isEqualTo("누나");
         assertThat(saved.getProfileIcon()).isEqualTo(ProfileIcon.ICON_3);
     }
@@ -44,7 +44,7 @@ class MemberManagerTest {
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED)
             );
 
-        var saved = saved(memberId);
+        var saved = MemberRows.find(memberRepository, memberId);
         assertThat(saved.getNickname().value()).isEqualTo("콩이 누나");
         assertThat(saved.getProfileIcon()).isEqualTo(ProfileIcon.ICON_1);
     }
@@ -69,10 +69,6 @@ class MemberManagerTest {
                 .profileIcon(ProfileIcon.ICON_1)
                 .create()
         ).getId();
-    }
-
-    private Member saved(Long memberId) {
-        return memberRepository.findById(memberId).orElseThrow();
     }
 
 }

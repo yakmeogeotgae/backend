@@ -4,11 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.yakmeogeotgae.family.domain.InviteCode;
-import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.fixture.FamilyRows;
 import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
-import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -34,7 +33,7 @@ class InviteCodeManagerTest {
     @Covers({"60:AC-2", "R-FAMILY-4"})
     @Test
     void 초대_코드가_있는_가족에_발급하면_이전_코드_대신_새로_만든_코드가_남는다() {
-        Long familyId = saveFamily();
+        Long familyId = FamilyRows.save(memberRepository, familyRepository).getId();
         inviteCodeRepository.saveAndFlush(
             InviteCodeFixture.inviteCode()
                 .familyId(familyId)
@@ -58,7 +57,7 @@ class InviteCodeManagerTest {
     @Covers("R-FAMILY-4")
     @Test
     void 초대_코드가_있는_가족에_다시_발급하면_돌려준_코드가_DB에_남는다() {
-        var familyId = saveFamily();
+        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
         inviteCodeManager.issue(familyId);
 
         var reissued = inviteCodeManager.issue(familyId);
@@ -70,9 +69,9 @@ class InviteCodeManagerTest {
     @Covers("64:AC-5")
     @Test
     void 가족의_초대_코드를_지우면_그_가족의_행만_없어진다() {
-        var familyId = saveFamily();
+        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
         inviteCodeManager.issue(familyId);
-        var otherFamilyId = saveFamily();
+        var otherFamilyId = FamilyRows.save(memberRepository, familyRepository).getId();
         inviteCodeManager.issue(otherFamilyId);
 
         inviteCodeManager.delete(familyId);
@@ -84,21 +83,9 @@ class InviteCodeManagerTest {
     @Covers("64:AC-5")
     @Test
     void 초대_코드가_없는_가족의_초대_코드를_지워도_성공한다() {
-        var familyId = saveFamily();
+        var familyId = FamilyRows.save(memberRepository, familyRepository).getId();
 
         assertThatCode(() -> inviteCodeManager.delete(familyId)).doesNotThrowAnyException();
-    }
-
-    private Long saveFamily() {
-        Long leaderId = memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
-
-        return familyRepository.saveAndFlush(
-            FamilyFixture.family()
-                .leaderId(leaderId)
-                .create()
-        ).getId();
     }
 
 }

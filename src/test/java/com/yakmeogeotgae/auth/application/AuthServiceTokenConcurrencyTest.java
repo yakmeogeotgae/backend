@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.auth.application;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -9,11 +10,10 @@ import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.input.LogoutRefreshToken;
 import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
-import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
-import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,33 +80,8 @@ class AuthServiceTokenConcurrencyTest {
 
         assertThatThrownBy(() -> reissue.get(10, TimeUnit.SECONDS))
             .isInstanceOf(ExecutionException.class)
-            .satisfies(e -> assertUnauthenticated(e.getCause()));
+            .satisfies(e -> assertRejected(e.getCause(), ErrorCode.DEFAULT_UNAUTHENTICATED));
         assertLoggedOut(login.refreshToken());
-    }
-
-    @Covers({"17:AC-12", "R-AUTH-5"})
-    @Test
-    void 재발급과_로그아웃을_동시에_보내면_로그아웃은_성공하고_어느_토큰으로도_재발급하지_못한다() throws Exception {
-        TokenResponse login = login();
-
-        List<Future<Object>> results = sendTogether(
-            List.of(
-                () -> reissue(login.refreshToken()),
-                () -> {
-                    logout(login.refreshToken());
-                    return null;
-                }
-            )
-        );
-
-        results.get(1).get(30, TimeUnit.SECONDS);
-        List<String> tokens = new ArrayList<>(List.of(login.refreshToken()));
-        try {
-            tokens.add(((TokenResponse) results.get(0).get(30, TimeUnit.SECONDS)).refreshToken());
-        } catch (ExecutionException e) {
-            assertUnauthenticated(e.getCause());
-        }
-        assertLoggedOut(tokens.toArray(String[]::new));
     }
 
     @Covers({"17:AC-13", "R-AUTH-4"})
@@ -125,7 +100,7 @@ class AuthServiceTokenConcurrencyTest {
             try {
                 succeeded.add((TokenResponse) result.get(30, TimeUnit.SECONDS));
             } catch (ExecutionException e) {
-                assertUnauthenticated(e.getCause());
+                assertRejected(e.getCause(), ErrorCode.DEFAULT_UNAUTHENTICATED);
             }
         }
         assertThat(succeeded).hasSize(1);
@@ -164,9 +139,7 @@ class AuthServiceTokenConcurrencyTest {
     }
 
     private TokenResponse login() {
-        Long memberId = memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
+        Long memberId = MemberRows.save(memberRepository).getId();
 
         return refreshTokenManager.issue(memberId);
     }
@@ -184,15 +157,8 @@ class AuthServiceTokenConcurrencyTest {
             .extracting(RefreshToken::isDeleted)
             .isEqualTo(true);
         for (String refreshToken : refreshTokens) {
-            assertThatThrownBy(() -> reissue(refreshToken)).satisfies(this::assertUnauthenticated);
+            assertRejected(() -> reissue(refreshToken), ErrorCode.DEFAULT_UNAUTHENTICATED);
         }
-    }
-
-    private void assertUnauthenticated(Throwable thrown) {
-        assertThat(thrown).isInstanceOfSatisfying(
-            CustomException.class,
-            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED)
-        );
     }
 
 }

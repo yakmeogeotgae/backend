@@ -13,7 +13,7 @@ import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.auth.input.LoginCredential;
-import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -126,9 +126,7 @@ class AuthServiceTest {
     }
 
     private Long signedUpMember(SocialProvider provider, String providerMemberId) {
-        Long memberId = memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
+        Long memberId = MemberRows.save(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, provider, providerMemberId));
 
         return memberId;

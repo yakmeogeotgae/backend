@@ -1,20 +1,21 @@
 package com.yakmeogeotgae.family.application;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
-import com.yakmeogeotgae.family.input.NewFamily;
+import com.yakmeogeotgae.family.fixture.FamilyRows;
+import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
-import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @RequiredArgsConstructor
 class FamilyServiceMemberListTest {
 
+    private final FamilyManager familyManager;
     private final FamilyService familyService;
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
@@ -33,7 +35,7 @@ class FamilyServiceMemberListTest {
     void 가족장이_구성원_목록을_요청하면_구성원마다_닉네임과_프로필_아이콘과_가족장인지를_본다() {
         Long leaderId = saveMember("콩이 누나", ProfileIcon.ICON_1);
         Long memberId = saveMember("콩이 형", ProfileIcon.ICON_2);
-        Family family = createFamily(leaderId);
+        Family family = FamilyRows.create(familyManager, leaderId);
         FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
 
         FamilyWithMembers found = familyService.findMembers(leaderId, family.getId());
@@ -54,28 +56,10 @@ class FamilyServiceMemberListTest {
     @Covers("59:AC-3")
     @Test
     void 구성원이_아닌_회원이_구성원_목록을_요청하면_리소스를_찾을_수_없다고_거절한다() {
-        Family family = createFamily(saveMember());
-        Long outsiderId = saveMember();
+        Family family = FamilyRows.create(familyManager, MemberRows.save(memberRepository).getId());
+        Long outsiderId = MemberRows.save(memberRepository).getId();
 
-        assertRejectedAsNotFound(outsiderId, family.getId());
-    }
-
-    private void assertRejectedAsNotFound(Long memberId, Long familyId) {
-        assertThatThrownBy(() -> familyService.findMembers(memberId, familyId))
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
-            );
-    }
-
-    private Family createFamily(Long leaderId) {
-        return familyService.createFamily(leaderId, NewFamily.from("우리 가족"));
-    }
-
-    private Long saveMember() {
-        return memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
+        assertRejected(() -> familyService.findMembers(outsiderId, family.getId()), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     private Long saveMember(String nickname, ProfileIcon profileIcon) {

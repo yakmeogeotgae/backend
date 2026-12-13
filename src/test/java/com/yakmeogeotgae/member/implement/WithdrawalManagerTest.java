@@ -20,7 +20,7 @@ import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.member.input.NewMemberProfile;
 import com.yakmeogeotgae.member.input.NewSignUpConsent;
@@ -64,7 +64,7 @@ class WithdrawalManagerTest {
         assertThatThrownBy(() -> withdrawalManager.withdraw(newMember.getId(), Map.of()))
             .isInstanceOf(IllegalStateException.class);
 
-        Member remaining = memberRepository.findById(newMember.getId()).orElseThrow();
+        Member remaining = MemberRows.find(memberRepository, newMember.getId());
         assertThat(remaining.isActive()).isTrue();
         assertThat(remaining.getNickname().value()).isEqualTo("콩이 누나");
         assertThat(socialAccountRepository.count()).isOne();
@@ -85,7 +85,7 @@ class WithdrawalManagerTest {
         assertThat(familyRepository.findAll()).hasSize(2)
             .allMatch(Family::isDeleted);
         assertThat(inviteCodeRepository.findAll()).isEmpty();
-        assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
+        assertThat(MemberRows.find(memberRepository, memberId).isDeleted()).isTrue();
     }
 
     @Covers("65:AC-5")
@@ -95,14 +95,14 @@ class WithdrawalManagerTest {
         var aloneId = familyManager.create(memberId, "본가").getId();
         inviteCodeManager.issue(aloneId);
         var ledId = familyManager.create(memberId, "우리 가족").getId();
-        familyManager.join(ledId, memberRepository.saveAndFlush(MemberFixture.member().create()).getId());
+        familyManager.join(ledId, MemberRows.save(memberRepository).getId());
 
         assertThatThrownBy(() -> withdrawalManager.withdraw(memberId, Map.of())).isInstanceOfSatisfying(
             CustomException.class,
             e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FAMILY_NEXT_LEADER_REQUIRED)
         );
 
-        assertThat(memberRepository.findById(memberId).orElseThrow().isActive()).isTrue();
+        assertThat(MemberRows.find(memberRepository, memberId).isActive()).isTrue();
         assertThat(socialAccountRepository.count()).isOne();
         assertThat(refreshTokenRepository.findAll()).hasSize(1)
             .allMatch(RefreshToken::isActive);

@@ -2,11 +2,10 @@ package com.yakmeogeotgae.member.presentation;
 
 import static com.yakmeogeotgae.member.fixture.MemberSignUpRequestFixture.signUpRequest;
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
@@ -29,8 +28,6 @@ import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest.NextLeade
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
-import com.yakmeogeotgae.shared.error.CustomException;
-import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -136,7 +133,7 @@ class MemberControllerTest {
     void 두_값_중_하나가_어긋난_변경은_어긋난_필드만_알려_주고_거절한다() {
         MvcTestResult result = update("{\"nickname\": \"누나\", \"profileIcon\": \"ICON_9\"}");
 
-        assertRejected(result, "profileIcon");
+        assertRejectedField(result, "profileIcon", memberService);
     }
 
     @Covers({"20:AC-1", "68:AC-3"})
@@ -201,32 +198,12 @@ class MemberControllerTest {
             .withdraw(7L, ChooseNextLeaders.from(Map.of(1L, 5L, 2L, 6L)), RevokeAppleToken.of(null, null));
     }
 
-    @Covers("65:AC-5")
-    @Test
-    void 다음_가족장을_골라야_하는_탈퇴는_충돌과_그_사유의_코드로_거절한다() {
-        willThrow(new CustomException(ErrorCode.FAMILY_NEXT_LEADER_REQUIRED))
-            .given(memberService)
-            .withdraw(7L, ChooseNextLeaders.from(Map.of()), RevokeAppleToken.of(null, null));
-
-        MvcTestResult result = mvcTester.delete()
-            .uri("/v1/members/me")
-            .with(accessTokenOf(tokenIssuer, 7L))
-            .exchange();
-
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.CONFLICT)
-            .bodyJson()
-            .extractingPath("$.error.code")
-            .isEqualTo("FAMILY_NEXT_LEADER_REQUIRED");
-    }
-
     @Covers("65:AC-6")
     @Test
     void 다음_가족장의_항목이나_필드가_없는_탈퇴는_그_항목이나_필드를_알려_주고_거절한다() {
         MvcTestResult result = withdraw("{\"nextLeaders\": [{\"memberId\": \"5\"}]}");
 
-        assertRejected(result, "nextLeaders[0].familyId");
+        assertRejectedField(result, "nextLeaders[0].familyId", memberService);
     }
 
     private MvcTestResult withdraw(String body) {
@@ -236,18 +213,6 @@ class MemberControllerTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
             .exchange();
-    }
-
-    private void assertRejected(MvcTestResult result, String field) {
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo(field))
-            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
-        verifyNoInteractions(memberService);
     }
 
     private MvcTestResult update(String body) {

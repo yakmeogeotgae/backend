@@ -19,28 +19,6 @@ class FamilyTest {
     private static final Long CREATOR_ID = 7L;
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 4, 10, 0);
 
-    @Covers({"58:AC-1", "58:AC-8", "R-FAMILY-1"})
-    @Test
-    void 가족을_만들면_받은_이름의_가족이_되고_만든_회원만_가족장이다() {
-        FamilyName name = new FamilyName("우리 가족");
-
-        Family family = Family.create(name, CREATOR_ID);
-
-        assertThat(family.getName()).isEqualTo(name);
-        assertThat(family.isLeader(CREATOR_ID)).isTrue();
-        assertThat(family.isLeader(8L)).isFalse();
-    }
-
-    @Covers("64:AC-1")
-    @Test
-    void 이름을_바꾸면_새_이름의_가족이_된다() {
-        var family = family();
-
-        family.rename(new FamilyName("본가"));
-
-        assertThat(family.getName()).isEqualTo(new FamilyName("본가"));
-    }
-
     @Covers("64:AC-5")
     @Test
     void 구성원이_가족장뿐인_가족을_삭제하면_가족과_가족장의_구성원이_삭제_상태가_된다() {

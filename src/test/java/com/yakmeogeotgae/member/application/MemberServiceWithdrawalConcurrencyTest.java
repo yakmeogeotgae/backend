@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.member.application;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -14,7 +15,7 @@ import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.fixture.MemberRows;
 import com.yakmeogeotgae.member.implement.MemberManager;
 import com.yakmeogeotgae.member.implement.WithdrawalManager;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -23,7 +24,6 @@ import com.yakmeogeotgae.member.input.RevokeAppleToken;
 import com.yakmeogeotgae.member.input.UpdateMemberProfile;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
-import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -144,9 +144,7 @@ class MemberServiceWithdrawalConcurrencyTest {
 
     /** 가입처럼 회원과 소셜 계정을 함께 저장한다. 탈퇴는 소셜 계정을 지우고 돌려준다. */
     private Long saveMember() {
-        Long memberId = memberRepository.saveAndFlush(
-            MemberFixture.member().create()
-        ).getId();
+        Long memberId = MemberRows.save(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));
         return memberId;
     }
@@ -160,7 +158,7 @@ class MemberServiceWithdrawalConcurrencyTest {
     }
 
     private void assertWithdrawn(Long memberId) {
-        Member member = memberRepository.findById(memberId).orElseThrow();
+        Member member = MemberRows.find(memberRepository, memberId);
 
         assertThat(member.isDeleted()).isTrue();
         assertThat(member.getNickname()).isNull();
@@ -175,13 +173,6 @@ class MemberServiceWithdrawalConcurrencyTest {
             assertThatThrownBy(() -> reissue(refreshToken))
                 .satisfies(e -> assertRejected(e, ErrorCode.DEFAULT_UNAUTHENTICATED));
         }
-    }
-
-    private void assertRejected(Throwable thrown, ErrorCode errorCode) {
-        assertThat(thrown).isInstanceOfSatisfying(
-            CustomException.class,
-            e -> assertThat(e.getErrorCode()).isEqualTo(errorCode)
-        );
     }
 
 }

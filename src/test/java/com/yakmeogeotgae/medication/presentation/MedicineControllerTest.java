@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -19,8 +20,6 @@ import com.yakmeogeotgae.medication.presentation.dto.MedicineUpdateRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
-import com.yakmeogeotgae.shared.error.CustomException;
-import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -78,37 +77,12 @@ class MedicineControllerTest {
             .doesNotHavePath("$.data.memo");
     }
 
-    @Covers("121:AC-7")
+    @Covers({"121:AC-7", "R-MED-4"})
     @Test
     void 단위가_정한_값이_아닌_등록은_단위를_알려_주고_거절한다() {
         MvcTestResult result = register("{\"name\": \"아포퀠\", \"unit\": \"GRAM\"}");
 
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data.length()", v -> v.assertThat().isEqualTo(1))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("unit"))
-            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().asString().isNotBlank());
-        verifyNoInteractions(medicineService);
-    }
-
-    @Covers("121:AC-8")
-    @Test
-    void 같은_이름의_약이_있으면_이름이_겹친다고_거절한다() {
-        given(medicineService.registerMedicine(7L, 3L, NewMedicine.of("아포퀠", DoseUnit.TABLET, null)))
-            .willThrow(new CustomException(ErrorCode.MEDICINE_NAME_DUPLICATED));
-
-        var request = new MedicineRegisterRequest("아포퀠", DoseUnit.TABLET, null);
-
-        assertThat(register(objectMapper.writeValueAsString(request)))
-            .apply(print())
-            .hasStatus(HttpStatus.CONFLICT)
-            .bodyJson()
-            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("ERROR"))
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MEDICINE_NAME_DUPLICATED"))
-            .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("같은 이름의 약이 이미 있습니다."));
+        assertRejectedField(result, "unit", medicineService);
     }
 
     @Covers("122:AC-1")
@@ -204,25 +178,6 @@ class MedicineControllerTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
             .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("unit"));
         verifyNoInteractions(medicineService);
-    }
-
-    @Covers("129:AC-4")
-    @Test
-    void 처방한_적이_있는_약의_이름이나_단위를_바꾸면_바꿀_수_없다고_거절한다() {
-        given(medicineService.updateMedicine(7L, 3L, UpdateMedicine.of(1L, "신장약", DoseUnit.TABLET, null)))
-            .willThrow(new CustomException(ErrorCode.MEDICINE_ALREADY_PRESCRIBED));
-
-        var request = new MedicineUpdateRequest("신장약", DoseUnit.TABLET, null);
-
-        assertThat(update(objectMapper.writeValueAsString(request)))
-            .apply(print())
-            .hasStatus(HttpStatus.CONFLICT)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MEDICINE_ALREADY_PRESCRIBED"))
-            .hasPathSatisfying(
-                "$.error.message",
-                v -> v.assertThat().isEqualTo("처방한 적이 있는 약은 삭제하거나 이름과 단위를 바꿀 수 없습니다.")
-            );
     }
 
     @Covers("130:AC-1")

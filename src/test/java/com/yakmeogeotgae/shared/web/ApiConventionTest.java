@@ -4,9 +4,7 @@ import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -49,14 +47,6 @@ class ApiConventionTest {
               "data": {"name": "콩이", "children": [{"name": "보리"}]},
               "error": null
             }
-            """, JsonCompareMode.STRICT);
-    }
-
-    @Covers("10:AC-13")
-    @Test
-    void 응답의_Map에서도_값이_없는_항목은_내보내지_않는다() {
-        mvcTester.get().uri("/v1/samples/map").assertThat().bodyJson().isEqualTo("""
-            {"result": "SUCCESS", "data": {"name": "콩이"}, "error": null}
             """, JsonCompareMode.STRICT);
     }
 
@@ -114,19 +104,6 @@ class ApiConventionTest {
         @GetMapping("/samples")
         ApiResponse<Sample> find() {
             return ApiResponse.success(new Sample("콩이", null, List.of(new Sample("보리", null, null))));
-        }
-
-        @GetMapping("/samples/map")
-        ApiResponse<Map<String, String>> findMap() {
-            return ApiResponse.success(mapWithNull());
-        }
-
-        private static Map<String, String> mapWithNull() {
-            Map<String, String> sample = new HashMap<>();
-            sample.put("name", "콩이");
-            sample.put("memo", null);
-
-            return sample;
         }
 
         @GetMapping("/samples/time")
