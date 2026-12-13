@@ -66,10 +66,10 @@ public class PrescriptionManager {
         return prescription;
     }
 
-    /** 반려동물의 처방을 수정한다. 처방과 복용 시각을 함께 바꾼다. 며칠마다의 기준일은 다음에 먹일 날이다. */
+    /** 반려동물의 진행 중인 처방을 수정한다. 처방과 복용 시각을 함께 바꾼다. 며칠마다의 기준일은 다음에 먹일 날이다. */
     @Transactional
     public Prescription update(Long petId, UpdatePrescription updatePrescription) {
-        Prescription prescription = prescriptionReader.findOfPet(petId, updatePrescription.prescriptionId());
+        Prescription prescription = prescriptionReader.findActive(petId, updatePrescription.prescriptionId());
         RepeatRule repeatRule = new RepeatRule(
             updatePrescription.repeatType(),
             updatePrescription.weekdays(),

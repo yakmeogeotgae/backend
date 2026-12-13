@@ -309,6 +309,26 @@ class PrescriptionManagerTest {
             .satisfies(prescription -> assertThat(prescription.getEndDate()).isNull());
     }
 
+    @Covers("125:AC-17")
+    @Test
+    void 종료한_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
+        var familyId = saveFamily();
+        var petId = savePet(familyId);
+        var prescriptionId = savePrescription(petId, saveMedicine(familyId));
+        prescriptionManager.end(petId, prescriptionId);
+        var update = update(prescriptionId, RepeatType.EVERY_N_DAYS, 2, LocalDate.now().plusDays(1));
+
+        assertThatThrownBy(() -> prescriptionManager.update(petId, update))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+        assertThat(prescriptionRepository.findById(prescriptionId)).get()
+            .satisfies(
+                prescription -> assertThat(prescription.getRepeatRule().repeatType()).isEqualTo(RepeatType.DAILY)
+            );
+    }
+
     @Covers("125:AC-9")
     @Test
     void 수정이_거절되면_처방과_복용_시각이_바뀌지_않는다() {
