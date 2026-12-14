@@ -10,9 +10,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
-/**
- * 인증이 필요한 경로에 인증 없이 온 요청을 401로 거절한다. 응답은 전역 예외 처리기가 쓰므로 다른 오류와 같은 모양이고, 401을 쓰는 곳은 여기 하나다.
- */
+/** 응답은 전역 예외 처리기가 쓰게 해 다른 오류와 모양을 같게 한다. */
 @RequiredArgsConstructor
 class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
 

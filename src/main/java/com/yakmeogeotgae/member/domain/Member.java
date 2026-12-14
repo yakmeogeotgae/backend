@@ -25,7 +25,7 @@ public class Member extends BaseEntity {
     @Column(length = 30)
     private ProfileIcon profileIcon;
 
-    /** 가입 동의를 마쳐야 회원이 된다(R-MEMBER-1). 동의는 만들어질 때 이미 확인됐다. */
+    /** 동의는 만들어질 때 이미 확인됐다. */
     public static Member signUp(Nickname nickname, ProfileIcon profileIcon, SignUpConsent consent) {
         requireNonNull(consent, "consent");
 
@@ -45,7 +45,7 @@ public class Member extends BaseEntity {
         this.profileIcon = requireNonNull(profileIcon, "profileIcon");
     }
 
-    /** 닉네임과 프로필 아이콘을 남기지 않는다. 행은 남아 이 회원이 남긴 기록이 가리킨다(R-MEMBER-4). */
+    /** 행은 남긴다. 이 회원이 남긴 기록이 가리킨다. */
     public void withdraw(LocalDateTime now) {
         delete(now);
         this.nickname = null;

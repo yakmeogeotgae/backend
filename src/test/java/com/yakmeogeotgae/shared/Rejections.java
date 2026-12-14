@@ -12,7 +12,6 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** 거절을 확인하는 도우미. */
 public final class Rejections {
 
     private Rejections() {
@@ -29,7 +28,6 @@ public final class Rejections {
         );
     }
 
-    /** 도메인 객체가 그 필드의 입력 검증 오류로 거절한다. */
     public static void assertRejectedField(ThrowingCallable call, String field) {
         assertThatThrownBy(call).isInstanceOfSatisfying(CustomException.class, e -> {
             assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
@@ -38,7 +36,6 @@ public final class Rejections {
         });
     }
 
-    /** 요청이 그 필드의 검증 오류로 거절되고, 응용 계층의 대역은 불리지 않는다. */
     public static void assertRejectedField(MvcTestResult result, String field, Object service) {
         assertThat(result)
             .apply(print())

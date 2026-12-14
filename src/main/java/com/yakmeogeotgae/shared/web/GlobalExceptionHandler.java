@@ -120,11 +120,6 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, null, headers, status, request);
     }
 
-    /**
-     * 부모가 만든 표준 예외의 응답(깨진 본문, 타입 불일치, 없는 경로, 지원하지 않는 메서드 등)의 본문을 {@link ApiResponse}로 바꾼다. 상태에 맞는
-     * 공통 오류 코드가 없으면 400대는
-     * {@code DEFAULT_MALFORMED_REQUEST}, 그 밖은 {@code DEFAULT_INTERNAL_ERROR}의 코드를 붙이고 상태는 그대로 둔다.
-     */
     @Override
     protected @Nullable ResponseEntity<Object> handleExceptionInternal(
         @NonNull Exception ex,
@@ -177,7 +172,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         );
     }
 
-    /** 중첩된 필드는 점으로 잇는다. 목록의 순번은 이름이 없어 뺀다. */
+    /** 목록의 순번은 이름이 없어 뺀다. */
     private static String fieldOf(MismatchedInputException cause) {
         return cause.getPath()
             .stream()

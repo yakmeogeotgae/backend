@@ -11,12 +11,8 @@ import org.springframework.test.context.ContextCustomizerFactory;
 import org.springframework.test.context.MergedContextConfiguration;
 
 /**
- * 모든 Spring 테스트에서 실제 소셜 로그인 클라이언트와 Apple 토큰 해지의 클라이언트를 {@link FakeSocialTokenClients}로 바꾼다.
- * {@code META-INF/spring.factories}에 등록한다.
- *
- * <p>
- * 모든 테스트가 같은 방법으로 바꿔서 설정이 같은 테스트끼리 컨텍스트를 다시 쓴다. 테스트 클래스마다 대역이나 설정을 따로 넣으면 컨텍스트가 클래스마다 생기고, 컨텍스트마다 DB 연결을
- * 붙잡아 PostgreSQL의 연결 한도를 넘는다.
+ * {@code META-INF/spring.factories}에 등록한다. 테스트 클래스마다 대역이나 설정을 따로 넣으면 컨텍스트가 클래스마다 생기고, 컨텍스트마다 DB 연결을 붙잡아 PostgreSQL의 연결
+ * 한도를 넘는다. 그래서 모든 테스트가 같은 방법으로 클라이언트를 fake로 바꾼다.
  */
 class FakeSocialTokenClientsContextCustomizerFactory implements ContextCustomizerFactory {
 

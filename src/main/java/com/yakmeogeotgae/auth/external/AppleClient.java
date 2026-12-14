@@ -32,13 +32,6 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * 앱이 Apple 로그인으로 받은 ID 토큰(JWT)을 확인한다. 서명은 Apple의 공개 키로, 발급자, 대상(앱 ID), 만료를 확인하고 {@code sub}를 돌려준다. 공개 키의 목록은 확인할
- * 때마다 조회한다. 이메일과 이름은 받지 않는다(MEM-12).
- *
- * <p>
- * 탈퇴할 때는 인가 코드를 Apple 토큰으로 바꾸고 받은 Apple 리프레시 토큰을 해지한다. 두 요청의 클라이언트 시크릿은 요청마다 만든다. Apple의 토큰은 저장하지 않는다.
- */
 @Component
 public class AppleClient implements SocialTokenClient, AppleAuthorizationClient {
 
@@ -77,7 +70,6 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
         return SocialProvider.APPLE;
     }
 
-    /** Apple 회원 ID를 돌려준다. 토큰을 확인하지 못하면 로그인이 필요하다고, Apple의 공개 키를 조회하지 못하면 쓸 수 없다고 거절한다. */
     @Override
     public String verify(String idToken) {
         return identify(idToken).appleMemberId();
@@ -122,7 +114,7 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
         return response.refreshToken();
     }
 
-    // Apple의 4xx 거절은 원인으로 남기지 않는다. 그 응답에는 요청한 값에 대한 Apple의 판단이 들어 있다. 5xx와 연결 실패는 원인으로 남긴다.
+    // Apple의 4xx 거절은 원인으로 남기지 않는다. 그 응답에는 요청한 값에 대한 Apple의 판단이 들어 있다.
     private <T> T post(String path, MultiValueMap<String, String> form, Class<T> responseType) {
         try {
             return restClient.post()

@@ -40,7 +40,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.test.json.JsonContent;
 import tools.jackson.databind.ObjectMapper;
 
-/** 가족 돌봄 여정. 초대받아 참여한 가족에서 반려동물의 약을 걸고 종료하는 흐름, 가족장의 탈퇴, 삭제한 가족의 안내를 확인한다. 카카오는 fake다. */
 @E2ETest
 @RequiredArgsConstructor
 class FamilyJourneyE2ETest {
@@ -197,7 +196,6 @@ class FamilyJourneyE2ETest {
         return dataOf(objectMapper, body, SignUpResponse.class);
     }
 
-    /** 가족장이 가족과 초대 코드를 만들고 다른 회원이 참여한 뒤, 가족의 id를 돌려준다. */
     private Long createFamilyOfTwo(String leader, String invitee, String name) {
         var create = new FamilyCreateRequest(name);
         var created = requests.send(HttpMethod.POST, "/v1/families", leader, requests.json(create), 201);

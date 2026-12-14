@@ -9,7 +9,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-/** 매 테스트 전에 모든 테이블을 비운다. 로컬은 H2, CI는 PostgreSQL이라 두 DB의 문법을 쓴다(ADR-0004). */
+/** 로컬은 H2, CI는 PostgreSQL이라 두 DB의 문법을 쓴다. */
 public class DatabaseCleaner implements BeforeEachCallback {
 
     @Override

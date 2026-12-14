@@ -5,7 +5,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.regex.Pattern;
 
-/** 가족의 약 목록에 붙이는 약 이름. 규칙은 {@code policy/prescription.md}의 RX-16이다. 숫자와 기호를 쓸 수 있다. */
 @Embeddable
 public record MedicineName(
     @Column(name = "name", nullable = false, length = MedicineName.MAX_LENGTH)

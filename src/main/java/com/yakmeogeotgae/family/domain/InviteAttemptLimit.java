@@ -14,7 +14,6 @@ import java.util.Map;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/** 초대 코드를 여러 번 틀린 회원의 입력을 잠시 막는 것(R-FAMILY-11). 회원마다 하나이고, 회원은 연관관계 없이 ID로 가리킨다. */
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 public class InviteAttemptLimit extends BaseEntity {
@@ -36,10 +35,7 @@ public class InviteAttemptLimit extends BaseEntity {
         return limit;
     }
 
-    /**
-     * 이번 틀린 입력을 반영한다. 이전의 틀린 입력 가운데 세는 시간이 지난 것은 삭제하고, 남은 것과 이번 것을 합쳐 정한 횟수가 되면 풀리는 시각을 정한다.
-     * 이번 틀린 입력의 저장은 부르는 쪽이 한다.
-     */
+    /** 이번 틀린 입력의 저장은 부르는 쪽이 한다. */
     public void recordFailedAttempt(List<FailedAttempt> previousAttempts, LocalDateTime now) {
         requireNonNull(now, "now");
 
@@ -56,7 +52,6 @@ public class InviteAttemptLimit extends BaseEntity {
         }
     }
 
-    /** 제한에 걸려 있으면 풀리는 시각을 담아 거절한다. */
     public void validateAllowed(LocalDateTime now) {
         if (blockedUntil != null && now.isBefore(blockedUntil)) {
             throw CustomException.withData(

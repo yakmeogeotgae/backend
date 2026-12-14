@@ -20,7 +20,6 @@ public class DoseManager {
     private final DoseRepository doseRepository;
     private final PrescriptionReader prescriptionReader;
 
-    /** 오늘이 먹이는 날인 진행 중인 처방의 복용 시각마다 오늘의 복용을 만든다. 이미 있는 복용은 다시 만들지 않는다(R-MED-26). */
     @Transactional
     public void scheduleToday() {
         LocalDate today = LocalDate.now();
@@ -33,7 +32,6 @@ public class DoseManager {
         doseRepository.saveAll(doses);
     }
 
-    /** 처방의 오늘 복용 가운데 그 시각 뒤의 것을 만든다. 처방을 걸 때 부른다(R-MED-7, R-MED-26). */
     @Transactional
     public void scheduleRestOfToday(Prescription prescription, LocalDateTime now) {
         LocalDate today = now.toLocalDate();
@@ -49,7 +47,6 @@ public class DoseManager {
         doseRepository.saveAll(doses);
     }
 
-    /** 처방의 복용 시각마다 그날의 복용을 만든다. 이미 있는 복용은 뺀다(R-MED-26). */
     private List<Dose> newDoses(List<Long> prescriptionIds, LocalDate date) {
         Set<DoseKey> scheduled = findScheduled(prescriptionIds, date);
 
@@ -60,7 +57,6 @@ public class DoseManager {
             .toList();
     }
 
-    /** 그날의 복용 가운데 이미 있는 것을 찾는다. */
     private Set<DoseKey> findScheduled(List<Long> prescriptionIds, LocalDate date) {
         return doseRepository
             .findScheduledBetween(
@@ -74,7 +70,6 @@ public class DoseManager {
             .collect(Collectors.toSet());
     }
 
-    /** 복용을 구별하는 값. 한 처방의 같은 예정 시각에는 복용이 하나다(R-MED-26). */
     private record DoseKey(
         Long prescriptionId,
         LocalDateTime scheduledAt

@@ -5,7 +5,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.regex.Pattern;
 
-/** 가족에 붙이는 이름. 규칙은 {@code policy/family.md}의 FAM-10이고, 문자의 규칙은 {@code policy/member.md}의 MEM-8이다. */
 @Embeddable
 public record FamilyName(
     @Column(name = "name", nullable = false, length = FamilyName.MAX_LENGTH)
@@ -15,7 +14,6 @@ public record FamilyName(
     static final int MAX_LENGTH = 30;
 
     private static final String FIELD = "name";
-    // 글자 사이의 띄어쓰기는 ASCII 공백 하나다. 앞뒤와 연속한 공백은 만들기 전에 정리한다.
     private static final Pattern ALLOWED = Pattern.compile("[가-힣A-Za-z0-9]+( [가-힣A-Za-z0-9]+)*");
     private static final Pattern SPACES = Pattern.compile(" +");
 

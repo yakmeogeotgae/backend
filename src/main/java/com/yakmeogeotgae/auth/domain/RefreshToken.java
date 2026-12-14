@@ -12,7 +12,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 기기 하나의 로그인을 잇는 리프레시 토큰. 원문이 아닌 해시만 저장한다. */
+/** 기기 하나의 로그인을 잇는 리프레시 토큰. */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -36,7 +36,6 @@ public class RefreshToken extends BaseEntity {
         return refreshToken;
     }
 
-    /** 새 토큰으로 바꾸고 앞의 것을 직전의 것으로 남긴다. 로그아웃하거나 해지한 로그인은 거절한다. */
     public void reissue(String refreshTokenHash) {
         if (isDeleted()) {
             throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
@@ -51,7 +50,6 @@ public class RefreshToken extends BaseEntity {
         delete(now);
     }
 
-    /** 이 로그인을 더 쓸 수 없게 한다. 회원이 탈퇴할 때 모든 로그인을 해지한다. */
     public void revoke(LocalDateTime now) {
         delete(now);
     }

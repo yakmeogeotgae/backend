@@ -11,12 +11,8 @@ import org.springframework.test.context.MergedContextConfiguration;
 import org.springframework.util.StringUtils;
 
 /**
- * 모든 Spring 테스트의 DB를 정한다. {@code META-INF/spring.factories}에 등록한다.
- *
- * <p>
- * 테스트는 스키마를 새로 만들고 데이터를 지운다. 그래서 가장 높은 우선순위로 넣어, 앱의 DB 접속 정보({@code SPRING_DATASOURCE_*})가 있는
- * 셸에서도 그 DB를 쓰지 않는다. 기본은 H2(PostgreSQL 모드)와 JPA의 스키마이고(ADR-0004), 외부 DB는 {@code TEST_DB_URL},
- * {@code TEST_DB_USERNAME}, {@code TEST_DB_PASSWORD}로만 받아 Flyway의 스키마를 검증한다. CI가 이 방법을 쓴다.
+ * {@code META-INF/spring.factories}에 등록한다. 테스트는 스키마를 새로 만들고 데이터를 지운다. 그래서 테스트의 DB 설정을 가장 높은 우선순위로 넣어, 앱의 DB 접속
+ * 정보({@code SPRING_DATASOURCE_*})가 있는 셸에서도 그 DB를 쓰지 않는다. 외부 DB는 {@code TEST_DB_*}로만 받으며 CI가 이 방법을 쓴다.
  */
 class TestDatabaseContextCustomizerFactory implements ContextCustomizerFactory {
 

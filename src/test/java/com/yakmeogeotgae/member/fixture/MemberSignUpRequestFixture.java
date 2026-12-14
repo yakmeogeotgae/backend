@@ -4,7 +4,6 @@ import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.presentation.dto.MemberSignUpRequest;
 
-/** 가입 요청. 동의 세 항목은 모두 동의한 값이다. */
 public final class MemberSignUpRequestFixture {
 
     private SocialProvider provider = SocialProvider.KAKAO;

@@ -39,7 +39,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** 같은 회원의 탈퇴와 다른 요청이 겹치는 경우. */
 @IntegrationTest
 @RequiredArgsConstructor
 class MemberServiceWithdrawalConcurrencyTest {
@@ -142,7 +141,7 @@ class MemberServiceWithdrawalConcurrencyTest {
         });
     }
 
-    /** 가입처럼 회원과 소셜 계정을 함께 저장한다. 탈퇴는 소셜 계정을 지우고 돌려준다. */
+    /** 탈퇴는 소셜 계정을 지우고 돌려주므로 함께 저장한다. */
     private Long saveMember() {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));

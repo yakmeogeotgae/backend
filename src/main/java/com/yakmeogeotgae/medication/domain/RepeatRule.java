@@ -11,28 +11,21 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-/**
- * 처방의 약을 먹이는 날을 정하는 반복 일정(R-MED-21). 방식이 쓰는 값만 가지고, 쓰지 않는 값은 버린다. 며칠마다의 하한 2일과 날짜의 범위 1~31일은 티켓 담당자의
- * 결정이다(#123).
- */
+/** 방식이 쓰지 않는 값은 {@code null}이다. */
 @Embeddable
 public record RepeatRule(
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     RepeatType repeatType,
 
-    /** 요일 지정의 요일. 월요일부터 한 번씩 있다. */
     @Convert(converter = WeekdaysConverter.class)
     @Column(length = 70)
     List<DayOfWeek> weekdays,
 
-    /** 며칠마다의 날수. */
     Integer intervalDays,
 
-    /** 며칠마다의 기준일. 이 날부터 날수를 센다. */
     LocalDate intervalStartDate,
 
-    /** 매달 같은 날의 날짜. */
     Integer dayOfMonth
 ) {
 
@@ -51,7 +44,6 @@ public record RepeatRule(
         dayOfMonth = repeatType == RepeatType.MONTHLY ? validDayOfMonth(dayOfMonth) : null;
     }
 
-    /** 그날이 먹이는 날인지 답한다. 매달 같은 날은 고른 날짜가 없는 달이면 마지막 날이 먹이는 날이다(RX-11). */
     public boolean includes(LocalDate date) {
         return switch (repeatType) {
             case WEEKDAYS -> weekdays.contains(date.getDayOfWeek());
@@ -61,12 +53,10 @@ public record RepeatRule(
         };
     }
 
-    /** 며칠마다의 기준일이 그날이거나 그 앞인지 답한다. 다른 방식은 기준일이 없어 아니다. */
     public boolean countsFromOnOrBefore(LocalDate date) {
         return intervalStartDate != null && !intervalStartDate.isAfter(date);
     }
 
-    /** 기준일이 그날인 반복 일정을 만든다. 며칠마다가 아니면 기준일이 없어 같은 일정이다. */
     public RepeatRule countingFrom(LocalDate date) {
         return new RepeatRule(repeatType, weekdays, intervalDays, date, dayOfMonth);
     }

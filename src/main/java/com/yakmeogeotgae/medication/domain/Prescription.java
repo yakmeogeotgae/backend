@@ -16,7 +16,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 반려동물에게 건 약. 반려동물과 약은 연관관계 없이 ID로만 가리킨다. */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -34,7 +33,7 @@ public class Prescription extends BaseEntity {
     @Column(nullable = false)
     private LocalDate startDate;
 
-    /** 계속 먹이는 약이면 null이다(RX-5). */
+    /** 계속 먹이는 약이면 null이다. */
     private LocalDate endDate;
 
     @Enumerated(EnumType.STRING)
@@ -44,10 +43,7 @@ public class Prescription extends BaseEntity {
     /** 종료하지 않은 처방이면 null이다. */
     private LocalDateTime endedAt;
 
-    /**
-     * 반려동물에게 약을 건다. 복용 시각은 하나 이상이고 같은 시각이 없다(R-MED-5). 시작일은 오늘보다 앞이 아니고(R-MED-19), 끝나는 날은 시작일보다 앞이 아니다
-     * (R-MED-20). 복용 시각은 검사만 하고 갖지 않는다. 복용 시각은 {@link PrescriptionDoseTime}이 가진다.
-     */
+    /** 복용 시각은 검사만 하고 갖지 않는다. 복용 시각은 {@link PrescriptionDoseTime}이 가진다. */
     public static Prescription prescribe(
         Long petId,
         Long medicineId,
@@ -74,10 +70,7 @@ public class Prescription extends BaseEntity {
         return prescription;
     }
 
-    /**
-     * 반복 일정, 끝나는 날을 바꾼다. 반려동물, 약, 시작일은 바꾸지 않는다. 복용 시각은 하나 이상이고 같은 시각이 없다(R-MED-5). 끝나는 날은 오늘보다 앞이 아니고(R-MED-22)
-     * 시작일보다 앞이 아니다(R-MED-20). 며칠마다의 기준일은 오늘보다 뒤다(R-MED-23). 복용 시각은 검사만 하고 갖지 않는다.
-     */
+    /** 복용 시각은 검사만 하고 갖지 않는다. */
     public void update(RepeatRule repeatRule, List<DoseTime> doseTimes, LocalDate endDate, LocalDate today) {
         requireNonNull(repeatRule, "repeatRule");
         requireNonNull(doseTimes, "doseTimes");
@@ -88,7 +81,6 @@ public class Prescription extends BaseEntity {
         this.endDate = endDate;
     }
 
-    /** 처방을 종료한다. 처방과 걸 때 정한 값은 남는다(R-MED-9). */
     public void end(LocalDateTime now) {
         requireNonNull(now, "now");
 
@@ -96,7 +88,6 @@ public class Prescription extends BaseEntity {
         this.endedAt = now;
     }
 
-    /** 종료한 처방을 다시 활성화한다. 다음 날부터 새로 시작해, 시작일과 며칠마다의 기준일이 다음 날이고 그보다 앞인 끝나는 날은 남지 않는다(R-MED-25). */
     public void reactivate(LocalDate today) {
         requireNonNull(today, "today");
         LocalDate newStartDate = today.plusDays(1);
@@ -110,7 +101,6 @@ public class Prescription extends BaseEntity {
         this.repeatRule = repeatRule.countingFrom(newStartDate);
     }
 
-    /** 그날이 먹이는 날인지 답한다. 시작일과 끝나는 날 안이고 반복 일정에 맞는 날이다(R-MED-26). */
     public boolean isDoseDay(LocalDate date) {
         boolean beforeStart = date.isBefore(startDate);
         boolean afterEnd = endDate != null && date.isAfter(endDate);

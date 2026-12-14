@@ -9,7 +9,7 @@ import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
 
-/** 반려동물에게 거는 처방. 반복 방식의 값(요일, 날수, 날짜)은 그 방식이 쓰는 것만 의미가 있다. */
+/** 반복 방식의 값(요일, 날수, 날짜)은 그 방식이 쓰는 것만 의미가 있다. */
 @Builder(access = AccessLevel.PRIVATE)
 public record NewPrescription(
     Long medicineId,
@@ -44,7 +44,6 @@ public record NewPrescription(
             .build();
     }
 
-    /** 하루 중 먹이는 시각과 그 시각의 양. */
     @Builder(access = AccessLevel.PRIVATE)
     public record NewDoseTime(
         LocalTime time,

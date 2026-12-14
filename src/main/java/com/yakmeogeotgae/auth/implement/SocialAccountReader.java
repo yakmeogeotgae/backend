@@ -14,7 +14,6 @@ public class SocialAccountReader {
 
     private final SocialAccountRepository socialAccountRepository;
 
-    /** 가입한 소셜 계정의 회원 식별자를 찾는다. 가입하지 않았거나 삭제한 계정이면 거절한다. */
     public Long findMemberId(SocialIdentity identity) {
         return socialAccountRepository.findByProviderAndProviderMemberIdAndStatus(
             identity.provider(),

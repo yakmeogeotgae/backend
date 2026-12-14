@@ -2,7 +2,6 @@ package com.yakmeogeotgae.auth.implement;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 
-/** 소셜 로그인 제공자 하나의 토큰 확인. 외부 연동 계층이 제공자마다 구현한다(ADR-0010). */
 public interface SocialTokenClient {
 
     SocialProvider provider();

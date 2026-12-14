@@ -4,7 +4,7 @@ import java.security.SecureRandom;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
-/** 초대 코드의 코드를 만든다. 영문 대문자와 숫자로 된 6자리다. 코드를 아는 사람이 가족에 참여하므로 추측하기 어려운 난수를 쓴다. */
+/** 코드를 아는 사람이 가족에 참여하므로 추측하기 어려운 난수를 쓴다. */
 @Component
 public class InviteCodeGenerator {
 

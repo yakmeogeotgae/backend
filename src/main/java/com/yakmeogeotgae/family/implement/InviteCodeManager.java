@@ -15,7 +15,6 @@ public class InviteCodeManager {
     private final InviteCodeRepository inviteCodeRepository;
     private final InviteCodeGenerator inviteCodeGenerator;
 
-    /** 가족의 초대 코드를 새 코드로 발급한다. 초대 코드가 이미 있으면 다시 발급해 이전 코드를 남기지 않는다(R-FAMILY-4). */
     @Transactional
     public InviteCode issue(Long familyId) {
         String code = inviteCodeGenerator.generate();
@@ -30,7 +29,6 @@ public class InviteCodeManager {
             .orElseGet(() -> inviteCodeRepository.save(InviteCode.issue(familyId, code, now)));
     }
 
-    /** 가족의 초대 코드 행을 지운다. 초대 코드가 없으면 아무것도 하지 않는다. */
     public void delete(Long familyId) {
         inviteCodeRepository.findByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE)
             .ifPresent(inviteCodeRepository::delete);

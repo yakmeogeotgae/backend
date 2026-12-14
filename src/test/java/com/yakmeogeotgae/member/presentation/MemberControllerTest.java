@@ -242,7 +242,6 @@ class MemberControllerTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"));
     }
 
-    // 응답에서 확인하는 닉네임, 프로필 아이콘과 같은 값이다.
     private Member member(Long id) {
         return MemberFixture.member()
             .id(id)

@@ -10,7 +10,7 @@ import java.time.Clock;
 import java.util.Date;
 import org.springframework.stereotype.Component;
 
-/** 서버가 발급한 토큰을 서명, 만료, 종류로 확인한다. DB를 읽지 않는다. 리프레시 토큰의 해지 여부는 저장한 로그인을 보는 쪽이 확인한다(ADR-0009). */
+/** DB를 읽지 않는다. 리프레시 토큰의 해지 여부는 저장한 로그인을 보는 쪽이 확인한다. */
 @Component
 public class TokenVerifier {
 
@@ -25,12 +25,10 @@ public class TokenVerifier {
             .build();
     }
 
-    /** 유효한 액세스 토큰이면 회원 ID를 돌려준다. 어떤 이유로든 거절하면 토큰을 담지 않은 예외를 던진다. */
     public Long verifyAccessToken(String token) {
         return verify(token, TokenIssuer.ACCESS_TYPE);
     }
 
-    /** 유효한 리프레시 토큰이면 회원 ID를 돌려준다. 거절은 {@link #verifyAccessToken}과 같다. */
     public Long verifyRefreshToken(String token) {
         return verify(token, TokenIssuer.REFRESH_TYPE);
     }

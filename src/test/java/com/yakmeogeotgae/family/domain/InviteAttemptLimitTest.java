@@ -22,7 +22,6 @@ class InviteAttemptLimitTest {
     private static final LocalDateTime FIRST = LocalDateTime.of(2026, 12, 5, 10, 0, 0);
     private static final Long LIMIT_ID = 1L;
 
-    /** 저장한 틀린 입력을 대신한다. */
     private final List<FailedAttempt> attempts = new ArrayList<>();
 
     @Covers({"63:AC-1", "63:AC-2", "R-FAMILY-11"})
@@ -102,7 +101,6 @@ class InviteAttemptLimitTest {
         assertBlocked(() -> limit.validateAllowed(released), released.plusMinutes(10));
     }
 
-    /** {@link #FIRST}부터 1분 간격으로 네 번 틀린 입력 제한. */
     private InviteAttemptLimit failedFourTimes() {
         var limit = InviteAttemptLimit.of(MEMBER_ID);
 
@@ -113,7 +111,7 @@ class InviteAttemptLimitTest {
         return limit;
     }
 
-    /** 구현 계층처럼 삭제되지 않은 틀린 입력을 넘기고 이번 틀린 입력을 더한다. */
+    /** 구현 계층처럼 삭제되지 않은 틀린 입력만 넘긴다. */
     private void fail(InviteAttemptLimit limit, LocalDateTime now) {
         attempts.removeIf(FailedAttempt::isDeleted);
         limit.recordFailedAttempt(attempts, now);

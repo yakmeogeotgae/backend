@@ -6,10 +6,7 @@ import jakarta.persistence.Embeddable;
 import java.math.BigDecimal;
 import java.time.LocalTime;
 
-/**
- * 처방에서 정한, 하루 중 먹이는 시각과 그 시각의 양(R-MED-4). 양의 단위는 약의 단위다. 양은 0보다 크고 소수 첫째 자리까지이며 999.9 이하다. 소수 첫째 자리와
- * 상한은 티켓 담당자의 결정이다(#123).
- */
+/** 양의 단위는 약의 단위다. */
 @Embeddable
 public record DoseTime(
     @Column(name = "dose_time", nullable = false)

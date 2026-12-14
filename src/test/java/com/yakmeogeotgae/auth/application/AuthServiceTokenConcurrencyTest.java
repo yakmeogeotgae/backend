@@ -31,7 +31,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** 같은 로그인의 재발급과 로그아웃이 겹치는 경우. */
 @IntegrationTest
 @RequiredArgsConstructor
 class AuthServiceTokenConcurrencyTest {

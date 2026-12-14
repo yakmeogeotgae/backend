@@ -63,13 +63,12 @@ public final class PrescriptionFixture {
         return this;
     }
 
-    /** 종료한 처방으로 만든다. */
     public PrescriptionFixture ended() {
         this.endedAt = LocalDateTime.of(2026, 12, 1, 9, 0);
         return this;
     }
 
-    /** 처방은 복용 시각을 갖지 않는다. 걸 때의 검사를 지나는 복용 시각 하나를 넘긴다. */
+    /** 걸 때의 검사를 지나도록 복용 시각 하나를 넘긴다. */
     public Prescription create() {
         Prescription prescription = Prescription.prescribe(
             petId,

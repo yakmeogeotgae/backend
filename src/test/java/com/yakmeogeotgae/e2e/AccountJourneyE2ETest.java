@@ -24,7 +24,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
 import tools.jackson.databind.ObjectMapper;
 
-/** 계정 여정. Apple로 가입한 회원이 두 기기를 쓰다가 한 기기에서 로그아웃하고, 탈퇴한 뒤 다시 가입한다. Apple은 fake다. */
 @E2ETest
 @RequiredArgsConstructor
 class AccountJourneyE2ETest {

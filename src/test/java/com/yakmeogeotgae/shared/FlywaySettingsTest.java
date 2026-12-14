@@ -14,9 +14,7 @@ import org.springframework.boot.flyway.autoconfigure.FlywayProperties;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
 
-/**
- * 앱의 Flyway 설정으로, 병합 순서가 버전 순서와 다른 마이그레이션이 이미 있는 DB에 적용되는지 확인한다. 앱의 스키마가 아닌 테스트용 마이그레이션을 새 메모리 H2에 적용한다.
- */
+/** 병합 순서가 버전 순서와 다른 마이그레이션이 이미 있는 DB에 적용되는지 확인한다. */
 class FlywaySettingsTest {
 
     private static final String APPLIED = "classpath:migrationfixture/applied";

@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/** 소셜 계정으로 가입을 마치고 서버 토큰을 발급하며, 회원의 정보를 찾고 바꾸고, 탈퇴시킨다. 소셜 서버를 기다리는 동안에는 트랜잭션을 열지 않는다. */
+/** 소셜 서버를 기다리는 동안에는 트랜잭션을 열지 않는다. */
 @Slf4j
 @Service
 @RequiredArgsConstructor

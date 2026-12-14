@@ -13,7 +13,6 @@ import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Builder;
 
-/** 복용과 그 복용의 반려동물, 처방, 약, 지금의 상태. */
 @Builder(access = AccessLevel.PRIVATE)
 public record DoseDetail(
     Dose dose,
@@ -23,7 +22,7 @@ public record DoseDetail(
     DoseProgressStatus progressStatus
 ) {
 
-    /** 복용마다 그 처방과 반려동물, 약, 지금 시각의 상태를 잇는다. 복용의 순서를 지킨다. 복용의 처방과 반려동물, 약이 모두 있어야 한다. */
+    /** 복용의 처방과 반려동물, 약이 모두 있어야 한다. */
     public static List<DoseDetail> of(
         List<Dose> doses,
         List<Pet> pets,

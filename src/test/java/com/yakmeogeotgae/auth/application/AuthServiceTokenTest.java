@@ -26,7 +26,6 @@ import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
-/** 리프레시 토큰의 재발급. 로그인은 구현 계층으로 바로 만든다. */
 @IntegrationTest
 @RequiredArgsConstructor
 class AuthServiceTokenTest {
@@ -74,7 +73,6 @@ class AuthServiceTokenTest {
             .isEqualTo(TokenHasher.hash(expired));
     }
 
-    /** 15일 전에 발급해 이미 만료된 리프레시 토큰의 로그인을 저장하고 그 토큰을 돌려준다. */
     private String savedExpiredLogin() {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
         Clock fifteenDaysAgo = Clock.fixed(Instant.now().minus(Duration.ofDays(15)), ZoneId.of("Asia/Seoul"));

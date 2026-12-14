@@ -16,7 +16,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.ElementCollection;
 
-/** {@code docs/architecture.md}의 의존 방향. 아직 클래스가 없는 계층이 있어서 검사할 클래스가 없는 규칙도 통과시킨다. */
+/** 아직 클래스가 없는 계층이 있어서 검사할 클래스가 없는 규칙도 통과시킨다. */
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
@@ -39,7 +39,7 @@ class ArchitectureTest {
         .mayNotBeAccessedByAnyLayer()
         .whereLayer("application")
         .mayOnlyBeAccessedByLayers("presentation")
-        // 외부 연동 계층은 구현 계층의 인터페이스를 구현한다(ADR-0010). 인터페이스와 record만인지는 아래의 규칙이 본다.
+        // 외부 연동 계층이 구현 계층의 인터페이스와 record만 참조하는지는 아래의 규칙이 본다.
         .whereLayer("implement")
         .mayOnlyBeAccessedByLayers("presentation", "application", "external")
         // 응용 계층은 건너뛰기의 예외로 인프라 계층을 참조하지 않는다.
@@ -74,7 +74,7 @@ class ArchitectureTest {
         )
         .allowEmptyShould(true);
 
-    /** 값의 목록은 ID를 가진 엔티티로 둔다(ADR-0020). */
+    /** 값의 목록은 ID를 가진 엔티티로 둔다. */
     @ArchTest
     static final ArchRule 도메인_계층에_ElementCollection이_없다 = noFields().that()
         .areDeclaredInClassesThat()
@@ -112,10 +112,7 @@ class ArchitectureTest {
         .should(callAnotherApplicationClass())
         .allowEmptyShould(true);
 
-    /**
-     * {@code member}의 참조가 만드는 도메인 사이의 순환은 예외라 {@code member}가 다른 도메인을 참조하는 의존을 뺀다. {@code shared}는 도메인이 아니라 빼지
-     * 않는다(ADR-0015).
-     */
+    /** {@code member}의 참조가 만드는 도메인 사이의 순환은 예외라 {@code member}가 다른 도메인을 참조하는 의존을 뺀다. {@code shared}는 도메인이 아니라 빼지 않는다. */
     @ArchTest
     static final ArchRule 도메인_사이에_순환이_없다 = slices().matching(ROOT + ".(*)..")
         .should()

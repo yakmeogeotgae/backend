@@ -34,7 +34,6 @@ public class PrescriptionManager {
     private final PrescriptionReader prescriptionReader;
     private final DoseManager doseManager;
 
-    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 처방, 복용 시각, 건 시각 뒤의 오늘 복용을 함께 저장한다. */
     @Transactional
     public Prescription prescribe(Long petId, Long medicineId, NewPrescription newPrescription) {
         RepeatRule repeatRule = new RepeatRule(
@@ -66,7 +65,6 @@ public class PrescriptionManager {
         return prescription;
     }
 
-    /** 반려동물의 진행 중인 처방을 수정한다. 처방과 복용 시각을 함께 바꾼다. 며칠마다의 기준일은 다음에 먹일 날이다. */
     @Transactional
     public Prescription update(Long petId, UpdatePrescription updatePrescription) {
         Prescription prescription = prescriptionReader.findActive(petId, updatePrescription.prescriptionId());
@@ -86,7 +84,6 @@ public class PrescriptionManager {
         return prescription;
     }
 
-    /** 반려동물의 처방을 삭제한다. 처방과 그 복용 시각, 복용을 함께 삭제한다(R-MED-10). */
     @Transactional
     public void delete(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findOfPet(petId, prescriptionId);
@@ -99,7 +96,6 @@ public class PrescriptionManager {
         deleteDoses(List.of(prescription.getId()), now);
     }
 
-    /** 반려동물의 진행 중인 처방을 종료한다. */
     @Transactional
     public void end(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findActive(petId, prescriptionId);
@@ -107,7 +103,6 @@ public class PrescriptionManager {
         prescription.end(LocalDateTime.now());
     }
 
-    /** 반려동물의 종료한 처방을 다시 활성화한다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). */
     @Transactional
     public void reactivate(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findEnded(petId, prescriptionId);
@@ -116,7 +111,6 @@ public class PrescriptionManager {
         prescription.reactivate(LocalDate.now());
     }
 
-    /** 끝나는 날이 지난 진행 중인 처방을 모두 종료한다(R-MED-24). */
     @Transactional
     public void endAllPastEndDate() {
         LocalDateTime now = LocalDateTime.now();
@@ -130,7 +124,6 @@ public class PrescriptionManager {
         prescriptions.forEach(prescription -> prescription.end(now));
     }
 
-    /** 별로 보낸 반려동물의 진행 중인 처방을 별로 보낸 시각으로 종료한다(R-PET-4). */
     @EventListener
     @Transactional
     public void endAllOfPet(PetSentToStar petSentToStar) {
@@ -143,7 +136,6 @@ public class PrescriptionManager {
             .forEach(prescription -> prescription.end(petSentToStar.sentToStarAt()));
     }
 
-    /** 삭제한 반려동물의 처방과 복용 시각, 복용을 함께 삭제한다. */
     @EventListener
     @Transactional
     public void deleteAllOfPet(PetDeleted petDeleted) {

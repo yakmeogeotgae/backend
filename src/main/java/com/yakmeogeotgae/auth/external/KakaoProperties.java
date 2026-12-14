@@ -4,7 +4,6 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** 카카오 연동 설정. {@code appId}는 환경 변수 {@code KAKAO_APP_ID}로 받고, 비어 있으면 앱이 시작하지 못한다. */
 @ConfigurationProperties("kakao")
 public record KakaoProperties(
     String appId,

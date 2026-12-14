@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** 탈퇴의 본문. Apple의 두 값은 Apple 로그인을 한 번 더 해서 받는다. 다음 가족장은 다른 구성원이 있는 가족의 가족장이 담는다. 담을 값이 없으면 본문을 보내지 않는다. */
+/** Apple의 두 값은 Apple 로그인을 한 번 더 해서 받는다. 다음 가족장은 다른 구성원이 있는 가족의 가족장이 담는다. 담을 값이 없으면 본문을 보내지 않는다. */
 public record MemberWithdrawRequest(
     @Schema(description = "Apple 로그인이 준 인가 코드. 5분 안에 한 번만 쓸 수 있다", example = "c1a2b3...apple-code")
     String authorizationCode,
@@ -32,7 +32,6 @@ public record MemberWithdrawRequest(
     ) {
     }
 
-    /** 본문을 보내지 않은 탈퇴. */
     public static MemberWithdrawRequest empty() {
         return new MemberWithdrawRequest(null, null, null);
     }
