@@ -17,7 +17,7 @@
 - `DoseManager.scheduleToday()`(`medication/implement`): `@Transactional`
   1. 오늘을 한 번 읽는다
   2. `prescriptionReader.findDoseDay(today)`: 진행 중이고 삭제하지 않은 처방 가운데 `prescription.isDoseDay(today)`인 것. 반려동물의 가족이 삭제된 처방은 뺀다(`petReader.findByIds`, `familyReader.findByIds`)
-  3. `prescriptionReader.findDoseTimesByPrescription(prescriptionIds)`
+  3. `prescriptionReader.findPrescriptionDoseTimes(prescriptionIds)`
   4. 오늘의 삭제하지 않은 복용을 `DoseRepository`에서 찾는다
   5. 없는 것만 `Dose.schedule(prescriptionId, today, doseTime)`으로 만들어 저장한다
 - `Prescription.isDoseDay(date)`: 시작일과 끝나는 날 안이고 `repeatRule.includes(date)`

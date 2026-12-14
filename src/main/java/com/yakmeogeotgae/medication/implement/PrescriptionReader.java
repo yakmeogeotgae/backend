@@ -93,11 +93,15 @@ public class PrescriptionReader {
             .toList();
     }
 
+    /** 처방 여럿의 복용 시각을 처방 id와 함께 한 번에 찾는다. 이른 시각부터 있다. */
+    public List<PrescriptionDoseTime> findPrescriptionDoseTimes(List<Long> prescriptionIds) {
+        return prescriptionDoseTimeRepository
+            .findAllByPrescriptionIdInAndStatusOrderByDoseTime_TimeAsc(prescriptionIds, EntityStatus.ACTIVE);
+    }
+
     /** 처방 여럿의 복용 시각을 한 번에 찾아 처방 id마다 묶는다. 처방마다 이른 시각부터 있다. */
     public Map<Long, List<DoseTime>> findDoseTimesByPrescription(List<Long> prescriptionIds) {
-        return prescriptionDoseTimeRepository
-            .findAllByPrescriptionIdInAndStatusOrderByDoseTime_TimeAsc(prescriptionIds, EntityStatus.ACTIVE)
-            .stream()
+        return findPrescriptionDoseTimes(prescriptionIds).stream()
             .collect(
                 Collectors.groupingBy(
                     PrescriptionDoseTime::getPrescriptionId,

@@ -1,14 +1,12 @@
 package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.Dose;
-import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -30,25 +28,19 @@ public class DoseManager {
             .stream()
             .map(Prescription::getId)
             .toList();
-        Map<Long, List<DoseTime>> doseTimes = prescriptionReader.findDoseTimesByPrescription(prescriptionIds);
-        Map<Long, Set<LocalDateTime>> scheduledTimes = findScheduledTimes(prescriptionIds, today);
+        Set<DoseKey> scheduled = findScheduled(prescriptionIds, today);
 
-        List<Dose> doses = prescriptionIds.stream()
-            .flatMap(
-                prescriptionId -> doseTimes.getOrDefault(prescriptionId, List.of())
-                    .stream()
-                    .map(doseTime -> Dose.schedule(prescriptionId, today, doseTime))
-            )
-            .filter(
-                dose -> !scheduledTimes.getOrDefault(dose.getPrescriptionId(), Set.of()).contains(dose.getScheduledAt())
-            )
+        List<Dose> doses = prescriptionReader.findPrescriptionDoseTimes(prescriptionIds)
+            .stream()
+            .map(doseTime -> Dose.schedule(doseTime.getPrescriptionId(), today, doseTime.getDoseTime()))
+            .filter(dose -> !scheduled.contains(DoseKey.from(dose)))
             .toList();
 
         doseRepository.saveAll(doses);
     }
 
-    /** 처방마다 그날의 복용이 이미 있는 예정 시각을 모은다. */
-    private Map<Long, Set<LocalDateTime>> findScheduledTimes(List<Long> prescriptionIds, LocalDate date) {
+    /** 그날의 복용 가운데 이미 있는 것을 찾는다. */
+    private Set<DoseKey> findScheduled(List<Long> prescriptionIds, LocalDate date) {
         return doseRepository
             .findAllByPrescriptionIdInAndScheduledAtGreaterThanEqualAndScheduledAtLessThanAndStatus(
                 prescriptionIds,
@@ -57,10 +49,20 @@ public class DoseManager {
                 EntityStatus.ACTIVE
             )
             .stream()
-            .collect(
-                Collectors
-                    .groupingBy(Dose::getPrescriptionId, Collectors.mapping(Dose::getScheduledAt, Collectors.toSet()))
-            );
+            .map(DoseKey::from)
+            .collect(Collectors.toSet());
+    }
+
+    /** 복용을 구별하는 값. 한 처방의 같은 예정 시각에는 복용이 하나다(R-MED-26). */
+    private record DoseKey(
+        Long prescriptionId,
+        LocalDateTime scheduledAt
+    ) {
+
+        private static DoseKey from(Dose dose) {
+            return new DoseKey(dose.getPrescriptionId(), dose.getScheduledAt());
+        }
+
     }
 
 }
