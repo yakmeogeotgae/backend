@@ -19,8 +19,6 @@ import lombok.NoArgsConstructor;
 @Entity
 public class DoseRecord extends BaseEntity {
 
-    private static final int REASON_MAX_LENGTH = 200;
-
     @Column(nullable = false)
     private Long doseId;
 
@@ -34,10 +32,10 @@ public class DoseRecord extends BaseEntity {
     @Column(nullable = false)
     private LocalDateTime recordedAt;
 
-    @Column(length = REASON_MAX_LENGTH)
+    @Column(length = 200)
     private String reason;
 
-    static DoseRecord of(
+    static DoseRecord record(
         Long doseId,
         Long recorderId,
         DoseRecordType type,
@@ -58,7 +56,7 @@ public class DoseRecord extends BaseEntity {
     }
 
     private static void validateReason(String reason) {
-        if (reason != null && reason.codePointCount(0, reason.length()) > REASON_MAX_LENGTH) {
+        if (reason != null && reason.codePointCount(0, reason.length()) > 200) {
             throw CustomException.validation("reason", "사유는 200자 이하여야 합니다.");
         }
     }

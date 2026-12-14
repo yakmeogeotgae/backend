@@ -83,7 +83,7 @@ public class Dose extends BaseEntity {
 
         validateRecordable(type, now);
 
-        return DoseRecord.of(getId(), recorderId, type, reason, now);
+        return DoseRecord.record(getId(), recorderId, type, reason, now);
     }
 
     private void validateRecordable(DoseRecordType type, LocalDateTime now) {
