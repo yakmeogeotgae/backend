@@ -42,7 +42,7 @@ public record DoseResponse(
     @Schema(description = "예정 시각", example = "2026-12-14T08:00:00")
     LocalDateTime scheduledAt,
 
-    @Schema(description = "복용의 상태. 먹임을 기록했으면 GIVEN이다. 기록이 없으면 예정 시각에서 1시간 0분까지 PENDING, 1시간 1분부터 MISSED다", example = "GIVEN")
+    @Schema(description = "복용의 상태. 먹임을 기록했으면 GIVEN이고, 건너뛰었으면 SKIPPED다. 기록이 없으면 예정 시각에서 1시간 0분까지 PENDING, 1시간 1분부터 MISSED다", example = "GIVEN")
     DoseProgressStatus progressStatus,
 
     @Schema(description = "복용의 기록. 기록이 없으면 없다")

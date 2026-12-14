@@ -71,7 +71,7 @@ public class DoseService {
 
         Family family = familyReader.findAsMember(familyId, memberId);
         Dose dose = doseReader.findForRecord(family.getId(), doseId);
-        doseManager.record(dose, memberId, newDoseRecord.type(), now);
+        doseManager.record(dose, memberId, newDoseRecord.type(), newDoseRecord.reason(), now);
         DoseRecordSummary record = doseReader.findRecordSummary(dose.getId());
 
         log.info(

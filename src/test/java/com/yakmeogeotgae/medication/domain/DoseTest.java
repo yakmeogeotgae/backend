@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.domain;
 
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
@@ -10,8 +11,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
 
 class DoseTest {
 
@@ -43,13 +48,22 @@ class DoseTest {
         assertThat(status).isEqualTo(expected);
     }
 
-    @Covers({"164:AC-8", "R-MED-16"})
+    @Covers({"164:AC-8", "165:AC-7", "R-MED-16"})
     @ParameterizedTest
-    @CsvSource({"07:00:00", "09:01:00"})
-    void 먹임을_기록한_복용은_예정_시각에서_지난_시간과_관계없이_먹임이다(LocalTime now) {
-        var status = EIGHT_O_CLOCK.progressStatusAt(LocalDateTime.of(TODAY, now), DoseRecordType.GIVEN);
+    @CsvSource(textBlock = """
+        GIVEN,   07:00:00, GIVEN
+        GIVEN,   09:01:00, GIVEN
+        SKIPPED, 07:00:00, SKIPPED
+        SKIPPED, 09:01:00, SKIPPED
+        """)
+    void 기록한_복용은_예정_시각에서_지난_시간과_관계없이_먹임이면_먹임이고_건너뛰기이면_건너뜀이다(
+        DoseRecordType recordType,
+        LocalTime now,
+        DoseProgressStatus expected
+    ) {
+        var status = EIGHT_O_CLOCK.progressStatusAt(LocalDateTime.of(TODAY, now), recordType);
 
-        assertThat(status).isEqualTo(DoseProgressStatus.GIVEN);
+        assertThat(status).isEqualTo(expected);
     }
 
     @Covers({"164:AC-1", "164:AC-2", "164:AC-4", "164:AC-5", "R-MED-13"})
@@ -72,7 +86,7 @@ class DoseTest {
             .scheduledAt(scheduledAt)
             .create();
 
-        var record = dose.record(5L, DoseRecordType.GIVEN, now);
+        var record = dose.record(5L, DoseRecordType.GIVEN, null, now);
 
         assertThat(record)
             .extracting(
@@ -103,7 +117,77 @@ class DoseTest {
             .scheduledAt(scheduledAt)
             .create();
 
-        assertRejected(() -> dose.record(5L, DoseRecordType.GIVEN, now), expected);
+        assertRejected(() -> dose.record(5L, DoseRecordType.GIVEN, null, now), expected);
+    }
+
+    @Covers({"165:AC-1", "R-MED-13"})
+    @ParameterizedTest
+    @CsvSource(textBlock = """
+        2026-12-14T20:00, 2026-12-14T00:00:00
+        2026-12-14T08:00, 2026-12-14T09:01:00
+        2026-12-14T08:00, 2026-12-14T23:59:59
+        """)
+    void 예정한_날의_0시부터_다음_날_0시_전까지_건너뛰면_누른_사람과_건너뜀과_누른_시각의_기록이_생긴다(
+        LocalDateTime scheduledAt,
+        LocalDateTime now
+    ) {
+        var dose = DoseFixture.dose()
+            .id(101L)
+            .scheduledAt(scheduledAt)
+            .create();
+
+        var record = dose.record(5L, DoseRecordType.SKIPPED, null, now);
+
+        assertThat(record)
+            .extracting(
+                DoseRecord::getDoseId,
+                DoseRecord::getRecorderId,
+                DoseRecord::getType,
+                DoseRecord::getRecordedAt
+            )
+            .containsExactly(101L, 5L, DoseRecordType.SKIPPED, now);
+    }
+
+    @Covers({"165:AC-4", "R-MED-13"})
+    @ParameterizedTest
+    @CsvSource({"2026-12-15T00:00:00", "2026-12-15T00:00:01"})
+    void 예정한_날의_다음_날_0시부터_건너뛰면_기록을_마감했다고_거절된다(LocalDateTime now) {
+        var dose = DoseFixture.dose()
+            .id(101L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 20, 0))
+            .create();
+
+        assertRejected(() -> dose.record(5L, DoseRecordType.SKIPPED, null, now), ErrorCode.DOSE_RECORD_CLOSED);
+    }
+
+    @Covers({"165:AC-2", "R-MED-27"})
+    @ParameterizedTest
+    @NullSource
+    @MethodSource("reasonsWithinLimit")
+    void 사유_없이_또는_200자_이하의_사유로_건너뛰면_보낸_그대로의_사유가_기록에_남는다(String reason) {
+        var dose = DoseFixture.dose()
+            .id(101L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 20, 0))
+            .create();
+
+        var record = dose.record(5L, DoseRecordType.SKIPPED, reason, LocalDateTime.of(2026, 12, 14, 20, 0));
+
+        assertThat(record.getReason()).isEqualTo(reason);
+    }
+
+    @Covers({"165:AC-3", "R-MED-27"})
+    @Test
+    void 사유가_201자이면_사유를_알려_주며_거절된다() {
+        var dose = DoseFixture.dose()
+            .id(101L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 20, 0))
+            .create();
+        var reason = "가".repeat(201);
+
+        assertRejectedField(
+            () -> dose.record(5L, DoseRecordType.SKIPPED, reason, LocalDateTime.of(2026, 12, 14, 20, 0)),
+            "reason"
+        );
     }
 
     @Covers({"162:AC-1", "R-MED-7"})
@@ -116,6 +200,11 @@ class DoseTest {
         var scheduledAfter = dose.isScheduledAfter(date.atTime(time));
 
         assertThat(scheduledAfter).isEqualTo(expected);
+    }
+
+    /** 길이는 글자 수로 센다. 이모지 200개는 UTF-16으로 400자다. */
+    private static Stream<String> reasonsWithinLimit() {
+        return Stream.of("병원에서 저녁 약은 먹이지 말라고 함", "가".repeat(200), "😀".repeat(200));
     }
 
 }

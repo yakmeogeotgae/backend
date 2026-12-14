@@ -133,7 +133,8 @@ class DoseControllerTest {
         var record = new DoseRecordSummary(
             DoseRecordType.GIVEN,
             new Recorder("아빠", ProfileIcon.ICON_1),
-            LocalDateTime.of(2026, 12, 14, 7, 55)
+            LocalDateTime.of(2026, 12, 14, 7, 55),
+            null
         );
         given(doseService.findDoses(5L, 1L, FindDose.of(null, null))).willReturn(
             DoseDetail.of(
@@ -166,11 +167,12 @@ class DoseControllerTest {
     @Covers("164:AC-1")
     @Test
     void 먹임을_기록하면_경로의_가족과_복용과_보낸_종류를_넘기고_만든_기록이_돌아온다() {
-        given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.from(DoseRecordType.GIVEN))).willReturn(
+        given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.of(DoseRecordType.GIVEN, null))).willReturn(
             new DoseRecordSummary(
                 DoseRecordType.GIVEN,
                 new Recorder("아빠", ProfileIcon.ICON_1),
-                LocalDateTime.of(2026, 12, 14, 7, 55)
+                LocalDateTime.of(2026, 12, 14, 7, 55),
+                null
             )
         );
 
@@ -191,13 +193,14 @@ class DoseControllerTest {
     @Covers({"164:AC-6", "164:AC-10"})
     @Test
     void 탈퇴한_회원이_먼저_기록한_복용에_기록하면_먼저_한_기록을_탈퇴한_회원으로_알려_준다() {
-        given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.from(DoseRecordType.GIVEN))).willThrow(
+        given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.of(DoseRecordType.GIVEN, null))).willThrow(
             CustomException.withData(
                 ErrorCode.DOSE_ALREADY_RECORDED,
                 new DoseRecordSummary(
                     DoseRecordType.GIVEN,
                     new Recorder("탈퇴한 회원", null),
-                    LocalDateTime.of(2026, 12, 14, 7, 50)
+                    LocalDateTime.of(2026, 12, 14, 7, 50),
+                    null
                 )
             )
         );
@@ -215,11 +218,146 @@ class DoseControllerTest {
             .hasPathSatisfying("$.error.data.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T07:50:00"));
     }
 
-    @Covers("164:AC-13")
+    @Covers({"164:AC-13", "165:AC-9"})
     @ParameterizedTest
     @ValueSource(strings = {"{}", "{ \"type\": null }", "{ \"type\": \"SKIPPED\" }"})
     void 종류_없이_또는_먹임이_아닌_종류로_기록하면_종류를_알려_주고_거절한다(String body) {
         assertRejectedField(recordDose(body), "type", doseService);
+    }
+
+    @Covers("165:AC-7")
+    @Test
+    void 건너뛴_복용을_목록에서_보면_건너뜀과_사유가_있는_기록이_돌아온다() {
+        var pet = PetFixture.pet()
+            .id(7L)
+            .create();
+        var prescription = PrescriptionFixture.prescription()
+            .id(10L)
+            .petId(7L)
+            .medicineId(3L)
+            .create();
+        var medicine = MedicineFixture.medicine()
+            .id(3L)
+            .create();
+        var skipped = DoseFixture.dose()
+            .id(102L)
+            .prescriptionId(10L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 20, 0))
+            .create();
+        var record = new DoseRecordSummary(
+            DoseRecordType.SKIPPED,
+            new Recorder("누나", ProfileIcon.ICON_2),
+            LocalDateTime.of(2026, 12, 14, 14, 0),
+            "병원에서 저녁 약은 먹이지 말라고 함"
+        );
+        given(doseService.findDoses(5L, 1L, FindDose.of(null, null))).willReturn(
+            DoseDetail.of(
+                List.of(skipped),
+                List.of(pet),
+                List.of(prescription),
+                List.of(medicine),
+                Map.of(102L, record),
+                LocalDateTime.of(2026, 12, 14, 14, 0)
+            )
+        );
+
+        assertThat(
+            mvcTester.get()
+                .uri("/v1/families/1/doses")
+                .with(accessTokenOf(tokenIssuer, 5L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.data[0].progressStatus", v -> v.assertThat().isEqualTo("SKIPPED"))
+            .hasPathSatisfying("$.data[0].record.type", v -> v.assertThat().isEqualTo("SKIPPED"))
+            .hasPathSatisfying("$.data[0].record.recorder.nickname", v -> v.assertThat().isEqualTo("누나"))
+            .hasPathSatisfying("$.data[0].record.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T14:00:00"))
+            .hasPathSatisfying(
+                "$.data[0].record.reason",
+                v -> v.assertThat().isEqualTo("병원에서 저녁 약은 먹이지 말라고 함")
+            );
+    }
+
+    @Covers({"165:AC-1", "165:AC-2"})
+    @Test
+    void 사유와_함께_건너뛰면_경로의_가족과_복용과_건너뛰기와_사유를_넘기고_사유가_있는_기록이_돌아온다() {
+        given(
+            doseService.recordDose(
+                5L,
+                1L,
+                101L,
+                NewDoseRecord.of(DoseRecordType.SKIPPED, "병원에서 저녁 약은 먹이지 말라고 함")
+            )
+        ).willReturn(
+            new DoseRecordSummary(
+                DoseRecordType.SKIPPED,
+                new Recorder("누나", ProfileIcon.ICON_2),
+                LocalDateTime.of(2026, 12, 14, 14, 0),
+                "병원에서 저녁 약은 먹이지 말라고 함"
+            )
+        );
+
+        assertThat(skipDose("""
+            { "reason": "병원에서 저녁 약은 먹이지 말라고 함" }
+            """))
+            .apply(print())
+            .hasStatus(HttpStatus.CREATED)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.type", v -> v.assertThat().isEqualTo("SKIPPED"))
+            .hasPathSatisfying("$.data.recorder.nickname", v -> v.assertThat().isEqualTo("누나"))
+            .hasPathSatisfying("$.data.recorder.profileIcon", v -> v.assertThat().isEqualTo("ICON_2"))
+            .hasPathSatisfying("$.data.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T14:00:00"))
+            .hasPathSatisfying("$.data.reason", v -> v.assertThat().isEqualTo("병원에서 저녁 약은 먹이지 말라고 함"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Covers("165:AC-2")
+    @Test
+    void 사유_없이_건너뛰면_사유_없이_넘기고_사유가_없는_기록이_돌아온다() {
+        given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.of(DoseRecordType.SKIPPED, null))).willReturn(
+            new DoseRecordSummary(
+                DoseRecordType.SKIPPED,
+                new Recorder("누나", ProfileIcon.ICON_2),
+                LocalDateTime.of(2026, 12, 14, 14, 0),
+                null
+            )
+        );
+
+        assertThat(skipDose("{}"))
+            .apply(print())
+            .hasStatus(HttpStatus.CREATED)
+            .bodyJson()
+            .hasPathSatisfying("$.data.type", v -> v.assertThat().isEqualTo("SKIPPED"))
+            .doesNotHavePath("$.data.reason");
+    }
+
+    @Covers("165:AC-6")
+    @Test
+    void 건너뛴_복용을_다시_건너뛰면_먼저_한_건너뛰기를_사유와_함께_알려_준다() {
+        given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.of(DoseRecordType.SKIPPED, null))).willThrow(
+            CustomException.withData(
+                ErrorCode.DOSE_ALREADY_RECORDED,
+                new DoseRecordSummary(
+                    DoseRecordType.SKIPPED,
+                    new Recorder("누나", ProfileIcon.ICON_2),
+                    LocalDateTime.of(2026, 12, 14, 14, 0),
+                    "병원에서 저녁 약은 먹이지 말라고 함"
+                )
+            )
+        );
+
+        assertThat(skipDose("{}"))
+            .apply(print())
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DOSE_ALREADY_RECORDED"))
+            .hasPathSatisfying("$.error.data.type", v -> v.assertThat().isEqualTo("SKIPPED"))
+            .hasPathSatisfying(
+                "$.error.data.reason",
+                v -> v.assertThat().isEqualTo("병원에서 저녁 약은 먹이지 말라고 함")
+            );
     }
 
     @Covers({"163:AC-1", "163:AC-11"})
@@ -237,6 +375,15 @@ class DoseControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data", v -> v.assertThat().isEqualTo(List.of()));
+    }
+
+    private MvcTestResult skipDose(String body) {
+        return mvcTester.post()
+            .uri("/v1/families/1/doses/101/skip")
+            .with(accessTokenOf(tokenIssuer, 5L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
     }
 
     private MvcTestResult recordDose(String body) {

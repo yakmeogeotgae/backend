@@ -41,6 +41,9 @@ import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 @IntegrationTest
 @RequiredArgsConstructor
@@ -232,28 +235,40 @@ class DoseManagerTest {
             .containsExactly(tuple(prescription.getId(), today.atTime(20, 0), new BigDecimal("0.5")));
     }
 
-    @Covers("164:AC-1")
-    @Test
-    void 기록이_없는_복용에_먹임을_기록하면_누른_사람과_종류와_누른_시각의_기록이_저장된다() {
+    @Covers({"164:AC-1", "165:AC-1", "165:AC-2"})
+    @ParameterizedTest
+    @CsvSource(textBlock = """
+        GIVEN,
+        SKIPPED,
+        SKIPPED, 병원에서 저녁 약은 먹이지 말라고 함
+        """)
+    void 기록이_없는_복용에_먹임을_기록하거나_건너뛰면_누른_사람과_종류와_사유와_누른_시각의_기록이_저장된다(
+        DoseRecordType type,
+        String reason
+    ) {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
         var recorderId = MemberFixture.saveMember(memberRepository).getId();
         var now = LocalDateTime.of(2026, 12, 14, 7, 55);
 
-        doseManager.record(dose, recorderId, DoseRecordType.GIVEN, now);
+        doseManager.record(dose, recorderId, type, reason, now);
 
         assertThat(doseRecordRepository.findAll())
             .extracting(
                 DoseRecord::getDoseId,
                 DoseRecord::getRecorderId,
                 DoseRecord::getType,
+                DoseRecord::getReason,
                 DoseRecord::getRecordedAt
             )
-            .containsExactly(tuple(dose.getId(), recorderId, DoseRecordType.GIVEN, now));
+            .containsExactly(tuple(dose.getId(), recorderId, type, reason, now));
     }
 
-    @Covers({"164:AC-6", "R-MED-11"})
-    @Test
-    void 다른_구성원이_먹임을_기록한_복용에_기록하면_먼저_한_기록을_알려_주며_거절하고_기록은_먼저_한_것_하나다() {
+    @Covers({"164:AC-6", "165:AC-5", "R-MED-11"})
+    @ParameterizedTest
+    @EnumSource(DoseRecordType.class)
+    void 다른_구성원이_먹임을_기록한_복용에_기록하거나_건너뛰면_먼저_한_기록을_알려_주며_거절하고_기록은_먼저_한_것_하나다(
+        DoseRecordType type
+    ) {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
         var sister = memberRepository.saveAndFlush(
             MemberFixture.member()
@@ -265,7 +280,7 @@ class DoseManagerTest {
         var fatherId = MemberFixture.saveMember(memberRepository).getId();
 
         assertThatThrownBy(
-            () -> doseManager.record(dose, fatherId, DoseRecordType.GIVEN, LocalDateTime.of(2026, 12, 14, 8, 5))
+            () -> doseManager.record(dose, fatherId, type, null, LocalDateTime.of(2026, 12, 14, 8, 5))
         )
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DOSE_ALREADY_RECORDED);
@@ -273,7 +288,42 @@ class DoseManagerTest {
                     new DoseRecordSummary(
                         DoseRecordType.GIVEN,
                         new Recorder("누나", ProfileIcon.ICON_2),
-                        LocalDateTime.of(2026, 12, 14, 8, 0)
+                        LocalDateTime.of(2026, 12, 14, 8, 0),
+                        null
+                    )
+                );
+            });
+        assertThat(doseRecordRepository.findAll()).extracting(DoseRecord::getId)
+            .containsExactly(first.getId());
+    }
+
+    @Covers({"165:AC-6", "R-MED-11"})
+    @ParameterizedTest
+    @EnumSource(DoseRecordType.class)
+    void 다른_구성원이_건너뛴_복용에_기록하거나_건너뛰면_먼저_한_건너뛰기를_사유와_함께_알려_주며_거절하고_기록은_먼저_한_것_하나다(
+        DoseRecordType type
+    ) {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 20, 0));
+        var sister = memberRepository.saveAndFlush(
+            MemberFixture.member()
+                .nickname("누나")
+                .profileIcon(ProfileIcon.ICON_2)
+                .create()
+        );
+        var first = DoseFixture.saveSkip(doseRecordRepository, dose, sister.getId(), "병원에서 저녁 약은 먹이지 말라고 함");
+        var fatherId = MemberFixture.saveMember(memberRepository).getId();
+
+        assertThatThrownBy(
+            () -> doseManager.record(dose, fatherId, type, null, LocalDateTime.of(2026, 12, 14, 20, 5))
+        )
+            .isInstanceOfSatisfying(CustomException.class, e -> {
+                assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DOSE_ALREADY_RECORDED);
+                assertThat(e.getData()).isEqualTo(
+                    new DoseRecordSummary(
+                        DoseRecordType.SKIPPED,
+                        new Recorder("누나", ProfileIcon.ICON_2),
+                        LocalDateTime.of(2026, 12, 14, 20, 0),
+                        "병원에서 저녁 약은 먹이지 말라고 함"
                     )
                 );
             });

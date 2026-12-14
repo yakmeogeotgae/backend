@@ -6,12 +6,14 @@ import lombok.Builder;
 
 @Builder(access = AccessLevel.PRIVATE)
 public record NewDoseRecord(
-    DoseRecordType type
+    DoseRecordType type,
+    String reason
 ) {
 
-    public static NewDoseRecord from(DoseRecordType type) {
+    public static NewDoseRecord of(DoseRecordType type, String reason) {
         return NewDoseRecord.builder()
             .type(type)
+            .reason(reason)
             .build();
     }
 

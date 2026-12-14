@@ -203,7 +203,8 @@ class DoseServiceTest {
                     new DoseRecordSummary(
                         DoseRecordType.GIVEN,
                         new Recorder("아빠", ProfileIcon.ICON_1),
-                        today.atTime(23, 59)
+                        today.atTime(23, 59),
+                        null
                     )
                 )
             );
@@ -224,6 +225,66 @@ class DoseServiceTest {
             .containsExactly(DoseProgressStatus.GIVEN);
     }
 
+    @Covers({"165:AC-7", "R-MED-16"})
+    @Test
+    void 놓친_때가_지난_복용을_건너뛰었으면_목록에서_건너뜀이고_누른_사람과_사유가_있는_기록이_있다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var yesterday = LocalDate.now().minusDays(1);
+        var dose = DoseFixture.saveDose(doseRepository, savePrescription(familyId), yesterday.atTime(8, 0));
+        var sister = memberRepository.saveAndFlush(
+            MemberFixture.member()
+                .nickname("누나")
+                .profileIcon(ProfileIcon.ICON_2)
+                .create()
+        );
+        DoseFixture.saveSkip(doseRecordRepository, dose, sister.getId(), "병원에서 아침 약은 먹이지 말라고 함");
+
+        var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
+
+        assertThat(doses)
+            .extracting(DoseDetail::progressStatus, DoseDetail::record)
+            .containsExactly(
+                tuple(
+                    DoseProgressStatus.SKIPPED,
+                    new DoseRecordSummary(
+                        DoseRecordType.SKIPPED,
+                        new Recorder("누나", ProfileIcon.ICON_2),
+                        yesterday.atTime(8, 0),
+                        "병원에서 아침 약은 먹이지 말라고 함"
+                    )
+                )
+            );
+    }
+
+    @Covers({"165:AC-1", "165:AC-2"})
+    @Test
+    void 가족장이_아닌_구성원이_사유와_함께_건너뛰면_요청한_회원이_누른_사람이고_요청을_받은_시각이_누른_시각인_사유가_있는_기록이_돌아온다() {
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var sister = memberRepository.saveAndFlush(
+            MemberFixture.member()
+                .nickname("누나")
+                .profileIcon(ProfileIcon.ICON_2)
+                .create()
+        );
+        FamilyMemberRows.insert(jdbcTemplate, familyId, sister.getId());
+        var doseId = saveDoseOpenNow(familyId);
+        var before = LocalDateTime.now();
+
+        var record = doseService.recordDose(
+            sister.getId(),
+            familyId,
+            doseId,
+            NewDoseRecord.of(DoseRecordType.SKIPPED, "병원에서 저녁 약은 먹이지 말라고 함")
+        );
+
+        assertThat(record.type()).isEqualTo(DoseRecordType.SKIPPED);
+        assertThat(record.recorder()).isEqualTo(new Recorder("누나", ProfileIcon.ICON_2));
+        assertThat(record.recordedAt()).isBetween(before, LocalDateTime.now());
+        assertThat(record.reason()).isEqualTo("병원에서 저녁 약은 먹이지 말라고 함");
+    }
+
     @Covers("164:AC-1")
     @Test
     void 가족장이_아닌_구성원이_먹임을_기록하면_요청한_회원이_누른_사람이고_요청을_받은_시각이_누른_시각인_기록이_돌아온다() {
@@ -239,14 +300,15 @@ class DoseServiceTest {
         var doseId = saveDoseOpenNow(familyId);
         var before = LocalDateTime.now();
 
-        var record = doseService.recordDose(father.getId(), familyId, doseId, NewDoseRecord.from(DoseRecordType.GIVEN));
+        var record = doseService
+            .recordDose(father.getId(), familyId, doseId, NewDoseRecord.of(DoseRecordType.GIVEN, null));
 
         assertThat(record.type()).isEqualTo(DoseRecordType.GIVEN);
         assertThat(record.recorder()).isEqualTo(new Recorder("아빠", ProfileIcon.ICON_1));
         assertThat(record.recordedAt()).isBetween(before, LocalDateTime.now());
     }
 
-    @Covers("164:AC-12")
+    @Covers({"164:AC-12", "165:AC-8"})
     @Test
     void 구성원이_아닌_회원이_먹임을_기록하면_리소스를_찾을_수_없다고_거절하고_기록이_없다() {
         var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
@@ -255,7 +317,7 @@ class DoseServiceTest {
         var doseId = saveDoseOpenNow(familyId);
 
         assertRejected(
-            () -> doseService.recordDose(outsiderId, familyId, doseId, NewDoseRecord.from(DoseRecordType.GIVEN)),
+            () -> doseService.recordDose(outsiderId, familyId, doseId, NewDoseRecord.of(DoseRecordType.GIVEN, null)),
             ErrorCode.DEFAULT_NOT_FOUND
         );
         assertThat(doseRecordRepository.count()).isZero();
@@ -284,7 +346,7 @@ class DoseServiceTest {
                             recorderId,
                             familyId,
                             doseId,
-                            NewDoseRecord.from(DoseRecordType.GIVEN)
+                            NewDoseRecord.of(DoseRecordType.GIVEN, null)
                         );
                     } catch (CustomException e) {
                         return e.getErrorCode();

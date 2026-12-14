@@ -6,6 +6,7 @@ import com.yakmeogeotgae.medication.input.FindDose;
 import com.yakmeogeotgae.medication.presentation.dto.DoseRecordCreateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.DoseRecordResponse;
 import com.yakmeogeotgae.medication.presentation.dto.DoseResponse;
+import com.yakmeogeotgae.medication.presentation.dto.DoseSkipRequest;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
@@ -52,6 +53,20 @@ class DoseController extends DoseControllerDocs {
         @PathVariable Long familyId,
         @PathVariable Long doseId,
         @Valid @RequestBody DoseRecordCreateRequest request
+    ) {
+        DoseRecordSummary record = doseService.recordDose(memberId, familyId, doseId, request.toNewDoseRecord());
+
+        return ApiResponse.success(DoseRecordResponse.from(record));
+    }
+
+    @Override
+    @PostMapping("/families/{familyId}/doses/{doseId}/skip")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<DoseRecordResponse> skipDose(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long doseId,
+        @RequestBody DoseSkipRequest request
     ) {
         DoseRecordSummary record = doseService.recordDose(memberId, familyId, doseId, request.toNewDoseRecord());
 
