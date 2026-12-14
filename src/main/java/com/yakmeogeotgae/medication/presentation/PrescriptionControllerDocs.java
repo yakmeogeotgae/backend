@@ -99,6 +99,7 @@ public abstract class PrescriptionControllerDocs {
     @Operation(summary = "처방 종료", description = """
         요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 반려동물(`petId`)의 진행 중인 처방(`prescriptionId`)을 종료한다. 가족의 구성원이면 가족장이 아니어도 한다.
         종료한 처방은 지우지 않고 남는다. 종료한 처방의 약은 같은 반려동물에게 다시 건다.
+        예정 시각이 종료한 시각보다 뒤이고 기록이 없는 복용은 삭제되어 복용 목록에 없다. 그 복용의 먹임과 건너뛰기 요청은 DEFAULT_NOT_FOUND(404)다. 기록이 있는 복용은 남는다.
 
         - `prescriptionId`가 없거나 `null`이면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목에 field와 reason이 있고, 처방은 바뀌지 않는다.
         - `prescriptionId`나 경로의 id가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
