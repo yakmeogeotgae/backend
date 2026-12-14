@@ -109,6 +109,14 @@ public class Prescription extends BaseEntity {
         this.repeatRule = repeatRule.countingFrom(today);
     }
 
+    /** 그날이 먹이는 날인지 답한다. 시작일과 끝나는 날 안이고 반복 일정에 맞는 날이다(R-MED-26). */
+    public boolean isDoseDay(LocalDate date) {
+        boolean beforeStart = date.isBefore(startDate);
+        boolean afterEnd = endDate != null && date.isAfter(endDate);
+
+        return !beforeStart && !afterEnd && repeatRule.includes(date);
+    }
+
     private static void validate(List<DoseTime> doseTimes, LocalDate startDate, LocalDate endDate, LocalDate today) {
         validateDoseTimes(doseTimes);
         if (startDate.isBefore(today)) {

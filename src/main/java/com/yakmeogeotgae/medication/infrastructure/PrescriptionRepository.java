@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface PrescriptionRepository extends JpaRepository<Prescription, Long> {
 
@@ -41,5 +42,16 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
         PrescriptionProgressStatus progressStatus,
         EntityStatus status
     );
+
+    @Query("""
+        SELECT prescription FROM Prescription prescription
+        JOIN Pet pet ON pet.id = prescription.petId
+        JOIN Family family ON family.id = pet.familyId
+        WHERE prescription.progressStatus = :progressStatus
+          AND prescription.status = :status
+          AND pet.status = :status
+          AND family.status = :status
+        """)
+    List<Prescription> findByProgressStatus(PrescriptionProgressStatus progressStatus, EntityStatus status);
 
 }

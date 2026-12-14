@@ -9,6 +9,7 @@ import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -57,6 +58,14 @@ public class PrescriptionReader {
         return prescriptionRepository.findAllByPetIdAndStatus(petId, EntityStatus.ACTIVE);
     }
 
+    /** 그날이 먹이는 날인 진행 중인 처방을 모두 찾는다. 삭제한 가족의 처방은 없다(R-MED-26). 순서는 정하지 않았다. */
+    public List<Prescription> findDoseDay(LocalDate date) {
+        return prescriptionRepository.findByProgressStatus(PrescriptionProgressStatus.ACTIVE, EntityStatus.ACTIVE)
+            .stream()
+            .filter(prescription -> prescription.isDoseDay(date))
+            .toList();
+    }
+
     /** 그 약의 처방이 있는지 확인한다. 종료한 처방도 센다(RX-19). */
     public boolean existsByMedicine(Long medicineId) {
         return prescriptionRepository.existsByMedicineIdAndStatus(medicineId, EntityStatus.ACTIVE);
@@ -71,11 +80,15 @@ public class PrescriptionReader {
             .toList();
     }
 
+    /** 처방 여럿의 복용 시각을 처방 id와 함께 한 번에 찾는다. 이른 시각부터 있다. */
+    public List<PrescriptionDoseTime> findPrescriptionDoseTimes(List<Long> prescriptionIds) {
+        return prescriptionDoseTimeRepository
+            .findAllByPrescriptionIdInAndStatusOrderByDoseTime_TimeAsc(prescriptionIds, EntityStatus.ACTIVE);
+    }
+
     /** 처방 여럿의 복용 시각을 한 번에 찾아 처방 id마다 묶는다. 처방마다 이른 시각부터 있다. */
     public Map<Long, List<DoseTime>> findDoseTimesByPrescription(List<Long> prescriptionIds) {
-        return prescriptionDoseTimeRepository
-            .findAllByPrescriptionIdInAndStatusOrderByDoseTime_TimeAsc(prescriptionIds, EntityStatus.ACTIVE)
-            .stream()
+        return findPrescriptionDoseTimes(prescriptionIds).stream()
             .collect(
                 Collectors.groupingBy(
                     PrescriptionDoseTime::getPrescriptionId,
