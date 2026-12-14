@@ -42,7 +42,7 @@ public class DoseManager {
     /** 그날의 복용 가운데 이미 있는 것을 찾는다. */
     private Set<DoseKey> findScheduled(List<Long> prescriptionIds, LocalDate date) {
         return doseRepository
-            .findAllByPrescriptionIdInAndScheduledAtGreaterThanEqualAndScheduledAtLessThanAndStatus(
+            .findScheduledBetween(
                 prescriptionIds,
                 date.atStartOfDay(),
                 date.plusDays(1).atStartOfDay(),

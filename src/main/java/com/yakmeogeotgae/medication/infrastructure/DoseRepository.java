@@ -5,10 +5,18 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface DoseRepository extends JpaRepository<Dose, Long> {
 
-    List<Dose> findAllByPrescriptionIdInAndScheduledAtGreaterThanEqualAndScheduledAtLessThanAndStatus(
+    @Query("""
+        SELECT dose FROM Dose dose
+        WHERE dose.prescriptionId IN :prescriptionIds
+          AND dose.scheduledAt >= :from
+          AND dose.scheduledAt < :until
+          AND dose.status = :status
+        """)
+    List<Dose> findScheduledBetween(
         List<Long> prescriptionIds,
         LocalDateTime from,
         LocalDateTime until,
