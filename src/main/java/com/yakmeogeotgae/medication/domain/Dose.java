@@ -65,6 +65,10 @@ public class Dose extends BaseEntity {
             return DoseProgressStatus.GIVEN;
         }
 
+        if (recordType == DoseRecordType.SKIPPED) {
+            return DoseProgressStatus.SKIPPED;
+        }
+
         LocalDateTime missedAt = scheduledAt.plus(MISSED_AFTER);
 
         if (now.truncatedTo(ChronoUnit.MINUTES).isBefore(missedAt)) {
@@ -74,27 +78,35 @@ public class Dose extends BaseEntity {
         return DoseProgressStatus.MISSED;
     }
 
-    public DoseRecord record(Long recorderId, DoseRecordType type, LocalDateTime now) {
+    public DoseRecord record(Long recorderId, DoseRecordType type, String reason, LocalDateTime now) {
         requireNonNull(now, "now");
 
-        validateRecordable(now);
+        validateRecordable(type, now);
 
-        return DoseRecord.of(getId(), recorderId, type, now);
+        return DoseRecord.record(getId(), recorderId, type, reason, now);
     }
 
-    /** 예정 시각 1시간 전이 앞날이어도 예정한 날의 0시부터 연다. */
-    private void validateRecordable(LocalDateTime now) {
+    private void validateRecordable(DoseRecordType type, LocalDateTime now) {
         LocalDateTime dayStart = scheduledAt.toLocalDate().atStartOfDay();
-        LocalDateTime earliestOpen = scheduledAt.minus(RECORD_OPENS_BEFORE);
-        LocalDateTime opensAt = earliestOpen.isBefore(dayStart) ? dayStart : earliestOpen;
 
-        if (now.isBefore(opensAt)) {
+        if (now.isBefore(recordOpensAt(type, dayStart))) {
             throw new CustomException(ErrorCode.DOSE_RECORD_NOT_OPEN);
         }
 
         if (!now.isBefore(dayStart.plusDays(1))) {
             throw new CustomException(ErrorCode.DOSE_RECORD_CLOSED);
         }
+    }
+
+    /** 먹임은 예정 시각 1시간 전이 앞날이어도 예정한 날의 0시부터 연다. */
+    private LocalDateTime recordOpensAt(DoseRecordType type, LocalDateTime dayStart) {
+        if (type == DoseRecordType.SKIPPED) {
+            return dayStart;
+        }
+
+        LocalDateTime earliestOpen = scheduledAt.minus(RECORD_OPENS_BEFORE);
+
+        return earliestOpen.isBefore(dayStart) ? dayStart : earliestOpen;
     }
 
 }

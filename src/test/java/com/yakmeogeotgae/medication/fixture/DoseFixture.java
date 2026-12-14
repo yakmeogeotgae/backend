@@ -61,7 +61,20 @@ public final class DoseFixture {
 
     /** 예정 시각에 먹임을 기록한다. */
     public static DoseRecord saveRecord(DoseRecordRepository doseRecordRepository, Dose dose, Long recorderId) {
-        return doseRecordRepository.saveAndFlush(dose.record(recorderId, DoseRecordType.GIVEN, dose.getScheduledAt()));
+        return doseRecordRepository
+            .saveAndFlush(dose.record(recorderId, DoseRecordType.GIVEN, null, dose.getScheduledAt()));
+    }
+
+    /** 예정 시각에 건너뛴다. */
+    public static DoseRecord saveSkip(
+        DoseRecordRepository doseRecordRepository,
+        Dose dose,
+        Long recorderId,
+        String reason
+    ) {
+        return doseRecordRepository.saveAndFlush(
+            dose.record(recorderId, DoseRecordType.SKIPPED, reason, dose.getScheduledAt())
+        );
     }
 
     public static Dose saveDose(DoseRepository doseRepository, Long prescriptionId, LocalDateTime scheduledAt) {

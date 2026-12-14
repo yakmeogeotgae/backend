@@ -119,7 +119,7 @@ class DoseReaderTest {
             .containsExactly(endedDose, nabisDose);
     }
 
-    @Covers("164:AC-11")
+    @Covers({"164:AC-11", "165:AC-8"})
     @Test
     void 삭제한_복용이나_삭제한_처방의_복용이나_다른_가족의_복용을_기록하려고_찾으면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();

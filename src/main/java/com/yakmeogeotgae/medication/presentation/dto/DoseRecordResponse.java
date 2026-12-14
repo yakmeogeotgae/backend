@@ -11,14 +11,17 @@ import lombok.Builder;
 
 @Builder(access = AccessLevel.PRIVATE)
 public record DoseRecordResponse(
-    @Schema(description = "기록의 종류", example = "GIVEN")
+    @Schema(description = "기록의 종류. 먹임은 GIVEN, 건너뛰기는 SKIPPED다", example = "GIVEN")
     DoseRecordType type,
 
     @Schema(description = "누른 사람")
     RecorderResponse recorder,
 
     @Schema(description = "누른 시각", example = "2026-12-14T07:55:00")
-    LocalDateTime recordedAt
+    LocalDateTime recordedAt,
+
+    @Schema(description = "건너뛴 사유. 건너뛰기에 사유를 적었을 때만 있다", example = "병원에서 저녁 약은 먹이지 말라고 함")
+    String reason
 ) {
 
     public static DoseRecordResponse from(DoseRecordSummary record) {
@@ -26,6 +29,7 @@ public record DoseRecordResponse(
             .type(record.type())
             .recorder(RecorderResponse.from(record.recorder()))
             .recordedAt(record.recordedAt())
+            .reason(record.reason())
             .build();
     }
 

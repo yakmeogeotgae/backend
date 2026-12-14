@@ -56,8 +56,8 @@ public class DoseManager {
     }
 
     /** 기간의 거절이 중복의 거절보다 먼저다. */
-    public void record(Dose dose, Long recorderId, DoseRecordType type, LocalDateTime now) {
-        DoseRecord doseRecord = dose.record(recorderId, type, now);
+    public void record(Dose dose, Long recorderId, DoseRecordType type, String reason, LocalDateTime now) {
+        DoseRecord doseRecord = dose.record(recorderId, type, reason, now);
 
         if (doseReader.existsRecord(dose.getId())) {
             DoseRecordSummary first = doseReader.findRecordSummary(dose.getId());

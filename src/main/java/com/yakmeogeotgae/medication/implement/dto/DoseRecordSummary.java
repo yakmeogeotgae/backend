@@ -13,7 +13,8 @@ import lombok.Builder;
 public record DoseRecordSummary(
     DoseRecordType type,
     Recorder recorder,
-    LocalDateTime recordedAt
+    LocalDateTime recordedAt,
+    String reason
 ) {
 
     public static DoseRecordSummary of(DoseRecord doseRecord, Member recorder) {
@@ -21,6 +22,7 @@ public record DoseRecordSummary(
             .type(doseRecord.getType())
             .recorder(Recorder.from(recorder))
             .recordedAt(doseRecord.getRecordedAt())
+            .reason(doseRecord.getReason())
             .build();
     }
 
