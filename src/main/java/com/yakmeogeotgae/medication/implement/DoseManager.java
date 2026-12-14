@@ -1,9 +1,15 @@
 package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseRecord;
+import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
+import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,7 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class DoseManager {
 
     private final DoseRepository doseRepository;
+    private final DoseRecordRepository doseRecordRepository;
     private final PrescriptionReader prescriptionReader;
+    private final DoseReader doseReader;
 
     @Transactional
     public void scheduleToday() {
@@ -45,6 +53,18 @@ public class DoseManager {
             .toList();
 
         doseRepository.saveAll(doses);
+    }
+
+    /** 기간의 거절이 중복의 거절보다 먼저다. */
+    public void record(Dose dose, Long recorderId, DoseRecordType type, LocalDateTime now) {
+        DoseRecord doseRecord = dose.record(recorderId, type, now);
+
+        if (doseReader.existsRecord(dose.getId())) {
+            DoseRecordSummary first = doseReader.findRecordSummary(dose.getId());
+            throw CustomException.withData(ErrorCode.DOSE_ALREADY_RECORDED, first);
+        }
+
+        doseRecordRepository.save(doseRecord);
     }
 
     private List<Dose> newDoses(List<Long> prescriptionIds, LocalDate date) {

@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -8,26 +9,38 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.medication.application.DoseService;
 import com.yakmeogeotgae.medication.application.dto.DoseDetail;
+import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary.Recorder;
 import com.yakmeogeotgae.medication.input.FindDose;
+import com.yakmeogeotgae.medication.input.NewDoseRecord;
+import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @ControllerSliceTest(DoseController.class)
 @Import(ControllerSliceSecurity.class)
@@ -67,7 +80,7 @@ class DoseControllerTest {
             .create();
         var now = LocalDateTime.of(2026, 12, 14, 10, 0);
         given(doseService.findDoses(5L, 1L, FindDose.of(7L, LocalDate.of(2026, 12, 14)))).willReturn(
-            DoseDetail.of(List.of(dose), List.of(pet), List.of(prescription), List.of(medicine), now)
+            DoseDetail.of(List.of(dose), List.of(pet), List.of(prescription), List.of(medicine), Map.of(), now)
         );
 
         assertThat(
@@ -93,6 +106,122 @@ class DoseControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
+    @Covers("164:AC-8")
+    @Test
+    void 먹임을_기록한_복용을_목록에서_보면_먹임과_기록이_돌아오고_기록이_없는_복용에는_기록이_없다() {
+        var pet = PetFixture.pet()
+            .id(7L)
+            .create();
+        var prescription = PrescriptionFixture.prescription()
+            .id(10L)
+            .petId(7L)
+            .medicineId(3L)
+            .create();
+        var medicine = MedicineFixture.medicine()
+            .id(3L)
+            .create();
+        var recorded = DoseFixture.dose()
+            .id(101L)
+            .prescriptionId(10L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 8, 0))
+            .create();
+        var notRecorded = DoseFixture.dose()
+            .id(102L)
+            .prescriptionId(10L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 20, 0))
+            .create();
+        var record = new DoseRecordSummary(
+            DoseRecordType.GIVEN,
+            new Recorder("아빠", ProfileIcon.ICON_1),
+            LocalDateTime.of(2026, 12, 14, 7, 55)
+        );
+        given(doseService.findDoses(5L, 1L, FindDose.of(null, null))).willReturn(
+            DoseDetail.of(
+                List.of(recorded, notRecorded),
+                List.of(pet),
+                List.of(prescription),
+                List.of(medicine),
+                Map.of(101L, record),
+                LocalDateTime.of(2026, 12, 14, 10, 0)
+            )
+        );
+
+        assertThat(
+            mvcTester.get()
+                .uri("/v1/families/1/doses")
+                .with(accessTokenOf(tokenIssuer, 5L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.data[0].progressStatus", v -> v.assertThat().isEqualTo("GIVEN"))
+            .hasPathSatisfying("$.data[0].record.type", v -> v.assertThat().isEqualTo("GIVEN"))
+            .hasPathSatisfying("$.data[0].record.recorder.nickname", v -> v.assertThat().isEqualTo("아빠"))
+            .hasPathSatisfying("$.data[0].record.recorder.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.data[0].record.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T07:55:00"))
+            .hasPathSatisfying("$.data[1].progressStatus", v -> v.assertThat().isEqualTo("PENDING"))
+            .doesNotHavePath("$.data[1].record");
+    }
+
+    @Covers("164:AC-1")
+    @Test
+    void 먹임을_기록하면_경로의_가족과_복용과_보낸_종류를_넘기고_만든_기록이_돌아온다() {
+        given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.from(DoseRecordType.GIVEN))).willReturn(
+            new DoseRecordSummary(
+                DoseRecordType.GIVEN,
+                new Recorder("아빠", ProfileIcon.ICON_1),
+                LocalDateTime.of(2026, 12, 14, 7, 55)
+            )
+        );
+
+        assertThat(recordDose("""
+            { "type": "GIVEN" }
+            """))
+            .apply(print())
+            .hasStatus(HttpStatus.CREATED)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.type", v -> v.assertThat().isEqualTo("GIVEN"))
+            .hasPathSatisfying("$.data.recorder.nickname", v -> v.assertThat().isEqualTo("아빠"))
+            .hasPathSatisfying("$.data.recorder.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.data.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T07:55:00"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Covers({"164:AC-6", "164:AC-10"})
+    @Test
+    void 탈퇴한_회원이_먼저_기록한_복용에_기록하면_먼저_한_기록을_탈퇴한_회원으로_알려_준다() {
+        given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.from(DoseRecordType.GIVEN))).willThrow(
+            CustomException.withData(
+                ErrorCode.DOSE_ALREADY_RECORDED,
+                new DoseRecordSummary(
+                    DoseRecordType.GIVEN,
+                    new Recorder("탈퇴한 회원", null),
+                    LocalDateTime.of(2026, 12, 14, 7, 50)
+                )
+            )
+        );
+
+        assertThat(recordDose("""
+            { "type": "GIVEN" }
+            """))
+            .apply(print())
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DOSE_ALREADY_RECORDED"))
+            .hasPathSatisfying("$.error.data.type", v -> v.assertThat().isEqualTo("GIVEN"))
+            .hasPathSatisfying("$.error.data.recorder.nickname", v -> v.assertThat().isEqualTo("탈퇴한 회원"))
+            .doesNotHavePath("$.error.data.recorder.profileIcon")
+            .hasPathSatisfying("$.error.data.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T07:50:00"));
+    }
+
+    @Covers("164:AC-13")
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{ \"type\": null }", "{ \"type\": \"SKIPPED\" }"})
+    void 종류_없이_또는_먹임이_아닌_종류로_기록하면_종류를_알려_주고_거절한다(String body) {
+        assertRejectedField(recordDose(body), "type", doseService);
+    }
+
     @Covers({"163:AC-1", "163:AC-11"})
     @Test
     void 날짜와_반려동물_없이_보면_빈_조건을_넘기고_복용이_없으면_빈_목록이_돌아온다() {
@@ -108,6 +237,15 @@ class DoseControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data", v -> v.assertThat().isEqualTo(List.of()));
+    }
+
+    private MvcTestResult recordDose(String body) {
+        return mvcTester.post()
+            .uri("/v1/families/1/doses/101/record")
+            .with(accessTokenOf(tokenIssuer, 5L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
     }
 
 }

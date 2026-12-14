@@ -3,6 +3,8 @@ package com.yakmeogeotgae.medication.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.yakmeogeotgae.shared.entity.BaseEntity;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import java.math.BigDecimal;
@@ -23,6 +25,8 @@ public class Dose extends BaseEntity {
     /** 분 단위로 보아 예정 시각에서 1시간 0분까지는 아직 먹이지 않은 것이라 1분을 더한다. */
     private static final Duration MISSED_AFTER = Duration.ofHours(1)
         .plusMinutes(1);
+
+    private static final Duration RECORD_OPENS_BEFORE = Duration.ofHours(1);
 
     @Column(nullable = false)
     private Long prescriptionId;
@@ -53,8 +57,13 @@ public class Dose extends BaseEntity {
         return scheduledAt.isAfter(time);
     }
 
-    public DoseProgressStatus progressStatusAt(LocalDateTime now) {
+    /** 기록이 없으면 {@code recordType}은 null이다. */
+    public DoseProgressStatus progressStatusAt(LocalDateTime now, DoseRecordType recordType) {
         requireNonNull(now, "now");
+
+        if (recordType == DoseRecordType.GIVEN) {
+            return DoseProgressStatus.GIVEN;
+        }
 
         LocalDateTime missedAt = scheduledAt.plus(MISSED_AFTER);
 
@@ -63,6 +72,29 @@ public class Dose extends BaseEntity {
         }
 
         return DoseProgressStatus.MISSED;
+    }
+
+    public DoseRecord record(Long recorderId, DoseRecordType type, LocalDateTime now) {
+        requireNonNull(now, "now");
+
+        validateRecordable(now);
+
+        return DoseRecord.of(getId(), recorderId, type, now);
+    }
+
+    /** 예정 시각 1시간 전이 앞날이어도 예정한 날의 0시부터 연다. */
+    private void validateRecordable(LocalDateTime now) {
+        LocalDateTime dayStart = scheduledAt.toLocalDate().atStartOfDay();
+        LocalDateTime earliestOpen = scheduledAt.minus(RECORD_OPENS_BEFORE);
+        LocalDateTime opensAt = earliestOpen.isBefore(dayStart) ? dayStart : earliestOpen;
+
+        if (now.isBefore(opensAt)) {
+            throw new CustomException(ErrorCode.DOSE_RECORD_NOT_OPEN);
+        }
+
+        if (!now.isBefore(dayStart.plusDays(1))) {
+            throw new CustomException(ErrorCode.DOSE_RECORD_CLOSED);
+        }
     }
 
 }

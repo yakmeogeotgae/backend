@@ -1,25 +1,35 @@
 package com.yakmeogeotgae.medication.implement;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary.Recorder;
+import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
+import com.yakmeogeotgae.member.domain.Nickname;
+import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @IntegrationTest
 @RequiredArgsConstructor
@@ -29,6 +39,8 @@ class DoseReaderTest {
 
     private final DoseReader doseReader;
     private final DoseRepository doseRepository;
+    private final DoseRecordRepository doseRecordRepository;
+    private final TransactionTemplate transactionTemplate;
     private final PrescriptionRepository prescriptionRepository;
     private final MedicineRepository medicineRepository;
     private final PetRepository petRepository;
@@ -69,6 +81,108 @@ class DoseReaderTest {
 
         assertThat(doses).extracting(Dose::getId)
             .containsExactly(morning.getId(), sameMorning.getId(), evening.getId());
+    }
+
+    @Covers("164:AC-3")
+    @Test
+    void 종료한_처방이나_별로_보낸_반려동물의_복용도_기록하려고_찾는다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var boriId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(boriId)
+                .medicineId(medicineId)
+                .ended()
+                .create()
+        ).getId();
+        var nabiId = petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name("나비")
+                .inStar()
+                .create()
+        ).getId();
+        var nabisPrescription = PrescriptionFixture.savePrescription(prescriptionRepository, nabiId, medicineId)
+            .getId();
+        var endedDose = DoseFixture.saveDose(doseRepository, ended, DATE.atTime(8, 0)).getId();
+        var nabisDose = DoseFixture.saveDose(doseRepository, nabisPrescription, DATE.atTime(8, 0)).getId();
+
+        var found = transactionTemplate.execute(
+            status -> List.of(
+                doseReader.findForRecord(familyId, endedDose),
+                doseReader.findForRecord(familyId, nabisDose)
+            )
+        );
+
+        assertThat(found).extracting(Dose::getId)
+            .containsExactly(endedDose, nabisDose);
+    }
+
+    @Covers("164:AC-11")
+    @Test
+    void 삭제한_복용이나_삭제한_처방의_복용이나_다른_가족의_복용을_기록하려고_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = savePrescription(familyId, medicineId, "보리");
+        var deletedDose = DoseFixture.dose()
+            .prescriptionId(prescriptionId)
+            .create();
+        deletedDose.delete(DATE.atTime(9, 0));
+        var deletedDoseId = doseRepository.saveAndFlush(deletedDose).getId();
+        var deletedPrescription = PrescriptionFixture.prescription()
+            .petId(PetFixture.savePet(petRepository, familyId, "나비").getId())
+            .medicineId(medicineId)
+            .create();
+        deletedPrescription.delete(DATE.atTime(9, 0));
+        var deletedPrescriptionId = prescriptionRepository.saveAndFlush(deletedPrescription).getId();
+        var doseOfDeletedPrescription = DoseFixture.saveDose(doseRepository, deletedPrescriptionId, DATE.atTime(8, 0))
+            .getId();
+        var otherFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var otherFamilysDose = DoseFixture.saveDose(
+            doseRepository,
+            savePrescription(
+                otherFamilyId,
+                MedicineFixture.saveMedicine(medicineRepository, otherFamilyId).getId(),
+                "초코"
+            ),
+            DATE.atTime(8, 0)
+        ).getId();
+
+        for (Long doseId : List.of(deletedDoseId, doseOfDeletedPrescription, otherFamilysDose)) {
+            assertRejected(
+                () -> transactionTemplate.execute(status -> doseReader.findForRecord(familyId, doseId)),
+                ErrorCode.DEFAULT_NOT_FOUND
+            );
+        }
+    }
+
+    @Covers({"164:AC-9", "164:AC-10", "R-MEMBER-4"})
+    @Test
+    void 복용들의_기록을_찾으면_기록이_있는_복용만_누른_사람의_지금_닉네임과_프로필_아이콘이나_탈퇴한_회원으로_있다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = savePrescription(familyId, medicineId, "보리");
+        var morning = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(8, 0));
+        var evening = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(20, 0));
+        var night = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(23, 0));
+        var renamed = MemberFixture.saveMember(memberRepository);
+        var withdrawn = MemberFixture.saveMember(memberRepository);
+        DoseFixture.saveRecord(doseRecordRepository, morning, renamed.getId());
+        DoseFixture.saveRecord(doseRecordRepository, evening, withdrawn.getId());
+        renamed.changeNickname(new Nickname("아빠"));
+        renamed.changeProfileIcon(ProfileIcon.ICON_2);
+        memberRepository.saveAndFlush(renamed);
+        withdrawn.withdraw(DATE.atTime(21, 0));
+        memberRepository.saveAndFlush(withdrawn);
+
+        var summaries = doseReader.findRecordSummaries(List.of(morning.getId(), evening.getId(), night.getId()));
+
+        assertThat(summaries).containsOnlyKeys(morning.getId(), evening.getId());
+        assertThat(summaries.get(morning.getId()))
+            .extracting(DoseRecordSummary::type, DoseRecordSummary::recorder, DoseRecordSummary::recordedAt)
+            .containsExactly(DoseRecordType.GIVEN, new Recorder("아빠", ProfileIcon.ICON_2), DATE.atTime(8, 0));
+        assertThat(summaries.get(evening.getId()).recorder()).isEqualTo(new Recorder("탈퇴한 회원", null));
     }
 
     /** 복용은 저장한 처방을 가리켜야 한다. CI의 PostgreSQL에는 복용에서 처방으로 가는 외래 키가 있다. */

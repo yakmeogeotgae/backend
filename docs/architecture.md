@@ -88,6 +88,7 @@ com.yakmeogeotgae/
 - `family`는 `medication`을 **절대** 참조해서는 안 된다(ADR-0018).
 - `medication`은 `pet`을 참조**할 수 있다**(ADR-0019).
 - `pet`은 `medication`을 **절대** 참조해서는 안 된다(ADR-0019).
+- `medication`은 `member`를 참조**할 수 있다**(ADR-0023).
 
 다른 도메인 사이의 참조 방향은 정하지 않았다.
 

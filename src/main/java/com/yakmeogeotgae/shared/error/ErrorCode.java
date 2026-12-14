@@ -40,6 +40,10 @@ public enum ErrorCode {
 
     PRESCRIPTION_ALREADY_ACTIVE    (HttpStatus.CONFLICT, "이 반려동물에게 같은 약의 처방이 이미 있습니다.", LogLevel.INFO),
 
+    DOSE_RECORD_NOT_OPEN           (HttpStatus.CONFLICT, "아직 기록할 수 없는 복용입니다. 예정 시각 1시간 전부터 기록할 수 있습니다.", LogLevel.INFO),
+    DOSE_RECORD_CLOSED             (HttpStatus.CONFLICT, "기록할 수 있는 시간이 지난 복용입니다.", LogLevel.INFO),
+    DOSE_ALREADY_RECORDED          (HttpStatus.CONFLICT, "이미 기록한 복용입니다.", LogLevel.INFO),
+
     // @formatter:on
     ;
 

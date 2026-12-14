@@ -1,28 +1,39 @@
 package com.yakmeogeotgae.medication.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseRecord;
+import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary.Recorder;
+import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
 import com.yakmeogeotgae.medication.input.UpdatePrescription;
+import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -41,6 +52,7 @@ class DoseManagerTest {
     private final FamilyManager familyManager;
 
     private final DoseRepository doseRepository;
+    private final DoseRecordRepository doseRecordRepository;
 
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
@@ -220,6 +232,55 @@ class DoseManagerTest {
             .containsExactly(tuple(prescription.getId(), today.atTime(20, 0), new BigDecimal("0.5")));
     }
 
+    @Covers("164:AC-1")
+    @Test
+    void 기록이_없는_복용에_먹임을_기록하면_누른_사람과_종류와_누른_시각의_기록이_저장된다() {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        var now = LocalDateTime.of(2026, 12, 14, 7, 55);
+
+        doseManager.record(dose, recorderId, DoseRecordType.GIVEN, now);
+
+        assertThat(doseRecordRepository.findAll())
+            .extracting(
+                DoseRecord::getDoseId,
+                DoseRecord::getRecorderId,
+                DoseRecord::getType,
+                DoseRecord::getRecordedAt
+            )
+            .containsExactly(tuple(dose.getId(), recorderId, DoseRecordType.GIVEN, now));
+    }
+
+    @Covers({"164:AC-6", "R-MED-11"})
+    @Test
+    void 다른_구성원이_먹임을_기록한_복용에_기록하면_먼저_한_기록을_알려_주며_거절하고_기록은_먼저_한_것_하나다() {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var sister = memberRepository.saveAndFlush(
+            MemberFixture.member()
+                .nickname("누나")
+                .profileIcon(ProfileIcon.ICON_2)
+                .create()
+        );
+        var first = DoseFixture.saveRecord(doseRecordRepository, dose, sister.getId());
+        var fatherId = MemberFixture.saveMember(memberRepository).getId();
+
+        assertThatThrownBy(
+            () -> doseManager.record(dose, fatherId, DoseRecordType.GIVEN, LocalDateTime.of(2026, 12, 14, 8, 5))
+        )
+            .isInstanceOfSatisfying(CustomException.class, e -> {
+                assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DOSE_ALREADY_RECORDED);
+                assertThat(e.getData()).isEqualTo(
+                    new DoseRecordSummary(
+                        DoseRecordType.GIVEN,
+                        new Recorder("누나", ProfileIcon.ICON_2),
+                        LocalDateTime.of(2026, 12, 14, 8, 0)
+                    )
+                );
+            });
+        assertThat(doseRecordRepository.findAll()).extracting(DoseRecord::getId)
+            .containsExactly(first.getId());
+    }
+
     @Covers("162:AC-3")
     @Test
     void 시작일이_내일인_처방은_오늘의_남은_복용이_생기지_않는다() {
@@ -265,6 +326,16 @@ class DoseManagerTest {
         doseManager.scheduleRestOfToday(prescription, LocalDate.now().atStartOfDay());
 
         assertThat(doseRepository.findAll()).isEmpty();
+    }
+
+    /** 기록은 저장한 복용과 회원을 가리켜야 한다. CI의 PostgreSQL에는 기록에서 복용과 회원으로 가는 외래 키가 있다. */
+    private Dose saveDose(LocalDateTime scheduledAt) {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId).getId();
+
+        return DoseFixture.saveDose(doseRepository, prescriptionId, scheduledAt);
     }
 
 }
