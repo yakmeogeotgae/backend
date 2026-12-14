@@ -525,7 +525,7 @@ class PrescriptionManagerTest {
             );
     }
 
-    @Covers("127:AC-1")
+    @Covers("176:AC-1")
     @Test
     void 종료한_처방을_다시_활성화하면_진행_중인_처방으로_남고_복용_시각은_그대로다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
@@ -548,7 +548,7 @@ class PrescriptionManagerTest {
             .satisfies(prescription -> {
                 assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ACTIVE);
                 assertThat(prescription.getEndedAt()).isNull();
-                assertThat(prescription.getStartDate()).isBetween(before, LocalDate.now());
+                assertThat(prescription.getStartDate()).isBetween(before.plusDays(1), LocalDate.now().plusDays(1));
             });
         assertThat(prescriptionReader.findDoseTimes(prescriptionId)).containsExactly(morning);
     }
@@ -848,6 +848,59 @@ class PrescriptionManagerTest {
         assertThat(doseRepository.findAll())
             .extracting(Dose::getPrescriptionId, Dose::isDeleted)
             .containsExactlyInAnyOrder(tuple(boris, true), tuple(nabis, false));
+    }
+
+    @Covers({"162:AC-1", "R-MED-7"})
+    @Test
+    void 처방을_걸면_건_시각_뒤의_오늘_복용이_생긴다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var today = LocalDate.now();
+        var newPrescription = NewPrescription.of(
+            medicineId,
+            RepeatType.DAILY,
+            null,
+            null,
+            null,
+            List.of(
+                NewDoseTime.of(LocalTime.of(0, 0, 1), BigDecimal.ONE),
+                NewDoseTime.of(LocalTime.of(23, 59, 59), BigDecimal.ONE)
+            ),
+            today,
+            null
+        );
+
+        var prescribed = prescriptionManager.prescribe(petId, medicineId, newPrescription);
+
+        assertThat(doseRepository.findAll())
+            .extracting(Dose::getPrescriptionId, Dose::getScheduledAt)
+            .containsExactly(tuple(prescribed.getId(), today.atTime(23, 59, 59)));
+    }
+
+    @Covers({"176:AC-5", "R-MED-7"})
+    @Test
+    void 종료한_처방을_다시_활성화하면_뒤의_복용_시각이_있어도_오늘_복용이_생기지_않는다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var today = LocalDate.now();
+        var prescriptionId = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .startDate(today.minusDays(3))
+                .ended()
+                .create()
+        ).getId();
+        PrescriptionFixture.saveDoseTimes(
+            prescriptionDoseTimeRepository,
+            prescriptionId,
+            new DoseTime(LocalTime.of(23, 59, 59), BigDecimal.ONE)
+        );
+
+        prescriptionManager.reactivate(petId, prescriptionId);
+
+        assertThat(doseRepository.findAll()).isEmpty();
     }
 
     private void saveDose(Long prescriptionId) {

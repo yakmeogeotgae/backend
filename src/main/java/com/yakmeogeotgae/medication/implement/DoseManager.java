@@ -28,15 +28,36 @@ public class DoseManager {
             .stream()
             .map(Prescription::getId)
             .toList();
-        Set<DoseKey> scheduled = findScheduled(prescriptionIds, today);
+        List<Dose> doses = newDoses(prescriptionIds, today);
 
-        List<Dose> doses = prescriptionReader.findPrescriptionDoseTimes(prescriptionIds)
+        doseRepository.saveAll(doses);
+    }
+
+    /** 처방의 오늘 복용 가운데 그 시각 뒤의 것을 만든다. 처방을 걸 때 부른다(R-MED-7, R-MED-26). */
+    @Transactional
+    public void scheduleRestOfToday(Prescription prescription, LocalDateTime now) {
+        LocalDate today = now.toLocalDate();
+        if (!prescription.isDoseDay(today)) {
+            return;
+        }
+
+        List<Dose> doses = newDoses(List.of(prescription.getId()), today)
             .stream()
-            .map(doseTime -> Dose.schedule(doseTime.getPrescriptionId(), today, doseTime.getDoseTime()))
-            .filter(dose -> !scheduled.contains(DoseKey.from(dose)))
+            .filter(dose -> dose.isScheduledAfter(now))
             .toList();
 
         doseRepository.saveAll(doses);
+    }
+
+    /** 처방의 복용 시각마다 그날의 복용을 만든다. 이미 있는 복용은 뺀다(R-MED-26). */
+    private List<Dose> newDoses(List<Long> prescriptionIds, LocalDate date) {
+        Set<DoseKey> scheduled = findScheduled(prescriptionIds, date);
+
+        return prescriptionReader.findPrescriptionDoseTimes(prescriptionIds)
+            .stream()
+            .map(doseTime -> Dose.schedule(doseTime.getPrescriptionId(), date, doseTime.getDoseTime()))
+            .filter(dose -> !scheduled.contains(DoseKey.from(dose)))
+            .toList();
     }
 
     /** 그날의 복용 가운데 이미 있는 것을 찾는다. */

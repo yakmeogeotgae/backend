@@ -32,8 +32,9 @@ public class PrescriptionManager {
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
     private final DoseRepository doseRepository;
     private final PrescriptionReader prescriptionReader;
+    private final DoseManager doseManager;
 
-    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 처방과 복용 시각을 함께 저장한다. */
+    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 처방, 복용 시각, 건 시각 뒤의 오늘 복용을 함께 저장한다. */
     @Transactional
     public Prescription prescribe(Long petId, Long medicineId, NewPrescription newPrescription) {
         RepeatRule repeatRule = new RepeatRule(
@@ -46,6 +47,7 @@ public class PrescriptionManager {
         List<DoseTime> doseTimes = toDoseTimes(newPrescription.doseTimes());
 
         rejectAlreadyActive(petId, medicineId);
+        LocalDateTime now = LocalDateTime.now();
 
         Prescription prescription = prescriptionRepository.save(
             Prescription.prescribe(
@@ -55,10 +57,11 @@ public class PrescriptionManager {
                 doseTimes,
                 newPrescription.startDate(),
                 newPrescription.endDate(),
-                LocalDate.now()
+                now.toLocalDate()
             )
         );
         saveDoseTimes(prescription.getId(), doseTimes);
+        doseManager.scheduleRestOfToday(prescription, now);
 
         return prescription;
     }

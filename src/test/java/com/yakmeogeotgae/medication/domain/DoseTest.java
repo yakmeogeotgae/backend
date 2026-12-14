@@ -40,4 +40,16 @@ class DoseTest {
         assertThat(status).isEqualTo(expected);
     }
 
+    @Covers({"162:AC-1", "R-MED-7"})
+    @ParameterizedTest
+    @CsvSource({"07:59:59, true", "08:00:00, false", "08:00:01, false"})
+    void 예정_시각이_그_시각보다_뒤인_복용만_뒤라고_답한다(LocalTime time, boolean expected) {
+        var date = LocalDate.of(2026, 12, 14);
+        var dose = Dose.schedule(1L, date, new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE));
+
+        var scheduledAfter = dose.isScheduledAfter(date.atTime(time));
+
+        assertThat(scheduledAfter).isEqualTo(expected);
+    }
+
 }

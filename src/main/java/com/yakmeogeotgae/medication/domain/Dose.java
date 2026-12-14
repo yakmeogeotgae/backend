@@ -51,6 +51,13 @@ public class Dose extends BaseEntity {
         return dose;
     }
 
+    /** 예정 시각이 그 시각보다 뒤인지 답한다. 처방을 건 시점의 앞에는 복용이 생기지 않는다(R-MED-7). */
+    public boolean isScheduledAfter(LocalDateTime time) {
+        requireNonNull(time, "time");
+
+        return scheduledAt.isAfter(time);
+    }
+
     /** 지금 시각의 상태. 분 단위로 보아 예정 시각에서 1시간 0분까지는 아직 먹이지 않음이고, 1시간 1분부터 놓침이다(R-MED-16, DOSE-5). */
     public DoseProgressStatus progressStatusAt(LocalDateTime now) {
         requireNonNull(now, "now");

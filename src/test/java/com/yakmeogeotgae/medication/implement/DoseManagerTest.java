@@ -8,6 +8,7 @@ import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -193,6 +194,75 @@ class DoseManagerTest {
         familyManager.delete(familyId);
 
         doseManager.scheduleToday();
+
+        assertThat(doseRepository.findAll()).isEmpty();
+    }
+
+    @Covers({"162:AC-1", "R-MED-7"})
+    @Test
+    void 처방의_오늘_복용은_그_시각_뒤의_복용_시각만_그_시각의_양으로_생긴다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescription = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId);
+        PrescriptionFixture.saveDoseTimes(
+            prescriptionDoseTimeRepository,
+            prescription.getId(),
+            new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE),
+            new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"))
+        );
+        var today = LocalDate.now();
+
+        doseManager.scheduleRestOfToday(prescription, today.atTime(12, 0));
+
+        assertThat(doseRepository.findAll())
+            .extracting(Dose::getPrescriptionId, Dose::getScheduledAt, Dose::getAmount)
+            .containsExactly(tuple(prescription.getId(), today.atTime(20, 0), new BigDecimal("0.5")));
+    }
+
+    @Covers("162:AC-3")
+    @Test
+    void 시작일이_내일인_처방은_오늘의_남은_복용이_생기지_않는다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var prescription = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .startDate(LocalDate.now().plusDays(1))
+                .create()
+        );
+        PrescriptionFixture.saveDoseTimes(
+            prescriptionDoseTimeRepository,
+            prescription.getId(),
+            new DoseTime(LocalTime.of(20, 0), BigDecimal.ONE)
+        );
+
+        doseManager.scheduleRestOfToday(prescription, LocalDate.now().atStartOfDay());
+
+        assertThat(doseRepository.findAll()).isEmpty();
+    }
+
+    @Covers("162:AC-3")
+    @Test
+    void 오늘이_먹이는_요일이_아닌_처방은_오늘의_남은_복용이_생기지_않는다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var tomorrow = LocalDate.now().plusDays(1).getDayOfWeek();
+        var prescription = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .repeatRule(new RepeatRule(RepeatType.WEEKDAYS, List.of(tomorrow), null, null, null))
+                .create()
+        );
+        PrescriptionFixture.saveDoseTimes(
+            prescriptionDoseTimeRepository,
+            prescription.getId(),
+            new DoseTime(LocalTime.of(20, 0), BigDecimal.ONE)
+        );
+
+        doseManager.scheduleRestOfToday(prescription, LocalDate.now().atStartOfDay());
 
         assertThat(doseRepository.findAll()).isEmpty();
     }
