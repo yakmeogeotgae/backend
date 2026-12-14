@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -121,6 +122,50 @@ class RepeatRuleTest {
         var rule = new RepeatRule(RepeatType.MONTHLY, null, null, null, dayOfMonth);
 
         assertThat(rule.dayOfMonth()).isEqualTo(dayOfMonth);
+    }
+
+    @Covers("161:AC-2")
+    @Test
+    void 매일은_어느_날이든_먹이는_날이다() {
+        var rule = new RepeatRule(RepeatType.DAILY, null, null, null, null);
+
+        assertThat(rule.includes(BASE_DATE)).isTrue();
+    }
+
+    @Covers({"161:AC-3", "161:AC-4"})
+    @ParameterizedTest
+    @CsvSource({"0, true", "1, false"})
+    void 요일_지정은_고른_요일만_먹이는_날이다(long daysFromTuesday, boolean doseDay) {
+        var rule = new RepeatRule(RepeatType.WEEKDAYS, List.of(DayOfWeek.TUESDAY), null, null, null);
+
+        assertThat(rule.includes(BASE_DATE.plusDays(daysFromTuesday))).isEqualTo(doseDay);
+    }
+
+    @Covers({"161:AC-5", "161:AC-6"})
+    @ParameterizedTest
+    @CsvSource({"-3, false", "-1, false", "0, true", "1, false", "2, false", "3, true", "4, false", "6, true"})
+    void 며칠마다는_기준일부터_날수의_배수만큼_지난_날이_먹이는_날이다(long daysFromStart, boolean doseDay) {
+        var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, BASE_DATE, null);
+
+        assertThat(rule.includes(BASE_DATE.plusDays(daysFromStart))).isEqualTo(doseDay);
+    }
+
+    @Covers({"161:AC-7", "161:AC-8", "161:AC-9"})
+    @ParameterizedTest
+    @CsvSource({
+        "15, 2026-12-15, true",
+        "15, 2026-12-14, false",
+        "31, 2026-12-31, true",
+        "31, 2026-12-30, false",
+        "30, 2026-12-31, false",
+        "31, 2026-11-30, true",
+        "31, 2027-02-28, true",
+        "31, 2027-02-27, false"
+    })
+    void 매달_같은_날은_고른_날짜와_그_날짜가_없는_달의_마지막_날이_먹이는_날이다(int dayOfMonth, LocalDate date, boolean doseDay) {
+        var rule = new RepeatRule(RepeatType.MONTHLY, null, null, null, dayOfMonth);
+
+        assertThat(rule.includes(date)).isEqualTo(doseDay);
     }
 
 }

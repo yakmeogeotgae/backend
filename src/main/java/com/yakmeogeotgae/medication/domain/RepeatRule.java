@@ -8,6 +8,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
@@ -50,6 +51,16 @@ public record RepeatRule(
         dayOfMonth = repeatType == RepeatType.MONTHLY ? validDayOfMonth(dayOfMonth) : null;
     }
 
+    /** 그날이 먹이는 날인지 답한다. 매달 같은 날은 고른 날짜가 없는 달이면 마지막 날이 먹이는 날이다(RX-11). */
+    public boolean includes(LocalDate date) {
+        return switch (repeatType) {
+            case WEEKDAYS -> weekdays.contains(date.getDayOfWeek());
+            case EVERY_N_DAYS -> isIntervalDay(date);
+            case MONTHLY -> date.getDayOfMonth() == Math.min(dayOfMonth, date.lengthOfMonth());
+            case DAILY -> true;
+        };
+    }
+
     /** 며칠마다의 기준일이 그날이거나 그 앞인지 답한다. 다른 방식은 기준일이 없어 아니다. */
     public boolean countsFromOnOrBefore(LocalDate date) {
         return intervalStartDate != null && !intervalStartDate.isAfter(date);
@@ -58,6 +69,11 @@ public record RepeatRule(
     /** 기준일이 그날인 반복 일정을 만든다. 며칠마다가 아니면 기준일이 없어 같은 일정이다. */
     public RepeatRule countingFrom(LocalDate date) {
         return new RepeatRule(repeatType, weekdays, intervalDays, date, dayOfMonth);
+    }
+
+    private boolean isIntervalDay(LocalDate date) {
+        return !date.isBefore(intervalStartDate)
+            && ChronoUnit.DAYS.between(intervalStartDate, date) % intervalDays == 0;
     }
 
     private static List<DayOfWeek> validWeekdays(List<DayOfWeek> weekdays) {

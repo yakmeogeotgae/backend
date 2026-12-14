@@ -271,6 +271,32 @@ class PrescriptionTest {
         );
     }
 
+    @Covers({"161:AC-10", "161:AC-11", "R-MED-26"})
+    @ParameterizedTest
+    @CsvSource({"-1, false", "0, true", "1, true", "4, true", "5, true", "6, false"})
+    void 시작일부터_끝나는_날까지가_먹이는_날이다(long daysFromStart, boolean doseDay) {
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, TODAY.plusDays(5));
+
+        assertThat(prescription.isDoseDay(TODAY.plusDays(daysFromStart))).isEqualTo(doseDay);
+    }
+
+    @Covers({"161:AC-10", "R-MED-26"})
+    @Test
+    void 끝나는_날이_없으면_시작일_뒤의_날은_먹이는_날이다() {
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
+
+        assertThat(prescription.isDoseDay(TODAY.plusYears(1))).isTrue();
+    }
+
+    @Covers("161:AC-4")
+    @Test
+    void 시작일이_지나도_반복_일정에_맞지_않는_날은_먹이는_날이_아니다() {
+        var rule = new RepeatRule(RepeatType.WEEKDAYS, List.of(TODAY.getDayOfWeek()), null, null, null);
+        var prescription = Prescription.prescribe(7L, 3L, rule, List.of(EIGHT_ONE), TODAY, null, TODAY);
+
+        assertThat(prescription.isDoseDay(TODAY.plusDays(1))).isFalse();
+    }
+
     private Prescription endedWithEndDate(LocalDate endDate) {
         var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY.minusDays(5), endDate, TODAY.minusDays(5));
         prescription.end(TODAY.atStartOfDay());
