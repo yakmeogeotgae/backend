@@ -16,6 +16,7 @@ import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
@@ -810,6 +811,45 @@ class PrescriptionManagerTest {
         assertThat(prescriptionRepository.findAll()).singleElement()
             .extracting(Prescription::getProgressStatus)
             .isEqualTo(PrescriptionProgressStatus.ENDED);
+    }
+
+    @Covers({"171:AC-1", "171:AC-5", "R-PET-4"})
+    @Test
+    void 반려동물을_별로_보내면_그_반려동물의_아직_먹이지_않은_복용만_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var boris = prescriptionManager.prescribe(bori, medicineId, dailyPrescription(medicineId)).getId();
+        var nabis = prescriptionManager.prescribe(nabi, medicineId, dailyPrescription(medicineId)).getId();
+        DoseFixture.saveDose(doseRepository, boris, LocalDateTime.now());
+        DoseFixture.saveDose(doseRepository, nabis, LocalDateTime.now());
+
+        petManager.sendToStar(familyId, bori);
+
+        assertThat(doseRepository.findAll())
+            .extracting(Dose::getPrescriptionId, Dose::isDeleted)
+            .containsExactlyInAnyOrder(tuple(boris, true), tuple(nabis, false));
+    }
+
+    @Covers({"171:AC-4", "R-PET-4"})
+    @Test
+    void 별로_보내기_전에_종료한_처방의_아직_먹이지_않은_복용도_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .ended()
+                .create()
+        );
+        DoseFixture.saveDose(doseRepository, ended.getId(), LocalDateTime.now());
+
+        petManager.sendToStar(familyId, petId);
+
+        assertThat(doseRepository.findAll()).extracting(Dose::isDeleted)
+            .containsExactly(true);
     }
 
     @Covers("161:AC-15")

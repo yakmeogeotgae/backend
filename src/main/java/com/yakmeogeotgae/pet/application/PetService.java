@@ -54,7 +54,7 @@ public class PetService {
 
     public Pet sendPetToStar(Long memberId, Long familyId, Long petId) {
         Family family = familyReader.findForLeader(familyId, memberId);
-        // NOTE: 별로 보내면 그 반려동물의 기록하거나 건너뛰지 않은 복용을 없애고(#171), 알림을 멈춘다(#8). 복용의 삭제와 알림은 아직 하지 않는다.
+        // NOTE: 별로 보내면 그 반려동물의 알림을 멈춘다(#8). 알림은 아직 멈추지 않는다.
         Pet pet = petManager.sendToStar(family.getId(), petId);
 
         log.info("[PetService] 반려동물 별로 보내기 - petId={}, familyId={}, memberId={}", petId, family.getId(), memberId);

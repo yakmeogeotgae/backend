@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseProgressStatus;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Prescription;
@@ -65,6 +66,31 @@ public class DoseManager {
         }
 
         doseRecordRepository.save(doseRecord);
+    }
+
+    /** 놓침인 복용과 기록이 있는 복용은 남는다. */
+    @Transactional
+    public void deletePending(List<Long> prescriptionIds, LocalDateTime now) {
+        LocalDate today = now.toLocalDate();
+        // 놓침은 예정 시각에서 1시간 뒤라, 자정 직후에는 어제의 복용도 아직 먹이지 않은 것이 있다.
+        List<Dose> doses = doseRepository.findScheduledBetween(
+            prescriptionIds,
+            today.minusDays(1).atStartOfDay(),
+            today.plusDays(1).atStartOfDay(),
+            EntityStatus.ACTIVE
+        );
+        List<Long> doseIds = doses.stream()
+            .map(Dose::getId)
+            .toList();
+        Set<Long> recordedDoseIds = doseRecordRepository.findAllByDoseIdInAndStatus(doseIds, EntityStatus.ACTIVE)
+            .stream()
+            .map(DoseRecord::getDoseId)
+            .collect(Collectors.toSet());
+
+        doses.stream()
+            .filter(dose -> !recordedDoseIds.contains(dose.getId()))
+            .filter(dose -> dose.progressStatusAt(now, null) == DoseProgressStatus.PENDING)
+            .forEach(dose -> dose.delete(now));
     }
 
     private List<Dose> newDoses(List<Long> prescriptionIds, LocalDate date) {
