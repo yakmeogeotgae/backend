@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
@@ -17,6 +18,7 @@ import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
@@ -37,7 +39,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,6 +55,8 @@ class PrescriptionManagerTest {
     private final PrescriptionRepository prescriptionRepository;
 
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+
+    private final DoseRepository doseRepository;
 
     private final MedicineRepository medicineRepository;
     private final PetManager petManager;
@@ -809,6 +812,50 @@ class PrescriptionManagerTest {
             .isEqualTo(PrescriptionProgressStatus.ENDED);
     }
 
+    @Covers("161:AC-15")
+    @Test
+    void 처방을_삭제하면_그_처방의_복용만_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var boris = prescriptionManager.prescribe(bori, medicineId, dailyPrescription(medicineId)).getId();
+        var nabis = prescriptionManager.prescribe(nabi, medicineId, dailyPrescription(medicineId)).getId();
+        saveDose(boris);
+        saveDose(nabis);
+
+        prescriptionManager.delete(bori, boris);
+
+        assertThat(doseRepository.findAll())
+            .extracting(Dose::getPrescriptionId, Dose::isDeleted)
+            .containsExactlyInAnyOrder(tuple(boris, true), tuple(nabis, false));
+    }
+
+    @Covers("161:AC-15")
+    @Test
+    void 반려동물을_삭제하면_그_반려동물의_처방의_복용만_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var boris = prescriptionManager.prescribe(bori, medicineId, dailyPrescription(medicineId)).getId();
+        var nabis = prescriptionManager.prescribe(nabi, medicineId, dailyPrescription(medicineId)).getId();
+        saveDose(boris);
+        saveDose(nabis);
+
+        petManager.delete(familyId, bori);
+
+        assertThat(doseRepository.findAll())
+            .extracting(Dose::getPrescriptionId, Dose::isDeleted)
+            .containsExactlyInAnyOrder(tuple(boris, true), tuple(nabis, false));
+    }
+
+    private void saveDose(Long prescriptionId) {
+        doseRepository.saveAndFlush(
+            Dose.schedule(prescriptionId, LocalDate.now(), new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
+        );
+    }
+
     private NewPrescription dailyPrescription(Long medicineId) {
         return NewPrescription.of(
             medicineId,
@@ -855,11 +902,7 @@ class PrescriptionManagerTest {
 
     private Long savePrescriptionWithDoseTimes(Long petId, Long medicineId, DoseTime... doseTimes) {
         Long prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId).getId();
-        prescriptionDoseTimeRepository.saveAllAndFlush(
-            Stream.of(doseTimes)
-                .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
-                .toList()
-        );
+        PrescriptionFixture.saveDoseTimes(prescriptionDoseTimeRepository, prescriptionId, doseTimes);
 
         return prescriptionId;
     }

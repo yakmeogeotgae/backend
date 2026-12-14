@@ -36,4 +36,6 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
         """)
     boolean existsOtherByFamilyIdAndNameIgnoreCase(Long familyId, Long petId, String name, EntityStatus status);
 
+    List<Pet> findAllByIdInAndStatus(List<Long> ids, EntityStatus status);
+
 }

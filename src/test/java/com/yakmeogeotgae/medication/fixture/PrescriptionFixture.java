@@ -2,14 +2,17 @@ package com.yakmeogeotgae.medication.fixture;
 
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.test.util.ReflectionTestUtils;
 
 public final class PrescriptionFixture {
@@ -98,6 +101,18 @@ public final class PrescriptionFixture {
                 .petId(petId)
                 .medicineId(medicineId)
                 .create()
+        );
+    }
+
+    public static void saveDoseTimes(
+        PrescriptionDoseTimeRepository prescriptionDoseTimeRepository,
+        Long prescriptionId,
+        DoseTime... doseTimes
+    ) {
+        prescriptionDoseTimeRepository.saveAllAndFlush(
+            Stream.of(doseTimes)
+                .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
+                .toList()
         );
     }
 

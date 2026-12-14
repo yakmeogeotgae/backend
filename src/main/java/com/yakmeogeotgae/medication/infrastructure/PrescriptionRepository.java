@@ -42,4 +42,9 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
         EntityStatus status
     );
 
+    List<Prescription> findAllByProgressStatusAndStatus(
+        PrescriptionProgressStatus progressStatus,
+        EntityStatus status
+    );
+
 }

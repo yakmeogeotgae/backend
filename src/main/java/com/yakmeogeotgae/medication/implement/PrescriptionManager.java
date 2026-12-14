@@ -5,6 +5,7 @@ import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
+import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.NewPrescription;
@@ -29,6 +30,7 @@ public class PrescriptionManager {
 
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+    private final DoseRepository doseRepository;
     private final PrescriptionReader prescriptionReader;
 
     /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 처방과 복용 시각을 함께 저장한다. */
@@ -81,7 +83,7 @@ public class PrescriptionManager {
         return prescription;
     }
 
-    /** 반려동물의 처방을 삭제한다. 처방과 그 복용 시각을 함께 삭제한다. */
+    /** 반려동물의 처방을 삭제한다. 처방과 그 복용 시각, 복용을 함께 삭제한다(R-MED-10). */
     @Transactional
     public void delete(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findOfPet(petId, prescriptionId);
@@ -91,6 +93,7 @@ public class PrescriptionManager {
         prescriptionDoseTimeRepository
             .findAllByPrescriptionIdAndStatus(prescription.getId(), EntityStatus.ACTIVE)
             .forEach(doseTime -> doseTime.delete(now));
+        deleteDoses(List.of(prescription.getId()), now);
     }
 
     /** 반려동물의 진행 중인 처방을 종료한다. */
@@ -137,7 +140,7 @@ public class PrescriptionManager {
             .forEach(prescription -> prescription.end(petSentToStar.sentToStarAt()));
     }
 
-    /** 삭제한 반려동물의 처방과 복용 시각을 함께 삭제한다. */
+    /** 삭제한 반려동물의 처방과 복용 시각, 복용을 함께 삭제한다. */
     @EventListener
     @Transactional
     public void deleteAllOfPet(PetDeleted petDeleted) {
@@ -156,6 +159,7 @@ public class PrescriptionManager {
 
         prescriptions.forEach(prescription -> prescription.delete(now));
         doseTimes.forEach(doseTime -> doseTime.delete(now));
+        deleteDoses(prescriptionIds, now);
     }
 
     private void rejectAlreadyActive(Long petId, Long medicineId) {
@@ -182,6 +186,11 @@ public class PrescriptionManager {
                 .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
                 .toList()
         );
+    }
+
+    private void deleteDoses(List<Long> prescriptionIds, LocalDateTime now) {
+        doseRepository.findAllByPrescriptionIdInAndStatus(prescriptionIds, EntityStatus.ACTIVE)
+            .forEach(dose -> dose.delete(now));
     }
 
     private void deleteDoseTimes(Long prescriptionId) {

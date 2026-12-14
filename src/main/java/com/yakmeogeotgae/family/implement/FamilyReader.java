@@ -35,6 +35,11 @@ public class FamilyReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
+    /** ID의 가족을 찾는다. 순서는 보장하지 않는다. */
+    public List<Family> findByIds(List<Long> familyIds) {
+        return familyRepository.findAllByIdInAndStatus(familyIds, EntityStatus.ACTIVE);
+    }
+
     /** 회원이 가족의 구성원인지 확인한다. */
     public boolean existsMember(Long familyId, Long memberId) {
         return familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE);
