@@ -19,9 +19,7 @@ public class RefreshTokenManager {
     private final RefreshTokenRepository refreshTokenRepository;
     private final TokenIssuer tokenIssuer;
 
-    /**
-     * 리프레시 토큰을 저장하고 서버 토큰 둘을 발급한다. 액세스 토큰이 리프레시 토큰의 ID를 담아서, 리프레시 토큰의 해시를 먼저 저장한다. 리프레시 토큰의 원문은 저장하지 않는다.
-     */
+    /** 액세스 토큰이 리프레시 토큰의 ID를 담아서, 리프레시 토큰의 해시를 먼저 저장한다. */
     public TokenResponse issue(Long memberId) {
         String refreshToken = tokenIssuer.issueRefreshToken(memberId);
         RefreshToken saved = refreshTokenRepository.save(
@@ -32,10 +30,7 @@ public class RefreshTokenManager {
         return TokenResponse.of(accessToken, refreshToken);
     }
 
-    /**
-     * 지금 토큰의 로그인에 서버 토큰 둘을 새로 발급하고 해시를 교체한다. 저장한 로그인이 없으면 거절한다. 로그인의 행을 쓰기 잠금으로 읽어, 같은 로그인의 요청이 겹치면 뒤의
-     * 요청은 앞의 요청이 교체하거나 끝낸 결과를 본다.
-     */
+    /** 로그인의 행을 쓰기 잠금으로 읽어, 같은 로그인의 요청이 겹치면 뒤의 요청은 앞의 요청이 교체하거나 끝낸 결과를 본다. */
     @Transactional
     public TokenResponse reissue(String refreshToken) {
         RefreshToken saved = refreshTokenRepository.findForUpdateByRefreshTokenHash(TokenHasher.hash(refreshToken))
@@ -47,7 +42,7 @@ public class RefreshTokenManager {
         return TokenResponse.of(accessToken, newRefreshToken);
     }
 
-    /** 회원의 모든 로그인을 해지한다. 이미 끝난 로그인은 끝난 시각을 바꾸지 않는다. 행은 재발급과 같이 쓰기 잠금으로 읽어, 해지하는 동안 온 재발급은 해지한 결과를 본다. */
+    /** 행은 재발급과 같이 쓰기 잠금으로 읽어, 해지하는 동안 온 재발급은 해지한 결과를 본다. */
     @Transactional
     public void revokeAll(Long memberId) {
         LocalDateTime now = LocalDateTime.now();
@@ -56,10 +51,7 @@ public class RefreshTokenManager {
             .forEach(saved -> saved.revoke(now));
     }
 
-    /**
-     * 지금 토큰이나 직전 토큰의 로그인을 끝낸다. 맞는 로그인이 없거나 이미 끝났으면 아무것도 하지 않는다. 만료된 토큰으로도 끝내도록 서명과 만료는 확인하지 않는다. 행은 재발급과
-     * 같이 쓰기 잠금으로 읽는다.
-     */
+    /** 만료된 토큰으로도 끝내도록 서명과 만료는 확인하지 않는다. 행은 재발급과 같이 쓰기 잠금으로 읽는다. */
     @Transactional
     public void logout(String refreshToken) {
         String hash = TokenHasher.hash(refreshToken);

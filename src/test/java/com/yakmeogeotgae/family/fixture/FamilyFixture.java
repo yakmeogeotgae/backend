@@ -47,7 +47,6 @@ public final class FamilyFixture {
         return family;
     }
 
-    /** 가족장인 회원과 가족만 저장한다. 구성원 기록은 만들지 않는다. */
     public static Family saveFamily(MemberRepository memberRepository, FamilyRepository familyRepository) {
         Long leaderId = MemberFixture.saveMember(memberRepository).getId();
 
@@ -58,7 +57,6 @@ public final class FamilyFixture {
         );
     }
 
-    /** 가족과 가족장의 구성원 기록을 서버가 만드는 방식으로 만든다. */
     public static Family createFamily(FamilyManager familyManager, Long leaderId) {
         return familyManager.create(leaderId, "우리 가족");
     }

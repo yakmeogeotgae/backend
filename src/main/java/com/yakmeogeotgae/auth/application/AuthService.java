@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/** 가입한 소셜 계정으로 로그인하고, 리프레시 토큰으로 서버 토큰을 재발급하고 로그아웃한다. 소셜 서버를 기다리는 동안에는 트랜잭션을 열지 않는다. */
+/** 소셜 서버를 기다리는 동안에는 트랜잭션을 열지 않는다. */
 @Slf4j
 @Service
 @RequiredArgsConstructor

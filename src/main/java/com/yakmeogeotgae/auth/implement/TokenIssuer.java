@@ -10,7 +10,6 @@ import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Component;
 
-/** 서버가 발급하는 액세스 토큰(1시간)과 리프레시 토큰(14일). ADR-0009. */
 @Component
 public class TokenIssuer {
 

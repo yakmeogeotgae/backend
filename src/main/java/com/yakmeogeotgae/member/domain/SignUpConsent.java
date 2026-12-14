@@ -2,7 +2,6 @@ package com.yakmeogeotgae.member.domain;
 
 import com.yakmeogeotgae.shared.error.CustomException;
 
-/** 가입에 필요한 약관·개인정보 동의와 나이 확인(MEM-13). 모두 마친 동의만 만들어지고, 저장하지 않는다. */
 public record SignUpConsent(
     boolean termsAgreed,
     boolean privacyAgreed,

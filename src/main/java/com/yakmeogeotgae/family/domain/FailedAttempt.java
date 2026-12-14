@@ -12,7 +12,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 틀린 입력 하나(R-FAMILY-11). 초대 코드 입력 제한은 연관관계 없이 ID로 가리킨다. */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -36,7 +35,6 @@ public class FailedAttempt extends BaseEntity {
         return failedAttempt;
     }
 
-    /** 틀리게 입력하고 세는 시간이 지났으면 세지 않는다. 세는 시간이 된 순간부터 지난 것이다. */
     public boolean isOutOfCountingPeriod(LocalDateTime now) {
         return !now.isBefore(failedAt.plus(COUNTING_PERIOD));
     }

@@ -63,7 +63,6 @@ public class FamilyService {
         return renamed;
     }
 
-    /** 가족의 삭제와 초대 코드의 삭제를 함께 저장한다. */
     @Transactional
     public void deleteFamily(Long memberId, Long familyId) {
         Family family = familyReader.findForLeader(familyId, memberId);
@@ -132,7 +131,6 @@ public class FamilyService {
         return inviteCodeReader.findUsable(family.getId());
     }
 
-    /** 코드를 확인한 것만으로는 참여하지 않는다. */
     public InvitedFamily findInvitedFamily(Long memberId, CheckInviteCode checkInviteCode) {
         InviteCode inviteCode = inviteCodeVerifier.verify(memberId, checkInviteCode.code());
         Family family = familyReader.find(inviteCode.getFamilyId());

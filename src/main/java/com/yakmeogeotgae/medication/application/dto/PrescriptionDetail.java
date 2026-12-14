@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Builder;
 
-/** 처방과 그 처방의 약, 복용 시각. 복용 시각은 이른 시각부터 있다. */
+/** 복용 시각은 이른 시각부터 있다. */
 @Builder(access = AccessLevel.PRIVATE)
 public record PrescriptionDetail(
     Prescription prescription,
@@ -26,7 +26,7 @@ public record PrescriptionDetail(
             .build();
     }
 
-    /** 처방마다 그 약과 복용 시각을 잇는다. medicines에는 처방의 약이 모두 있어야 한다. */
+    /** medicines에는 처방의 약이 모두 있어야 한다. */
     public static List<PrescriptionDetail> of(
         List<Prescription> prescriptions,
         List<Medicine> medicines,

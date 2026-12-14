@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** ADR-0005의 공통 약속을 지키는 설정. */
 @ControllerSliceTest(ApiConventionTest.SampleController.class)
 @Import(ApiConventionTest.SampleController.class)
 class ApiConventionTest {

@@ -50,7 +50,6 @@ public final class PetFixture {
         return this;
     }
 
-    /** 별로 보낸 반려동물로 만든다. */
     public PetFixture inStar() {
         this.sentToStarAt = LocalDateTime.of(2026, 12, 1, 9, 0);
         return this;

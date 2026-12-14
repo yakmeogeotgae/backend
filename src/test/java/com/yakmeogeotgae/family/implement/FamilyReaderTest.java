@@ -215,7 +215,6 @@ class FamilyReaderTest {
         return familyMemberRepository.saveAndFlush(familyMember);
     }
 
-    /** 가족과 가족장의 구성원 기록을 함께 만든다. */
     private Family saveFamily(Long leaderId) {
         Family family = familyRepository.saveAndFlush(
             FamilyFixture.family()

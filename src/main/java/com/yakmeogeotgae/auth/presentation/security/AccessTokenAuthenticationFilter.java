@@ -16,10 +16,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * {@code Authorization: Bearer} 헤더의 액세스 토큰이 유효하면 그 회원의 ID를 인증 정보로 둔다. 응답은 쓰지 않는다. 토큰이 없거나 유효하지 않으면 인증 정보를
- * 두지 않고 다음으로 넘기고, 인증이 필요한 경로인지는 {@link SecurityConfig}가 판단한다. 그래서 공개 경로는 토큰이 없거나 잘못돼도 막히지 않는다.
- */
+/** 토큰이 없거나 유효하지 않아도 거절하지 않고 넘긴다. 거절은 {@link SecurityConfig}의 경로 규칙이 하므로, 공개 경로는 토큰이 잘못돼도 막히지 않는다. */
 @Slf4j
 @RequiredArgsConstructor
 public class AccessTokenAuthenticationFilter extends OncePerRequestFilter {
@@ -50,7 +47,6 @@ public class AccessTokenAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.getContext()
                 .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(memberId, null, List.of()));
         } catch (CustomException e) {
-            // 토큰은 남기지 않는다. 경로만 남긴다.
             log.info("[AccessTokenAuthenticationFilter] 액세스 토큰 거절 - path={}", path);
         }
     }

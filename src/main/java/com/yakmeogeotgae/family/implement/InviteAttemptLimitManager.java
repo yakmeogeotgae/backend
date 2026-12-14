@@ -18,7 +18,6 @@ public class InviteAttemptLimitManager {
     private final InviteAttemptLimitRepository inviteAttemptLimitRepository;
     private final FailedAttemptRepository failedAttemptRepository;
 
-    /** 회원의 초대 코드 입력 제한에 틀린 입력을 기록해 돌려준다. 입력 제한이 없으면 만든다. */
     @Transactional
     public InviteAttemptLimit recordFailedAttempt(Long memberId, LocalDateTime now) {
         InviteAttemptLimit limit = inviteAttemptLimitRepository

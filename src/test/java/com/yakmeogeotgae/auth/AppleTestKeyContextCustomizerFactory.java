@@ -8,12 +8,7 @@ import org.springframework.test.context.ContextCustomizer;
 import org.springframework.test.context.ContextCustomizerFactory;
 import org.springframework.test.context.MergedContextConfiguration;
 
-/**
- * 모든 Spring 테스트의 {@code apple.private-key}에 실행할 때 만든 키를 넣는다. 저장소에는 키를 두지 않는다.
- *
- * <p>
- * 키는 {@link FakeAppleServer#CLIENT_SECRET_KEY}다. {@code META-INF/spring.factories}에 등록한다.
- */
+/** 저장소에 키를 두지 않으려고 실행할 때 만든 키를 넣는다. {@code META-INF/spring.factories}에 등록한다. */
 class AppleTestKeyContextCustomizerFactory implements ContextCustomizerFactory {
 
     @Override

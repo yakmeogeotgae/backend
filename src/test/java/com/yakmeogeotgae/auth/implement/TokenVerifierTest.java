@@ -112,7 +112,6 @@ class TokenVerifierTest {
         assertThatThrownBy(verify)
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED);
-                // 거절의 사유에 토큰 원문이 새지 않아야 한다 (16:AC-9).
                 assertThat(e.getMessage()).doesNotContain(token);
                 assertThat(e.getCause()).isNull();
             });

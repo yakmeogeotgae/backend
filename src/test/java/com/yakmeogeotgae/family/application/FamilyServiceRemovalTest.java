@@ -139,7 +139,6 @@ class FamilyServiceRemovalTest {
             .containsExactly(removedId);
     }
 
-    /** 가족의 구성원이었다가 가족장이 내보낸 회원을 만든다. */
     private Long saveRemovedMember(Long leaderId, Long familyId) {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);

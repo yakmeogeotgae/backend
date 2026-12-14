@@ -121,7 +121,7 @@ class KakaoClientTest {
             });
     }
 
-    /** 예외와 그 원인들의 메시지를 이어 붙인다. 전역 예외 처리기가 원인까지 로그에 남기므로, 토큰 원문이 로그에 남는지 확인하는 데 쓴다. */
+    /** 전역 예외 처리기가 원인까지 로그에 남겨서, 원인의 메시지까지 이어 붙인다. */
     private static String messagesOf(Throwable e) {
         StringBuilder messages = new StringBuilder();
         for (Throwable current = e; current != null; current = current.getCause()) {

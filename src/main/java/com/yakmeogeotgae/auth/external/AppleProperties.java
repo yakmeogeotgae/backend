@@ -12,10 +12,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Apple 연동 설정. {@code clientIds}는 ID 토큰의 대상으로 받을 앱 ID(iOS의 번들 ID, Android의 Services ID)의 목록이다. 환경 변수
- * {@code APPLE_CLIENT_IDS}에서 쉼표로 나눠 받는다. {@code teamId}, {@code keyId}, {@code privateKey}는 Apple 토큰을 해지할 때 쓰는 클라이언트
- * 시크릿의 서명 정보다. 환경 변수 {@code APPLE_TEAM_ID}, {@code APPLE_KEY_ID}, {@code APPLE_PRIVATE_KEY}(키의 {@code .p8} 파일 내용)에서
- * 받는다. 값이 없거나 비었거나 개인 키를 읽지 못하면 앱이 시작하지 못한다.
+ * {@code clientIds}는 ID 토큰의 대상으로 받을 앱 ID(iOS의 번들 ID, Android의 Services ID)다. {@code teamId}, {@code keyId},
+ * {@code privateKey}({@code .p8} 파일의 내용)는 Apple 토큰을 해지할 때 쓰는 클라이언트 시크릿의 서명 정보다.
  */
 @ConfigurationProperties("apple")
 public record AppleProperties(
@@ -43,7 +41,6 @@ public record AppleProperties(
         readPrivateKey(privateKey);
     }
 
-    /** 클라이언트 시크릿을 서명하는 EC 개인 키. */
     public PrivateKey signingKey() {
         return readPrivateKey(privateKey);
     }

@@ -27,7 +27,6 @@ class ProviderTokenVerifierTest {
         return Arrays.stream(SocialProvider.values()).map(FakeClient::new).toList();
     }
 
-    /** 받은 토큰을 기록하고, 제공자 이름으로 만든 회원 ID를 돌려준다. */
     private static final class FakeClient implements SocialTokenClient {
 
         private final SocialProvider provider;

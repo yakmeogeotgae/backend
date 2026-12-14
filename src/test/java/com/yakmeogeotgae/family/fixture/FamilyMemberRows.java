@@ -2,7 +2,6 @@ package com.yakmeogeotgae.family.fixture;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** 가족장이 아닌 구성원을 참여 흐름 없이 DB에 직접 만든다. */
 public final class FamilyMemberRows {
 
     private FamilyMemberRows() {

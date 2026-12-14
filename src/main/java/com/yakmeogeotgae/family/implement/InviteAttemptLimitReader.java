@@ -13,7 +13,7 @@ public class InviteAttemptLimitReader {
 
     private final InviteAttemptLimitRepository inviteAttemptLimitRepository;
 
-    /** 회원의 초대 코드 입력 제한을 찾는다. 틀리게 입력한 적이 없으면 없다. */
+    /** 틀리게 입력한 적이 없으면 비어 있다. */
     public Optional<InviteAttemptLimit> find(Long memberId) {
         return inviteAttemptLimitRepository.findByMemberIdAndStatus(memberId, EntityStatus.ACTIVE);
     }

@@ -15,7 +15,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 가족의 약 목록에 있는 약. 가족은 연관관계 없이 ID로만 가리킨다(R-MED-1). */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -36,7 +35,6 @@ public class Medicine extends BaseEntity {
     @Column(length = MEMO_MAX_LENGTH)
     private String memo;
 
-    /** 약을 가족의 약 목록에 등록한다. 메모는 선택이고 200자 이하다(R-MED-18). */
     public static Medicine register(Long familyId, MedicineName name, DoseUnit unit, String memo) {
         validateMemo(memo);
 
@@ -50,9 +48,7 @@ public class Medicine extends BaseEntity {
         return medicine;
     }
 
-    /**
-     * 약의 이름, 단위, 메모를 고친다. 메모를 주지 않으면 지운다. 처방한 적이 있는 약은 이름과 단위를 바꾸지 않는다(R-MED-3). 영문 대소문자만 바꾸는 것도 바꾸는 것이다.
-     */
+    /** 메모를 주지 않으면 지운다. 영문 대소문자만 바꾸는 것도 이름을 바꾸는 것이다. */
     public void update(MedicineName name, DoseUnit unit, String memo, boolean prescribed) {
         requireNonNull(name, "name");
         requireNonNull(unit, "unit");
@@ -71,7 +67,6 @@ public class Medicine extends BaseEntity {
         }
     }
 
-    /** 약을 삭제한다. 처방한 적이 있는 약은 삭제하지 않는다(R-MED-3). */
     public void delete(boolean prescribed, LocalDateTime now) {
         if (prescribed) {
             throw new CustomException(ErrorCode.MEDICINE_ALREADY_PRESCRIBED);

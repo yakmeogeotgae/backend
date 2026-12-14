@@ -5,7 +5,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.regex.Pattern;
 
-/** 회원이 직접 정하는 이름. 규칙은 {@code policy/member.md}의 MEM-7(길이)과 MEM-8(문자)이다. */
 @Embeddable
 public record Nickname(
     @Column(name = "nickname", length = Nickname.MAX_LENGTH)
@@ -15,7 +14,6 @@ public record Nickname(
     static final int MAX_LENGTH = 30;
 
     private static final String FIELD = "nickname";
-    // 글자 사이의 띄어쓰기는 ASCII 공백 하나다. 앞뒤와 연속한 공백은 만들기 전에 정리한다.
     private static final Pattern ALLOWED = Pattern.compile("[가-힣A-Za-z0-9]+( [가-힣A-Za-z0-9]+)*");
     private static final Pattern SPACES = Pattern.compile(" +");
 

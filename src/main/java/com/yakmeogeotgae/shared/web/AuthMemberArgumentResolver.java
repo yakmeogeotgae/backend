@@ -11,7 +11,6 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
-/** {@link AuthMember}가 붙은 파라미터에 요청을 인증한 회원의 ID를 넣는다. 인증하지 않은 요청이 오면 로그인이 필요하다고 거절한다. */
 public class AuthMemberArgumentResolver implements HandlerMethodArgumentResolver {
 
     @Override

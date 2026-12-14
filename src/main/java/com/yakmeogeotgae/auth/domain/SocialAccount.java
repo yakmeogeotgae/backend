@@ -13,7 +13,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 회원이 가입에 쓴 계정. 제공자와 제공자 회원 ID의 짝이 한 회원에게만 속한다(R-AUTH-1). */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity

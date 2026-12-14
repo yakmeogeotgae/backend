@@ -38,7 +38,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.json.JsonContent;
 import tools.jackson.databind.ObjectMapper;
 
-/** 가입, 로그인, 재발급, 로그아웃, 탈퇴의 성공과 실패에서 비밀 값이 로그와 DB에 남지 않는지와, 인증 거절의 응답이 같은지 확인한다. 카카오와 Apple은 fake다. */
 @E2ETest
 @ExtendWith(OutputCaptureExtension.class)
 @RequiredArgsConstructor
@@ -75,14 +74,12 @@ class SecretLeakE2ETest {
         "21:AC-10", "68:AC-8"})
     @Test
     void 성공하거나_실패한_요청의_비밀_값은_로그와_DB에_남지_않고_인증_거절의_응답은_모두_같다(CapturedOutput output) {
-        // 가입: 성공, 이미 가입(409), 입력 거절(400)
         var kakao = signUp(SocialProvider.KAKAO, KAKAO_TOKEN);
         var apple = signUp(SocialProvider.APPLE, APPLE_TOKEN);
         var otherApple = signUp(SocialProvider.APPLE, OTHER_APPLE_TOKEN);
         post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "콩이 누나"), 409);
         post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "ㅋㅋ"), 400);
 
-        // 로그인: 성공, 없는 제공자(400), 가입하지 않은 계정(404), 제공자의 거절(401)과 장애(503)
         var loggedIn = post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 200);
         var login = dataOf(objectMapper, loggedIn, LoginResponse.class);
         var appleLoggedIn = post("/v1/auth/login", loginBody(SocialProvider.APPLE, APPLE_TOKEN), 200);
@@ -99,7 +96,6 @@ class SecretLeakE2ETest {
         providers.apple().fail(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
         post("/v1/auth/login", loginBody(SocialProvider.APPLE, APPLE_TOKEN), 503);
 
-        // 재발급과 로그아웃: 성공, 교체한 토큰과 액세스 토큰(401), 깨진 본문과 타입이 다른 본문(400)
         var body = post("/v1/auth/reissue", reissueBody(kakao.refreshToken()), 200);
         var reissued = dataOf(objectMapper, body, ReissueResponse.class);
         var replaced = post("/v1/auth/reissue", reissueBody(kakao.refreshToken()), 401);
@@ -111,7 +107,6 @@ class SecretLeakE2ETest {
         post("/v1/auth/logout", logoutBody(reissued.refreshToken()), 200);
         var loggedOut = post("/v1/auth/reissue", reissueBody(reissued.refreshToken()), 401);
 
-        // 액세스 토큰: 성공, 헤더 없음, 깨진 토큰, 만료된 토큰, 리프레시 토큰(401)
         var expiredToken = expiredAccessToken();
         var myInfo = requests.send(HttpMethod.GET, "/v1/members/me", apple.accessToken(), null, 200);
         var noHeader = requests.send(HttpMethod.GET, "/v1/members/me", null, null, 401);
@@ -143,7 +138,6 @@ class SecretLeakE2ETest {
         );
         assertNotStored(notStored);
 
-        // 탈퇴: 깨진 본문(400), 성공, 다시 탈퇴(404), Apple 해지의 실패(200)
         var withdraw = requests.json(new MemberWithdrawRequest(CODE, APPLE_TOKEN, null));
         requests.send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw.substring(1), 400);
         requests.send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 200);
@@ -165,7 +159,6 @@ class SecretLeakE2ETest {
             .contains("[AccessTokenAuthenticationFilter] 액세스 토큰 거절 - path=/v1/members/me")
             .contains("[GlobalExceptionHandler] 예외 응답 - code=AUTH_PROVIDER_UNAVAILABLE")
             .doesNotContain(secrets);
-        // 거절하는 계층과 사유가 달라도 응답이 같다. 내부 예외의 메시지가 실리지 않는다.
         assertThat(new JsonContent(noHeader)).extractingPath("$.error.code").isEqualTo("DEFAULT_UNAUTHENTICATED");
         assertThat(List.of(garbage, expired, refreshAsAccess, providerRejected, replaced, accessAsRefresh, loggedOut))
             .containsOnly(noHeader);
@@ -207,7 +200,6 @@ class SecretLeakE2ETest {
         return new TokenIssuer(jwtProperties, past).issueAccessToken(1L, 1L);
     }
 
-    /** 문자를 담는 모든 열에 받은 값이 없는지 확인한다. */
     private void assertNotStored(List<String> values) {
         List<Map<String, Object>> columns = jdbcTemplate.queryForList("""
             SELECT table_name, column_name FROM information_schema.columns

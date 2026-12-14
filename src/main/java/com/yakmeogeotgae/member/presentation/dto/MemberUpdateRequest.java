@@ -5,7 +5,6 @@ import com.yakmeogeotgae.member.input.UpdateMemberProfile;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
-/** 바꾸지 않는 값도 함께 두 값을 모두 받는다. */
 public record MemberUpdateRequest(
     @NotNull(message = "nickname은 필수입니다.")
     @Schema(description = "닉네임. 한글, 영문, 숫자와 글자 사이의 띄어쓰기만 쓰고 1자 이상 30자 이하다", example = "콩이 누나")

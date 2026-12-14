@@ -13,7 +13,6 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/** 카카오의 토큰 정보 조회로 앱이 보낸 카카오 토큰을 확인한다. 이메일과 프로필은 받지 않는다(MEM-11, MEM-12). */
 @Component
 public class KakaoClient implements SocialTokenClient {
 
@@ -44,7 +43,6 @@ public class KakaoClient implements SocialTokenClient {
         return SocialProvider.KAKAO;
     }
 
-    /** 카카오 회원 ID를 돌려준다. 토큰이 유효하지 않거나 다른 앱의 토큰이면 로그인이 필요하다고, 카카오에 문제가 있으면 쓸 수 없다고 거절한다. */
     @Override
     public String verify(String kakaoToken) {
         if (!SENDABLE_TOKEN.matcher(kakaoToken).matches()) {

@@ -6,13 +6,11 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** 앱이 소셜 SDK로 받은 토큰을 그 제공자의 클라이언트로 확인하고, 확인된 계정을 돌려준다. */
 @Component
 public class ProviderTokenVerifier {
 
     private final Map<SocialProvider, SocialTokenClient> clients;
 
-    /** 모든 제공자에 클라이언트가 하나씩 있어야 한다. 빠지거나 겹치면 앱이 시작하지 못한다. */
     public ProviderTokenVerifier(List<SocialTokenClient> clients) {
         Map<SocialProvider, SocialTokenClient> byProvider = new EnumMap<>(SocialProvider.class);
         for (SocialTokenClient client : clients) {

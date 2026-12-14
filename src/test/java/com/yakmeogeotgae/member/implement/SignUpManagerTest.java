@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-/** 가입의 저장이 한 트랜잭션인지 확인한다. 마지막 저장이 실패하는 경우를 일부러 만든다. */
+/** 저장이 한 트랜잭션인지 보려고 마지막 저장을 일부러 실패시킨다. */
 @IntegrationTest
 @RequiredArgsConstructor
 class SignUpManagerTest {

@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** 탈퇴할 때 Apple 토큰을 해지하는 HTTP 약속이다. 가입과 로그인의 ID 토큰 확인은 {@link AppleClientTest}에 있다. */
 class AppleClientRevocationTest {
 
     private static final String AUTHORIZATION_CODE = "c1a2b3d4e5f6.0.abcd.authorization-code";
@@ -161,7 +160,6 @@ class AppleClientRevocationTest {
         assertRevokeFails(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofSeconds(3));
     }
 
-    /** 해지가 실패하고, 예외에 인가 코드, Apple의 토큰, 클라이언트 시크릿이 없다. */
     private void assertRevokeFails(ErrorCode expected, Duration timeout) {
         assertThatThrownBy(() -> client(timeout).revoke(FakeAppleServer.CLIENT_ID, AUTHORIZATION_CODE))
             .isInstanceOfSatisfying(CustomException.class, e -> {

@@ -57,7 +57,6 @@ class MemberTest {
         assertThat(member.getDeletedAt()).isEqualTo(now);
     }
 
-    // 정보 변경 테스트는 바꾸지 않은 값이 이 값 그대로인지 확인한다.
     private Member member() {
         return MemberFixture.member()
             .nickname("콩이 누나")
