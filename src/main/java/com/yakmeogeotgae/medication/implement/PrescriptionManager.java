@@ -107,16 +107,13 @@ public class PrescriptionManager {
         prescription.end(LocalDateTime.now());
     }
 
-    /** 반려동물의 종료한 처방을 다시 활성화한다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 다시 활성화한 시각 뒤의 오늘 복용을 함께 저장한다. */
+    /** 반려동물의 종료한 처방을 다시 활성화한다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). */
     @Transactional
     public void reactivate(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findEnded(petId, prescriptionId);
         rejectAlreadyActive(petId, prescription.getMedicineId());
 
-        LocalDateTime now = LocalDateTime.now();
-
-        prescription.reactivate(now.toLocalDate());
-        doseManager.scheduleRestOfToday(prescription, now);
+        prescription.reactivate(LocalDate.now());
     }
 
     /** 끝나는 날이 지난 진행 중인 처방을 모두 종료한다(R-MED-24). */

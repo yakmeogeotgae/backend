@@ -267,28 +267,4 @@ class DoseManagerTest {
         assertThat(doseRepository.findAll()).isEmpty();
     }
 
-    @Covers({"162:AC-4", "R-MED-8", "R-MED-26"})
-    @Test
-    void 오늘의_복용이_이미_있는_예정_시각은_복용이_늘지_않고_있던_복용은_그대로다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
-        var prescription = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId);
-        var today = LocalDate.now();
-        var existing = doseRepository.saveAndFlush(
-            Dose.schedule(prescription.getId(), today, new DoseTime(LocalTime.of(20, 0), BigDecimal.ONE))
-        );
-        PrescriptionFixture.saveDoseTimes(
-            prescriptionDoseTimeRepository,
-            prescription.getId(),
-            new DoseTime(LocalTime.of(20, 0), new BigDecimal("2.0"))
-        );
-
-        doseManager.scheduleRestOfToday(prescription, today.atTime(12, 0));
-
-        assertThat(doseRepository.findAll())
-            .extracting(Dose::getId, Dose::getScheduledAt, Dose::getAmount)
-            .containsExactly(tuple(existing.getId(), today.atTime(20, 0), new BigDecimal("1.0")));
-    }
-
 }

@@ -525,7 +525,7 @@ class PrescriptionManagerTest {
             );
     }
 
-    @Covers("127:AC-1")
+    @Covers("176:AC-1")
     @Test
     void 종료한_처방을_다시_활성화하면_진행_중인_처방으로_남고_복용_시각은_그대로다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
@@ -548,7 +548,7 @@ class PrescriptionManagerTest {
             .satisfies(prescription -> {
                 assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ACTIVE);
                 assertThat(prescription.getEndedAt()).isNull();
-                assertThat(prescription.getStartDate()).isBetween(before, LocalDate.now());
+                assertThat(prescription.getStartDate()).isBetween(before.plusDays(1), LocalDate.now().plusDays(1));
             });
         assertThat(prescriptionReader.findDoseTimes(prescriptionId)).containsExactly(morning);
     }
@@ -878,9 +878,9 @@ class PrescriptionManagerTest {
             .containsExactly(tuple(prescribed.getId(), today.atTime(23, 59, 59)));
     }
 
-    @Covers({"162:AC-2", "R-MED-7"})
+    @Covers({"176:AC-5", "R-MED-7"})
     @Test
-    void 종료한_처방을_다시_활성화하면_다시_활성화한_시각_뒤의_오늘_복용이_생긴다() {
+    void 종료한_처방을_다시_활성화하면_뒤의_복용_시각이_있어도_오늘_복용이_생기지_않는다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var today = LocalDate.now();
@@ -895,15 +895,12 @@ class PrescriptionManagerTest {
         PrescriptionFixture.saveDoseTimes(
             prescriptionDoseTimeRepository,
             prescriptionId,
-            new DoseTime(LocalTime.of(0, 0, 1), BigDecimal.ONE),
             new DoseTime(LocalTime.of(23, 59, 59), BigDecimal.ONE)
         );
 
         prescriptionManager.reactivate(petId, prescriptionId);
 
-        assertThat(doseRepository.findAll())
-            .extracting(Dose::getPrescriptionId, Dose::getScheduledAt)
-            .containsExactly(tuple(prescriptionId, today.atTime(23, 59, 59)));
+        assertThat(doseRepository.findAll()).isEmpty();
     }
 
     private void saveDose(Long prescriptionId) {

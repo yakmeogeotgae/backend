@@ -33,7 +33,7 @@ public class DoseManager {
         doseRepository.saveAll(doses);
     }
 
-    /** 처방의 오늘 복용 가운데 그 시각 뒤의 것을 만든다. 처방을 걸거나 다시 활성화할 때 부른다(R-MED-7, R-MED-26). */
+    /** 처방의 오늘 복용 가운데 그 시각 뒤의 것을 만든다. 처방을 걸 때 부른다(R-MED-7, R-MED-26). */
     @Transactional
     public void scheduleRestOfToday(Prescription prescription, LocalDateTime now) {
         LocalDate today = now.toLocalDate();
