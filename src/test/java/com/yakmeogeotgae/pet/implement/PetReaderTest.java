@@ -254,6 +254,83 @@ class PetReaderTest {
         assertRejected(() -> petReader.findInStar(familyId, others.getId()), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
+    @Covers("163:AC-7")
+    @Test
+    void 기록을_볼_반려동물을_고르지_않으면_가족과_함께_있는_반려동물만_있다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var bori = savePet(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name("보리")
+        );
+        savePet(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name("나비")
+                .inStar()
+        );
+
+        var pets = petReader.findForRecords(familyId, null);
+
+        assertThat(pets).extracting(Pet::getId)
+            .containsExactly(bori.getId());
+    }
+
+    @Covers({"163:AC-6", "163:AC-8"})
+    @Test
+    void 기록을_볼_반려동물로_별로_보낸_반려동물을_고르면_그_반려동물만_있다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        savePet(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name("보리")
+        );
+        var inStar = savePet(
+            PetFixture.pet()
+                .familyId(familyId)
+                .name("나비")
+                .inStar()
+        );
+
+        var pets = petReader.findForRecords(familyId, inStar.getId());
+
+        assertThat(pets).extracting(Pet::getId)
+            .containsExactly(inStar.getId());
+    }
+
+    @Covers("163:AC-12")
+    @Test
+    void 기록을_볼_반려동물로_없는_반려동물을_고르면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+
+        assertRejected(() -> petReader.findForRecords(familyId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("163:AC-12")
+    @Test
+    void 기록을_볼_반려동물로_삭제한_반려동물을_고르면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var deleted = PetFixture.pet()
+            .familyId(familyId)
+            .create();
+        deleted.delete(LocalDateTime.now());
+        petRepository.saveAndFlush(deleted);
+
+        assertRejected(() -> petReader.findForRecords(familyId, deleted.getId()), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("163:AC-12")
+    @Test
+    void 기록을_볼_반려동물로_다른_가족의_반려동물을_고르면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var others = savePet(
+            PetFixture.pet()
+                .familyId(FamilyFixture.saveFamily(memberRepository, familyRepository).getId())
+        );
+
+        assertRejected(() -> petReader.findForRecords(familyId, others.getId()), ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
     private Pet savePet(PetFixture fixture) {
         return petRepository.saveAndFlush(fixture.create());
     }

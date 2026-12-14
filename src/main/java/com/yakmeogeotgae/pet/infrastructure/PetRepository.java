@@ -17,6 +17,8 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
         PetLifeStatus lifeStatus
     );
 
+    Optional<Pet> findByIdAndFamilyIdAndStatus(Long id, Long familyId, EntityStatus status);
+
     List<Pet> findAllByFamilyIdAndStatusAndLifeStatus(Long familyId, EntityStatus status, PetLifeStatus lifeStatus);
 
     @Query("""

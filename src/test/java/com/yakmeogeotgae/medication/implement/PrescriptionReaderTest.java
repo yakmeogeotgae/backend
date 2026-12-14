@@ -69,6 +69,37 @@ class PrescriptionReaderTest {
             .containsExactlyInAnyOrder(active, ended);
     }
 
+    @Covers({"163:AC-5", "163:AC-9", "163:AC-10"})
+    @Test
+    void 반려동물_여럿의_처방을_찾으면_진행_중인_처방과_종료한_처방이_돌아오고_삭제한_처방과_고르지_않은_반려동물의_처방은_없다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var choco = PetFixture.savePet(petRepository, familyId, "초코").getId();
+        var boris = PrescriptionFixture.savePrescription(prescriptionRepository, bori, medicineId).getId();
+        var nabis = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(nabi)
+                .medicineId(medicineId)
+                .ended()
+                .create()
+        ).getId();
+        var deleted = PrescriptionFixture.prescription()
+            .petId(bori)
+            .medicineId(medicineId)
+            .ended()
+            .create();
+        deleted.delete(LocalDateTime.now());
+        prescriptionRepository.saveAndFlush(deleted);
+        PrescriptionFixture.savePrescription(prescriptionRepository, choco, medicineId);
+
+        var prescriptions = prescriptionReader.findByPets(List.of(bori, nabi));
+
+        assertThat(prescriptions).extracting(Prescription::getId)
+            .containsExactlyInAnyOrder(boris, nabis);
+    }
+
     @Covers("124:AC-1")
     @Test
     void 처방_여럿의_복용_시각을_찾으면_삭제하지_않은_시각이_처방마다_이른_시각부터_묶여_돌아온다() {
