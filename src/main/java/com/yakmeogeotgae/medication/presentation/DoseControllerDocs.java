@@ -1,13 +1,12 @@
 package com.yakmeogeotgae.medication.presentation;
 
-import com.yakmeogeotgae.medication.presentation.dto.DoseFindRequest;
 import com.yakmeogeotgae.medication.presentation.dto.DoseResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
 import java.util.List;
-import org.springdoc.core.annotations.ParameterObject;
 
 @Tag(name = "Dose", description = "복용")
 public abstract class DoseControllerDocs {
@@ -26,7 +25,8 @@ public abstract class DoseControllerDocs {
     public abstract ApiResponse<List<DoseResponse>> findDoses(
         Long memberId,
         @Parameter(description = "가족 id", example = "1") Long familyId,
-        @ParameterObject DoseFindRequest request
+        @Parameter(description = "고른 반려동물의 id. 없으면 가족과 함께 있는 모든 반려동물이다", example = "7") Long petId,
+        @Parameter(description = "볼 날짜. YYYY-MM-DD 형식이다. 없으면 오늘이다", example = "2026-12-14") LocalDate date
     );
 
 }

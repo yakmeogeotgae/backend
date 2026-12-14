@@ -22,7 +22,7 @@
 6. `DoseDetail.of(doses, pets, prescriptions, medicines, now)`
 
 - 날짜가 없으면 서비스가 오늘을 쓴다. 서비스는 현재 시각을 한 번만 읽는다.
-- 입력 DTO: `FindDose(petId, date)`. 요청 DTO `DoseFindRequest`가 만든다.
+- 입력 DTO: `FindDose(petId, date)`. 컨트롤러가 `@RequestParam`으로 받은 두 쿼리로 만든다.
 - 응용 계층의 DTO: `DoseDetail(dose, pet, prescription, medicine, progressStatus)`
 - 응답 DTO: `DoseResponse`
 - 트랜잭션: 열지 않는다. 조회만 한다.
