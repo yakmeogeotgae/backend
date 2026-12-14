@@ -1,7 +1,10 @@
 package com.yakmeogeotgae.medication.fixture;
 
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseRecord;
+import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -54,6 +57,11 @@ public final class DoseFixture {
         }
 
         return dose;
+    }
+
+    /** 예정 시각에 먹임을 기록한다. */
+    public static DoseRecord saveRecord(DoseRecordRepository doseRecordRepository, Dose dose, Long recorderId) {
+        return doseRecordRepository.saveAndFlush(dose.record(recorderId, DoseRecordType.GIVEN, dose.getScheduledAt()));
     }
 
     public static Dose saveDose(DoseRepository doseRepository, Long prescriptionId, LocalDateTime scheduledAt) {

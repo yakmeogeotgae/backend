@@ -26,6 +26,11 @@ public class MemberReader {
         return memberRepository.findAllByIdInAndStatus(memberIds, EntityStatus.ACTIVE);
     }
 
+    /** 회원이 남긴 기록은 탈퇴한 뒤에도 남아 탈퇴한 회원도 찾는다. */
+    public List<Member> findForRecords(Collection<Long> memberIds) {
+        return memberRepository.findAllById(memberIds);
+    }
+
     /** 같은 회원을 바꾸는 요청이 겹치면 뒤의 요청이 앞의 결과를 보도록 행을 쓰기 잠금으로 읽는다. 트랜잭션 안에서 부른다. */
     public Member findForChange(Long memberId) {
         return memberRepository.findForUpdateByIdAndStatus(memberId, EntityStatus.ACTIVE)

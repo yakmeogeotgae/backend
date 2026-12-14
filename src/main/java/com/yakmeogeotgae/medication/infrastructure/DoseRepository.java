@@ -2,9 +2,12 @@ package com.yakmeogeotgae.medication.infrastructure;
 
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface DoseRepository extends JpaRepository<Dose, Long> {
@@ -25,5 +28,18 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
     );
 
     List<Dose> findAllByPrescriptionIdInAndStatus(List<Long> prescriptionIds, EntityStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT dose FROM Dose dose
+        JOIN Prescription prescription ON prescription.id = dose.prescriptionId
+        JOIN Pet pet ON pet.id = prescription.petId
+        WHERE dose.id = :doseId
+          AND pet.familyId = :familyId
+          AND dose.status = :status
+          AND prescription.status = :status
+          AND pet.status = :status
+        """)
+    Optional<Dose> findForUpdateInFamily(Long doseId, Long familyId, EntityStatus status);
 
 }

@@ -78,6 +78,20 @@ class MemberReaderTest {
             .containsExactly(tuple(remaining, "콩이 누나"));
     }
 
+    @Covers({"164:AC-10", "R-MEMBER-4"})
+    @Test
+    void 기록을_남긴_회원을_찾으면_탈퇴한_회원도_돌려준다() {
+        Long remaining = save(MemberFixture.member().create()).getId();
+        Member withdrawn = save(MemberFixture.member().create());
+        withdrawn.withdraw(LocalDateTime.of(2026, 12, 4, 9, 0));
+        Long withdrawnId = save(withdrawn).getId();
+
+        List<Member> found = memberReader.findForRecords(List.of(remaining, withdrawnId));
+
+        assertThat(found).extracting(Member::getId)
+            .containsExactlyInAnyOrder(remaining, withdrawnId);
+    }
+
     private Member save(Member member) {
         return memberRepository.saveAndFlush(member);
     }

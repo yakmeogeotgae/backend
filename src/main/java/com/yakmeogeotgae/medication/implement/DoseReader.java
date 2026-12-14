@@ -1,10 +1,21 @@
 package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseRecord;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
+import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
+import com.yakmeogeotgae.member.domain.Member;
+import com.yakmeogeotgae.member.implement.MemberReader;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
+import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +24,8 @@ import org.springframework.stereotype.Component;
 public class DoseReader {
 
     private final DoseRepository doseRepository;
+    private final DoseRecordRepository doseRecordRepository;
+    private final MemberReader memberReader;
 
     public List<Dose> findScheduledOn(List<Long> prescriptionIds, LocalDate date) {
         return doseRepository.findScheduledBetween(
@@ -21,6 +34,48 @@ public class DoseReader {
             date.plusDays(1).atStartOfDay(),
             EntityStatus.ACTIVE
         );
+    }
+
+    /**
+     * 같은 복용에 기록하는 요청이 겹치면 뒤의 요청이 앞의 기록을 보도록 행을 쓰기 잠금으로 읽는다. 트랜잭션 안에서 부른다. 처방이 종료됐거나 반려동물을 별로 보냈어도 찾는다.
+     */
+    public Dose findForRecord(Long familyId, Long doseId) {
+        return doseRepository.findForUpdateInFamily(doseId, familyId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
+    public boolean existsRecord(Long doseId) {
+        return doseRecordRepository.existsByDoseIdAndStatus(doseId, EntityStatus.ACTIVE);
+    }
+
+    public DoseRecordSummary findRecordSummary(Long doseId) {
+        DoseRecordSummary summary = findRecordSummaries(List.of(doseId)).get(doseId);
+
+        if (summary == null) {
+            throw new CustomException(ErrorCode.DEFAULT_NOT_FOUND);
+        }
+
+        return summary;
+    }
+
+    /** 기록이 없는 복용은 결과에 없다. */
+    public Map<Long, DoseRecordSummary> findRecordSummaries(Collection<Long> doseIds) {
+        List<DoseRecord> records = doseRecordRepository.findAllByDoseIdInAndStatus(doseIds, EntityStatus.ACTIVE);
+        List<Long> recorderIds = records.stream()
+            .map(DoseRecord::getRecorderId)
+            .distinct()
+            .toList();
+        Map<Long, Member> recorders = memberReader.findForRecords(recorderIds)
+            .stream()
+            .collect(Collectors.toMap(Member::getId, Function.identity()));
+
+        return records.stream()
+            .collect(
+                Collectors.toMap(
+                    DoseRecord::getDoseId,
+                    record -> DoseRecordSummary.of(record, recorders.get(record.getRecorderId()))
+                )
+            );
     }
 
 }

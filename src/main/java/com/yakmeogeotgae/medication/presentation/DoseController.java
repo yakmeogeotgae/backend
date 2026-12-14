@@ -1,17 +1,25 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import com.yakmeogeotgae.medication.application.DoseService;
+import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
 import com.yakmeogeotgae.medication.input.FindDose;
+import com.yakmeogeotgae.medication.presentation.dto.DoseRecordCreateRequest;
+import com.yakmeogeotgae.medication.presentation.dto.DoseRecordResponse;
 import com.yakmeogeotgae.medication.presentation.dto.DoseResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
+import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -34,6 +42,20 @@ class DoseController extends DoseControllerDocs {
             .toList();
 
         return ApiResponse.success(doses);
+    }
+
+    @Override
+    @PostMapping("/families/{familyId}/doses/{doseId}/record")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<DoseRecordResponse> recordDose(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long doseId,
+        @Valid @RequestBody DoseRecordCreateRequest request
+    ) {
+        DoseRecordSummary record = doseService.recordDose(memberId, familyId, doseId, request.toNewDoseRecord());
+
+        return ApiResponse.success(DoseRecordResponse.from(record));
     }
 
 }
