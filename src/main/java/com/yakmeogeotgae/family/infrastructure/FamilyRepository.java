@@ -32,6 +32,4 @@ public interface FamilyRepository extends JpaRepository<Family, Long> {
         """)
     List<Family> findByRemovalNotice(Long memberId, boolean removalNoticePending);
 
-    List<Family> findAllByIdInAndStatus(List<Long> ids, EntityStatus status);
-
 }
