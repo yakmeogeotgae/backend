@@ -45,4 +45,11 @@ public class Dose extends BaseEntity {
         return dose;
     }
 
+    /** 예정 시각이 그 시각보다 뒤인지 답한다. 걸거나 다시 활성화한 시점의 앞에는 복용이 생기지 않는다(R-MED-7). */
+    public boolean isScheduledAfter(LocalDateTime time) {
+        requireNonNull(time, "time");
+
+        return scheduledAt.isAfter(time);
+    }
+
 }

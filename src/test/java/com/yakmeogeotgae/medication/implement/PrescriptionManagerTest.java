@@ -850,6 +850,62 @@ class PrescriptionManagerTest {
             .containsExactlyInAnyOrder(tuple(boris, true), tuple(nabis, false));
     }
 
+    @Covers({"162:AC-1", "R-MED-7"})
+    @Test
+    void 처방을_걸면_건_시각_뒤의_오늘_복용이_생긴다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var today = LocalDate.now();
+        var newPrescription = NewPrescription.of(
+            medicineId,
+            RepeatType.DAILY,
+            null,
+            null,
+            null,
+            List.of(
+                NewDoseTime.of(LocalTime.of(0, 0, 1), BigDecimal.ONE),
+                NewDoseTime.of(LocalTime.of(23, 59, 59), BigDecimal.ONE)
+            ),
+            today,
+            null
+        );
+
+        var prescribed = prescriptionManager.prescribe(petId, medicineId, newPrescription);
+
+        assertThat(doseRepository.findAll())
+            .extracting(Dose::getPrescriptionId, Dose::getScheduledAt)
+            .containsExactly(tuple(prescribed.getId(), today.atTime(23, 59, 59)));
+    }
+
+    @Covers({"162:AC-2", "R-MED-7"})
+    @Test
+    void 종료한_처방을_다시_활성화하면_다시_활성화한_시각_뒤의_오늘_복용이_생긴다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var today = LocalDate.now();
+        var prescriptionId = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(petId)
+                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .startDate(today.minusDays(3))
+                .ended()
+                .create()
+        ).getId();
+        PrescriptionFixture.saveDoseTimes(
+            prescriptionDoseTimeRepository,
+            prescriptionId,
+            new DoseTime(LocalTime.of(0, 0, 1), BigDecimal.ONE),
+            new DoseTime(LocalTime.of(23, 59, 59), BigDecimal.ONE)
+        );
+
+        prescriptionManager.reactivate(petId, prescriptionId);
+
+        assertThat(doseRepository.findAll())
+            .extracting(Dose::getPrescriptionId, Dose::getScheduledAt)
+            .containsExactly(tuple(prescriptionId, today.atTime(23, 59, 59)));
+    }
+
     private void saveDose(Long prescriptionId) {
         doseRepository.saveAndFlush(
             Dose.schedule(prescriptionId, LocalDate.now(), new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))

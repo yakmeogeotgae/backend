@@ -32,8 +32,9 @@ public class PrescriptionManager {
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
     private final DoseRepository doseRepository;
     private final PrescriptionReader prescriptionReader;
+    private final DoseManager doseManager;
 
-    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 처방과 복용 시각을 함께 저장한다. */
+    /** 반려동물에게 약을 건다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 처방, 복용 시각, 건 시각 뒤의 오늘 복용을 함께 저장한다. */
     @Transactional
     public Prescription prescribe(Long petId, Long medicineId, NewPrescription newPrescription) {
         RepeatRule repeatRule = new RepeatRule(
@@ -46,6 +47,7 @@ public class PrescriptionManager {
         List<DoseTime> doseTimes = toDoseTimes(newPrescription.doseTimes());
 
         rejectAlreadyActive(petId, medicineId);
+        LocalDateTime now = LocalDateTime.now();
 
         Prescription prescription = prescriptionRepository.save(
             Prescription.prescribe(
@@ -55,10 +57,11 @@ public class PrescriptionManager {
                 doseTimes,
                 newPrescription.startDate(),
                 newPrescription.endDate(),
-                LocalDate.now()
+                now.toLocalDate()
             )
         );
         saveDoseTimes(prescription.getId(), doseTimes);
+        doseManager.scheduleRestOfToday(prescription, now);
 
         return prescription;
     }
@@ -104,13 +107,16 @@ public class PrescriptionManager {
         prescription.end(LocalDateTime.now());
     }
 
-    /** 반려동물의 종료한 처방을 다시 활성화한다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). */
+    /** 반려동물의 종료한 처방을 다시 활성화한다. 그 반려동물에게 같은 약의 진행 중인 처방이 있으면 거절한다(R-MED-6). 다시 활성화한 시각 뒤의 오늘 복용을 함께 저장한다. */
     @Transactional
     public void reactivate(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findEnded(petId, prescriptionId);
         rejectAlreadyActive(petId, prescription.getMedicineId());
 
-        prescription.reactivate(LocalDate.now());
+        LocalDateTime now = LocalDateTime.now();
+
+        prescription.reactivate(now.toLocalDate());
+        doseManager.scheduleRestOfToday(prescription, now);
     }
 
     /** 끝나는 날이 지난 진행 중인 처방을 모두 종료한다(R-MED-24). */
