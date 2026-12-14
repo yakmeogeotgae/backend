@@ -28,7 +28,7 @@ class DoseTest {
         new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE)
     );
 
-    @Covers({"163:AC-3", "163:AC-4", "R-MED-16"})
+    @Covers({"163:AC-3", "163:AC-4", "166:AC-2", "R-MED-16"})
     @ParameterizedTest
     @CsvSource(textBlock = """
         07:59:59, PENDING
@@ -188,6 +188,57 @@ class DoseTest {
             () -> dose.record(5L, DoseRecordType.SKIPPED, reason, LocalDateTime.of(2026, 12, 14, 20, 0)),
             "reason"
         );
+    }
+
+    @Covers({"166:AC-1", "R-MED-13", "R-MED-15"})
+    @ParameterizedTest
+    @CsvSource(textBlock = """
+        GIVEN,   2026-12-14T08:00:00
+        SKIPPED, 2026-12-14T08:00:00
+        GIVEN,   2026-12-14T23:59:59
+        """)
+    void 기록을_남긴_회원이_예정한_날의_밤_12시_전에_취소하면_기록이_없어진다(DoseRecordType type, LocalDateTime now) {
+        var dose = DoseFixture.dose()
+            .id(101L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 8, 0))
+            .create();
+        var record = dose.record(5L, type, null, LocalDateTime.of(2026, 12, 14, 8, 0));
+
+        dose.cancelRecord(record, 5L, now);
+
+        assertThat(record)
+            .extracting(DoseRecord::isDeleted, DoseRecord::getDeletedAt)
+            .containsExactly(true, now);
+    }
+
+    @Covers({"166:AC-4", "R-MED-15"})
+    @Test
+    void 다른_구성원이_남긴_기록을_취소하면_권한이_없다고_거절되고_기록이_남는다() {
+        var dose = DoseFixture.dose()
+            .id(101L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 8, 0))
+            .create();
+        var record = dose.record(5L, DoseRecordType.GIVEN, null, LocalDateTime.of(2026, 12, 14, 8, 0));
+
+        assertRejected(
+            () -> dose.cancelRecord(record, 6L, LocalDateTime.of(2026, 12, 14, 8, 5)),
+            ErrorCode.DEFAULT_FORBIDDEN
+        );
+        assertThat(record.isDeleted()).isFalse();
+    }
+
+    @Covers({"166:AC-5", "R-MED-13"})
+    @ParameterizedTest
+    @CsvSource({"2026-12-15T00:00:00", "2026-12-15T00:00:01"})
+    void 예정한_날의_다음_날_0시부터_취소하면_기록을_마감했다고_거절되고_기록이_남는다(LocalDateTime now) {
+        var dose = DoseFixture.dose()
+            .id(101L)
+            .scheduledAt(LocalDateTime.of(2026, 12, 14, 23, 30))
+            .create();
+        var record = dose.record(5L, DoseRecordType.GIVEN, null, LocalDateTime.of(2026, 12, 14, 23, 30));
+
+        assertRejected(() -> dose.cancelRecord(record, 5L, now), ErrorCode.DOSE_RECORD_CLOSED);
+        assertThat(record.isDeleted()).isFalse();
     }
 
     @Covers({"162:AC-1", "R-MED-7"})

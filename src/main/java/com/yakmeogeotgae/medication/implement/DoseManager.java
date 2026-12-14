@@ -67,6 +67,10 @@ public class DoseManager {
         doseRecordRepository.save(doseRecord);
     }
 
+    public void cancelRecord(Dose dose, DoseRecord doseRecord, Long memberId, LocalDateTime now) {
+        dose.cancelRecord(doseRecord, memberId, now);
+    }
+
     private List<Dose> newDoses(List<Long> prescriptionIds, LocalDate date) {
         Set<DoseKey> scheduled = findScheduled(prescriptionIds, date);
 

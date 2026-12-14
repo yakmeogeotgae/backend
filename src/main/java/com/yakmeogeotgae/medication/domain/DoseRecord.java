@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import com.yakmeogeotgae.shared.entity.BaseEntity;
 import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -53,6 +54,14 @@ public class DoseRecord extends BaseEntity {
         doseRecord.reason = reason;
 
         return doseRecord;
+    }
+
+    void cancel(Long memberId, LocalDateTime now) {
+        if (!recorderId.equals(memberId)) {
+            throw new CustomException(ErrorCode.DEFAULT_FORBIDDEN);
+        }
+
+        delete(now);
     }
 
     private static void validateReason(String reason) {

@@ -15,6 +15,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -71,6 +72,18 @@ class DoseController extends DoseControllerDocs {
         DoseRecordSummary record = doseService.recordDose(memberId, familyId, doseId, request.toNewDoseRecord());
 
         return ApiResponse.success(DoseRecordResponse.from(record));
+    }
+
+    @Override
+    @DeleteMapping("/families/{familyId}/doses/{doseId}/record")
+    public ApiResponse<Void> cancelDoseRecord(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @PathVariable Long doseId
+    ) {
+        doseService.cancelDoseRecord(memberId, familyId, doseId);
+
+        return ApiResponse.success();
     }
 
 }

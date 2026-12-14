@@ -4,6 +4,7 @@ import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.application.dto.DoseDetail;
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.implement.DoseManager;
@@ -82,6 +83,19 @@ public class DoseService {
         );
 
         return record;
+    }
+
+    /** 복용의 잠금과 기록의 삭제가 같은 트랜잭션이어야 겹친 기록과 취소가 차례로 처리된다. */
+    @Transactional
+    public void cancelDoseRecord(Long memberId, Long familyId, Long doseId) {
+        LocalDateTime now = LocalDateTime.now();
+
+        Family family = familyReader.findAsMember(familyId, memberId);
+        Dose dose = doseReader.findForRecord(family.getId(), doseId);
+        DoseRecord doseRecord = doseReader.findRecord(dose.getId());
+        doseManager.cancelRecord(dose, doseRecord, memberId, now);
+
+        log.info("[DoseService] 복용 기록 취소 - doseId={}, memberId={}", dose.getId(), memberId);
     }
 
 }

@@ -29,6 +29,7 @@ public record DoseRecordSummary(
     /** 누른 사람이 탈퇴했으면 닉네임과 프로필 아이콘이 남아 있지 않아 이름을 정해 보여 준다. */
     @Builder(access = AccessLevel.PRIVATE)
     public record Recorder(
+        Long memberId,
         String nickname,
         ProfileIcon profileIcon
     ) {
@@ -43,6 +44,7 @@ public record DoseRecordSummary(
             }
 
             return Recorder.builder()
+                .memberId(member.getId())
                 .nickname(member.getNickname().value())
                 .profileIcon(member.getProfileIcon())
                 .build();

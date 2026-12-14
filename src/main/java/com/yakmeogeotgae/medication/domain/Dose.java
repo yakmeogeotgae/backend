@@ -86,6 +86,15 @@ public class Dose extends BaseEntity {
         return DoseRecord.record(getId(), recorderId, type, reason, now);
     }
 
+    /** 마감의 거절이 남의 기록의 거절보다 먼저다. */
+    public void cancelRecord(DoseRecord doseRecord, Long memberId, LocalDateTime now) {
+        requireNonNull(doseRecord, "doseRecord");
+        requireNonNull(now, "now");
+
+        validateNotClosed(now);
+        doseRecord.cancel(memberId, now);
+    }
+
     private void validateRecordable(DoseRecordType type, LocalDateTime now) {
         LocalDateTime dayStart = scheduledAt.toLocalDate().atStartOfDay();
 
@@ -93,7 +102,15 @@ public class Dose extends BaseEntity {
             throw new CustomException(ErrorCode.DOSE_RECORD_NOT_OPEN);
         }
 
-        if (!now.isBefore(dayStart.plusDays(1))) {
+        validateNotClosed(now);
+    }
+
+    private void validateNotClosed(LocalDateTime now) {
+        LocalDateTime nextDayStart = scheduledAt.toLocalDate()
+            .plusDays(1)
+            .atStartOfDay();
+
+        if (!now.isBefore(nextDayStart)) {
             throw new CustomException(ErrorCode.DOSE_RECORD_CLOSED);
         }
     }
