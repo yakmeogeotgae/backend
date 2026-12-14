@@ -58,6 +58,11 @@ public class PrescriptionReader {
         return prescriptionRepository.findAllByPetIdAndStatus(petId, EntityStatus.ACTIVE);
     }
 
+    /** 반려동물 여럿의 처방을 찾는다. 종료한 처방도 있다. 순서는 정하지 않았다. */
+    public List<Prescription> findByPets(List<Long> petIds) {
+        return prescriptionRepository.findAllByPetIdInAndStatus(petIds, EntityStatus.ACTIVE);
+    }
+
     /** 그날이 먹이는 날인 진행 중인 처방을 모두 찾는다. 삭제한 가족의 처방은 없다(R-MED-26). 순서는 정하지 않았다. */
     public List<Prescription> findDoseDay(LocalDate date) {
         return prescriptionRepository.findByProgressStatus(PrescriptionProgressStatus.ACTIVE, EntityStatus.ACTIVE)

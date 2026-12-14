@@ -6,8 +6,10 @@ import com.yakmeogeotgae.shared.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,6 +22,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 public class Dose extends BaseEntity {
+
+    /** 예정 시각에서 이만큼 지나면 놓침이다(DOSE-5). */
+    private static final Duration MISSED_AFTER = Duration.ofHours(1)
+        .plusMinutes(1);
 
     @Column(nullable = false)
     private Long prescriptionId;
@@ -50,6 +56,19 @@ public class Dose extends BaseEntity {
         requireNonNull(time, "time");
 
         return scheduledAt.isAfter(time);
+    }
+
+    /** 지금 시각의 상태. 분 단위로 보아 예정 시각에서 1시간 0분까지는 아직 먹이지 않음이고, 1시간 1분부터 놓침이다(R-MED-16, DOSE-5). */
+    public DoseProgressStatus progressStatusAt(LocalDateTime now) {
+        requireNonNull(now, "now");
+
+        LocalDateTime missedAt = scheduledAt.plus(MISSED_AFTER);
+
+        if (now.truncatedTo(ChronoUnit.MINUTES).isBefore(missedAt)) {
+            return DoseProgressStatus.PENDING;
+        }
+
+        return DoseProgressStatus.MISSED;
     }
 
 }

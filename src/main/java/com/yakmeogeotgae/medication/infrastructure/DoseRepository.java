@@ -15,6 +15,7 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
           AND dose.scheduledAt >= :from
           AND dose.scheduledAt < :until
           AND dose.status = :status
+        ORDER BY dose.scheduledAt, dose.id
         """)
     List<Dose> findScheduledBetween(
         List<Long> prescriptionIds,
