@@ -8,7 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.medication.application.DoseService;
+import com.yakmeogeotgae.medication.application.dto.DailyDoseMark;
 import com.yakmeogeotgae.medication.application.dto.DoseDetail;
+import com.yakmeogeotgae.medication.domain.DoseMark;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
@@ -17,6 +19,7 @@ import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
 import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary.Recorder;
 import com.yakmeogeotgae.medication.input.FindDose;
+import com.yakmeogeotgae.medication.input.FindDoseMark;
 import com.yakmeogeotgae.medication.input.NewDoseRecord;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.pet.domain.PetIcon;
@@ -29,6 +32,7 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -374,6 +378,48 @@ class DoseControllerTest {
             .hasStatus(HttpStatus.OK)
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isEqualTo(List.of()));
+    }
+
+    @Covers("168:AC-1")
+    @Test
+    void 복용_달력을_보면_경로의_가족과_고른_반려동물과_달을_넘기고_날짜와_표시가_돌아온다() {
+        given(doseService.findDoseMarks(5L, 1L, FindDoseMark.of(7L, YearMonth.of(2026, 12)))).willReturn(
+            List.of(
+                new DailyDoseMark(LocalDate.of(2026, 12, 1), DoseMark.COMPLETED),
+                new DailyDoseMark(LocalDate.of(2026, 12, 2), DoseMark.MISSED)
+            )
+        );
+
+        assertThat(
+            mvcTester.get()
+                .uri("/v1/families/1/dose-marks?month=2026-12&petId=7")
+                .with(accessTokenOf(tokenIssuer, 5L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
+            .hasPathSatisfying("$.data[0].date", v -> v.assertThat().isEqualTo("2026-12-01"))
+            .hasPathSatisfying("$.data[0].mark", v -> v.assertThat().isEqualTo("COMPLETED"))
+            .hasPathSatisfying("$.data[1].mark", v -> v.assertThat().isEqualTo("MISSED"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Covers({"168:AC-2", "168:AC-7"})
+    @Test
+    void 달과_반려동물_없이_복용_달력을_보면_빈_조건을_넘기고_표시가_없으면_빈_목록이_돌아온다() {
+        given(doseService.findDoseMarks(5L, 1L, FindDoseMark.of(null, null))).willReturn(List.of());
+
+        assertThat(
+            mvcTester.get()
+                .uri("/v1/families/1/dose-marks")
+                .with(accessTokenOf(tokenIssuer, 5L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
             .hasPathSatisfying("$.data", v -> v.assertThat().isEqualTo(List.of()));
     }
 

@@ -2,6 +2,7 @@ package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
+import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
@@ -11,6 +12,7 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +38,15 @@ public class DoseReader {
         );
     }
 
+    public List<Dose> findScheduledIn(List<Long> prescriptionIds, YearMonth month) {
+        return doseRepository.findScheduledBetween(
+            prescriptionIds,
+            month.atDay(1).atStartOfDay(),
+            month.plusMonths(1).atDay(1).atStartOfDay(),
+            EntityStatus.ACTIVE
+        );
+    }
+
     /**
      * 같은 복용에 기록하는 요청이 겹치면 뒤의 요청이 앞의 기록을 보도록 행을 쓰기 잠금으로 읽는다. 트랜잭션 안에서 부른다. 처방이 종료됐거나 반려동물을 별로 보냈어도 찾는다.
      */
@@ -56,6 +67,13 @@ public class DoseReader {
         }
 
         return summary;
+    }
+
+    /** 누른 사람이 필요 없을 때 쓴다. 기록이 없는 복용은 결과에 없다. */
+    public Map<Long, DoseRecordType> findRecordTypes(Collection<Long> doseIds) {
+        return doseRecordRepository.findAllByDoseIdInAndStatus(doseIds, EntityStatus.ACTIVE)
+            .stream()
+            .collect(Collectors.toMap(DoseRecord::getDoseId, DoseRecord::getType));
     }
 
     /** 기록이 없는 복용은 결과에 없다. */
