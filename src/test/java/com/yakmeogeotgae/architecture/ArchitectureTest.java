@@ -39,7 +39,7 @@ class ArchitectureTest {
         .mayNotBeAccessedByAnyLayer()
         .whereLayer("application")
         .mayOnlyBeAccessedByLayers("presentation")
-        // 외부 연동 계층이 구현 계층의 인터페이스와 record만 참조하는지는 아래의 규칙이 본다.
+        // 외부 연동 계층이 구현 계층의 인터페이스만 참조하는지는 아래의 규칙이 본다.
         .whereLayer("implement")
         .mayOnlyBeAccessedByLayers("presentation", "application", "external")
         // 응용 계층은 건너뛰기의 예외로 인프라 계층을 참조하지 않는다.
@@ -50,13 +50,12 @@ class ArchitectureTest {
         .mayNotBeAccessedByAnyLayer();
 
     @ArchTest
-    static final ArchRule 외부_연동_계층은_구현_계층의_인터페이스와_record만_참조한다 = noClasses().that()
+    static final ArchRule 외부_연동_계층은_구현_계층의_인터페이스만_참조한다 = noClasses().that()
         .resideInAPackage(ROOT + "..external..")
         .should()
         .dependOnClassesThat(
             JavaClass.Predicates.resideInAPackage(ROOT + "..implement..")
                 .and(DescribedPredicate.not(JavaClass.Predicates.INTERFACES))
-                .and(DescribedPredicate.not(DescribedPredicate.describe("records", JavaClass::isRecord)))
         )
         .allowEmptyShould(true);
 
@@ -84,16 +83,26 @@ class ArchitectureTest {
         .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule 도메인_인프라_외부_연동_계층은_입력_DTO를_참조하지_않는다 = noClasses().that()
-        .resideInAnyPackage(ROOT + "..domain..", ROOT + "..infrastructure..", ROOT + "..external..")
+    static final ArchRule 도메인_계층과_인프라_계층은_DTO를_참조하지_않는다 = noClasses().that()
+        .resideInAnyPackage(ROOT + "..domain..", ROOT + "..infrastructure..")
         .should()
         .dependOnClassesThat()
-        .resideInAPackage(ROOT + "..input..")
+        .resideInAPackage(ROOT + "..dto..")
         .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule 입력_DTO는_도메인_계층이_아닌_계층과_shared를_참조하지_않는다 = noClasses().that()
-        .resideInAPackage(ROOT + "..input..")
+    static final ArchRule 외부_연동_계층은_결과_DTO만_참조한다 = noClasses().that()
+        .resideInAPackage(ROOT + "..external..")
+        .should()
+        .dependOnClassesThat(
+            JavaClass.Predicates.resideInAPackage(ROOT + "..dto..")
+                .and(JavaClass.Predicates.resideOutsideOfPackage(ROOT + "..dto.result.."))
+        )
+        .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule DTO는_도메인_계층이_아닌_계층과_shared를_참조하지_않는다 = noClasses().that()
+        .resideInAPackage(ROOT + "..dto..")
         .should()
         .dependOnClassesThat()
         .resideInAnyPackage(
@@ -104,6 +113,14 @@ class ArchitectureTest {
             ROOT + "..infrastructure..",
             ROOT + "..external.."
         )
+        .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 요청_DTO와_응답_DTO는_표현_계층만_참조한다 = noClasses().that()
+        .resideOutsideOfPackages(ROOT + "..presentation..", ROOT + "..dto.request..", ROOT + "..dto.response..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(ROOT + "..dto.request..", ROOT + "..dto.response..")
         .allowEmptyShould(true);
 
     @ArchTest
@@ -137,10 +154,9 @@ class ArchitectureTest {
         .beFreeOfCycles()
         .allowEmptyShould(true);
 
-    /** 응용 계층의 DTO는 값이라 호출의 대상에서 뺀다. 중첩 클래스는 바깥 클래스와 한 클래스로 본다. */
+    /** 중첩 클래스는 바깥 클래스와 한 클래스로 본다. */
     private static ArchCondition<JavaClass> callAnotherApplicationClass() {
         DescribedPredicate<JavaClass> application = JavaClass.Predicates.resideInAPackage(ROOT + "..application..");
-        DescribedPredicate<JavaClass> dto = JavaClass.Predicates.resideInAPackage(ROOT + "..application..dto..");
 
         return new ArchCondition<>("call another application class") {
 
@@ -151,8 +167,7 @@ class ArchitectureTest {
                     .filter(dependency -> {
                         JavaClass target = dependency.getTargetClass().getBaseComponentType();
 
-                        return application.test(target) && !dto.test(target)
-                            && !outermost(target).equals(outermost(origin));
+                        return application.test(target) && !outermost(target).equals(outermost(origin));
                     })
                     .forEach(
                         dependency -> events

@@ -4,7 +4,7 @@ import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Prescription;
-import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
+import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;

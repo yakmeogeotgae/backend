@@ -1,10 +1,10 @@
 package com.yakmeogeotgae.member.presentation;
 
-import com.yakmeogeotgae.member.presentation.dto.MemberResponse;
-import com.yakmeogeotgae.member.presentation.dto.MemberSignUpRequest;
-import com.yakmeogeotgae.member.presentation.dto.MemberUpdateRequest;
-import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
-import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
+import com.yakmeogeotgae.member.dto.request.MemberSignUpRequest;
+import com.yakmeogeotgae.member.dto.request.MemberUpdateRequest;
+import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest;
+import com.yakmeogeotgae.member.dto.response.MemberResponse;
+import com.yakmeogeotgae.member.dto.response.SignUpResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

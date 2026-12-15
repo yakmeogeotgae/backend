@@ -3,6 +3,7 @@ package com.yakmeogeotgae.auth.implement;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

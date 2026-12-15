@@ -8,13 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.application.AuthService;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
-import com.yakmeogeotgae.auth.implement.TokenResponse;
-import com.yakmeogeotgae.auth.input.LoginCredential;
-import com.yakmeogeotgae.auth.input.LogoutRefreshToken;
-import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
-import com.yakmeogeotgae.auth.presentation.dto.AuthLoginRequest;
-import com.yakmeogeotgae.auth.presentation.dto.AuthLogoutRequest;
-import com.yakmeogeotgae.auth.presentation.dto.AuthReissueRequest;
+import com.yakmeogeotgae.auth.dto.command.LoginCredential;
+import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
+import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
+import com.yakmeogeotgae.auth.dto.request.AuthLoginRequest;
+import com.yakmeogeotgae.auth.dto.request.AuthLogoutRequest;
+import com.yakmeogeotgae.auth.dto.request.AuthReissueRequest;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import lombok.RequiredArgsConstructor;

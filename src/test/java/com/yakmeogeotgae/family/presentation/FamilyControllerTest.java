@@ -7,11 +7,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.family.application.FamilyService;
-import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.dto.command.NewFamily;
+import com.yakmeogeotgae.family.dto.request.FamilyCreateRequest;
+import com.yakmeogeotgae.family.dto.result.FamilyWithMembers;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
-import com.yakmeogeotgae.family.input.NewFamily;
-import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;

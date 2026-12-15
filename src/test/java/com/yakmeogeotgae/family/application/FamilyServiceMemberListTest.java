@@ -4,8 +4,8 @@ import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.dto.result.FamilyWithMembers;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;

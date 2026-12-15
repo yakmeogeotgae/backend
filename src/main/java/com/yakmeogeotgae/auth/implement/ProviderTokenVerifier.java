@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.auth.implement;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +30,7 @@ public class ProviderTokenVerifier {
     public SocialIdentity verify(SocialProvider provider, String providerToken) {
         String providerMemberId = clients.get(provider).verify(providerToken);
 
-        return new SocialIdentity(provider, providerMemberId);
+        return SocialIdentity.of(provider, providerMemberId);
     }
 
 }

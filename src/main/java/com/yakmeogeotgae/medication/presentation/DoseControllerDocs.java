@@ -1,10 +1,10 @@
 package com.yakmeogeotgae.medication.presentation;
 
-import com.yakmeogeotgae.medication.presentation.dto.DoseMarkResponse;
-import com.yakmeogeotgae.medication.presentation.dto.DoseRecordCreateRequest;
-import com.yakmeogeotgae.medication.presentation.dto.DoseRecordResponse;
-import com.yakmeogeotgae.medication.presentation.dto.DoseResponse;
-import com.yakmeogeotgae.medication.presentation.dto.DoseSkipRequest;
+import com.yakmeogeotgae.medication.dto.request.DoseRecordCreateRequest;
+import com.yakmeogeotgae.medication.dto.request.DoseSkipRequest;
+import com.yakmeogeotgae.medication.dto.response.DoseResponse;
+import com.yakmeogeotgae.medication.dto.result.DailyDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -46,7 +46,7 @@ public abstract class DoseControllerDocs {
         - 가족 id, `petId`가 숫자가 아니거나 `month`가 `YYYY-MM` 형식이 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
-    public abstract ApiResponse<List<DoseMarkResponse>> findDoseMarks(
+    public abstract ApiResponse<List<DailyDoseMark>> findDoseMarks(
         Long memberId,
         @Parameter(description = "가족 id", example = "1") Long familyId,
         @Parameter(description = "고른 반려동물의 id. 없으면 가족과 함께 있는 모든 반려동물이다", example = "7") Long petId,
@@ -68,7 +68,7 @@ public abstract class DoseControllerDocs {
         - 가족 id, 복용 id가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
-    public abstract ApiResponse<DoseRecordResponse> recordDose(
+    public abstract ApiResponse<DoseRecordSummary> recordDose(
         Long memberId,
         @Parameter(description = "가족 id", example = "1") Long familyId,
         @Parameter(description = "복용 id", example = "101") Long doseId,
@@ -89,7 +89,7 @@ public abstract class DoseControllerDocs {
         - 가족 id, 복용 id가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
-    public abstract ApiResponse<DoseRecordResponse> skipDose(
+    public abstract ApiResponse<DoseRecordSummary> skipDose(
         Long memberId,
         @Parameter(description = "가족 id", example = "1") Long familyId,
         @Parameter(description = "복용 id", example = "101") Long doseId,

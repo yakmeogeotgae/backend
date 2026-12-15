@@ -6,15 +6,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
-import com.yakmeogeotgae.auth.implement.SocialIdentity;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.dto.command.NewMemberProfile;
+import com.yakmeogeotgae.member.dto.command.NewSignUpConsent;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
-import com.yakmeogeotgae.member.input.NewMemberProfile;
-import com.yakmeogeotgae.member.input.NewSignUpConsent;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import lombok.RequiredArgsConstructor;

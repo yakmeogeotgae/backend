@@ -1,15 +1,15 @@
 package com.yakmeogeotgae.family.presentation;
 
-import com.yakmeogeotgae.family.presentation.dto.BannedMemberResponse;
-import com.yakmeogeotgae.family.presentation.dto.FamilyCreateRequest;
-import com.yakmeogeotgae.family.presentation.dto.FamilyJoinRequest;
-import com.yakmeogeotgae.family.presentation.dto.FamilyMemberResponse;
-import com.yakmeogeotgae.family.presentation.dto.FamilyRenameRequest;
-import com.yakmeogeotgae.family.presentation.dto.FamilyResponse;
-import com.yakmeogeotgae.family.presentation.dto.InviteCodeCheckRequest;
-import com.yakmeogeotgae.family.presentation.dto.InviteCodeResponse;
-import com.yakmeogeotgae.family.presentation.dto.InvitedFamilyResponse;
-import com.yakmeogeotgae.family.presentation.dto.RemovalNoticeResponse;
+import com.yakmeogeotgae.family.dto.request.FamilyCreateRequest;
+import com.yakmeogeotgae.family.dto.request.FamilyJoinRequest;
+import com.yakmeogeotgae.family.dto.request.FamilyRenameRequest;
+import com.yakmeogeotgae.family.dto.request.InviteCodeCheckRequest;
+import com.yakmeogeotgae.family.dto.response.BannedMemberResponse;
+import com.yakmeogeotgae.family.dto.response.FamilyMemberResponse;
+import com.yakmeogeotgae.family.dto.response.FamilyResponse;
+import com.yakmeogeotgae.family.dto.response.InviteCodeResponse;
+import com.yakmeogeotgae.family.dto.response.InvitedFamilyResponse;
+import com.yakmeogeotgae.family.dto.response.RemovalNoticeResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

@@ -1,8 +1,8 @@
 package com.yakmeogeotgae.medication.presentation;
 
-import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
-import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
-import com.yakmeogeotgae.medication.presentation.dto.MedicineUpdateRequest;
+import com.yakmeogeotgae.medication.dto.request.MedicineRegisterRequest;
+import com.yakmeogeotgae.medication.dto.request.MedicineUpdateRequest;
+import com.yakmeogeotgae.medication.dto.response.MedicineResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

@@ -1,11 +1,11 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import com.yakmeogeotgae.medication.application.PrescriptionService;
-import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
-import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
-import com.yakmeogeotgae.medication.presentation.dto.PrescriptionEndRequest;
-import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
-import com.yakmeogeotgae.medication.presentation.dto.PrescriptionUpdateRequest;
+import com.yakmeogeotgae.medication.dto.request.PrescriptionCreateRequest;
+import com.yakmeogeotgae.medication.dto.request.PrescriptionEndRequest;
+import com.yakmeogeotgae.medication.dto.request.PrescriptionUpdateRequest;
+import com.yakmeogeotgae.medication.dto.response.PrescriptionResponse;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;

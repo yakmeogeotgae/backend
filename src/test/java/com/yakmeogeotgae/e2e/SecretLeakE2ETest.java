@@ -6,15 +6,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.auth.FakeSocialTokenClients;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.dto.request.AuthLoginRequest;
+import com.yakmeogeotgae.auth.dto.request.AuthLogoutRequest;
+import com.yakmeogeotgae.auth.dto.request.AuthReissueRequest;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
-import com.yakmeogeotgae.auth.presentation.dto.AuthLoginRequest;
-import com.yakmeogeotgae.auth.presentation.dto.AuthLogoutRequest;
-import com.yakmeogeotgae.auth.presentation.dto.AuthReissueRequest;
-import com.yakmeogeotgae.auth.presentation.dto.LoginResponse;
-import com.yakmeogeotgae.auth.presentation.dto.ReissueResponse;
-import com.yakmeogeotgae.member.presentation.dto.MemberWithdrawRequest;
-import com.yakmeogeotgae.member.presentation.dto.SignUpResponse;
+import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest;
+import com.yakmeogeotgae.member.dto.response.SignUpResponse;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ERequests;
 import com.yakmeogeotgae.shared.E2ETest;
@@ -81,9 +80,9 @@ class SecretLeakE2ETest {
         post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "ㅋㅋ"), 400);
 
         var loggedIn = post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 200);
-        var login = dataOf(objectMapper, loggedIn, LoginResponse.class);
+        var login = dataOf(objectMapper, loggedIn, TokenResponse.class);
         var appleLoggedIn = post("/v1/auth/login", loginBody(SocialProvider.APPLE, APPLE_TOKEN), 200);
-        var appleLogin = dataOf(objectMapper, appleLoggedIn, LoginResponse.class);
+        var appleLogin = dataOf(objectMapper, appleLoggedIn, TokenResponse.class);
         post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN).replace("KAKAO\"", "GOOGLE\""), 400);
         providers.kakao().confirm(KAKAO_TOKEN, "11111");
         post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 404);
@@ -97,7 +96,7 @@ class SecretLeakE2ETest {
         post("/v1/auth/login", loginBody(SocialProvider.APPLE, APPLE_TOKEN), 503);
 
         var body = post("/v1/auth/reissue", reissueBody(kakao.refreshToken()), 200);
-        var reissued = dataOf(objectMapper, body, ReissueResponse.class);
+        var reissued = dataOf(objectMapper, body, TokenResponse.class);
         var replaced = post("/v1/auth/reissue", reissueBody(kakao.refreshToken()), 401);
         var accessAsRefresh = post("/v1/auth/reissue", reissueBody(reissued.accessToken()), 401);
         post("/v1/auth/reissue", "{\"refreshToken\": \"%s\"".formatted(reissued.refreshToken()), 400);

@@ -1,18 +1,18 @@
 package com.yakmeogeotgae.family.application;
 
-import com.yakmeogeotgae.family.application.dto.FamilyWithMembers;
-import com.yakmeogeotgae.family.application.dto.InvitedFamily;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.InviteCode;
+import com.yakmeogeotgae.family.dto.command.CheckInviteCode;
+import com.yakmeogeotgae.family.dto.command.JoinFamily;
+import com.yakmeogeotgae.family.dto.command.NewFamily;
+import com.yakmeogeotgae.family.dto.command.RenameFamily;
+import com.yakmeogeotgae.family.dto.result.FamilyWithMembers;
+import com.yakmeogeotgae.family.dto.result.InvitedFamily;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.family.implement.InviteCodeManager;
 import com.yakmeogeotgae.family.implement.InviteCodeReader;
 import com.yakmeogeotgae.family.implement.InviteCodeVerifier;
-import com.yakmeogeotgae.family.input.CheckInviteCode;
-import com.yakmeogeotgae.family.input.JoinFamily;
-import com.yakmeogeotgae.family.input.NewFamily;
-import com.yakmeogeotgae.family.input.RenameFamily;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberReader;
 import java.util.List;

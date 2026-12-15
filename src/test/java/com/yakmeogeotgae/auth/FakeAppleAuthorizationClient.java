@@ -1,7 +1,7 @@
 package com.yakmeogeotgae.auth;
 
+import com.yakmeogeotgae.auth.dto.result.AppleIdentity;
 import com.yakmeogeotgae.auth.implement.AppleAuthorizationClient;
-import com.yakmeogeotgae.auth.implement.AppleIdentity;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.List;

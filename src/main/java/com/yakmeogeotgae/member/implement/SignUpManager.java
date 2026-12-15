@@ -1,9 +1,9 @@
 package com.yakmeogeotgae.member.implement;
 
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.SocialAccountManager;
-import com.yakmeogeotgae.auth.implement.SocialIdentity;
-import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.member.domain.Member;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

@@ -2,15 +2,15 @@ package com.yakmeogeotgae.medication.application;
 
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
-import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.dto.command.NewPrescription;
+import com.yakmeogeotgae.medication.dto.command.UpdatePrescription;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.medication.implement.MedicineReader;
 import com.yakmeogeotgae.medication.implement.PrescriptionManager;
 import com.yakmeogeotgae.medication.implement.PrescriptionReader;
-import com.yakmeogeotgae.medication.input.NewPrescription;
-import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.implement.PetReader;
 import java.util.List;

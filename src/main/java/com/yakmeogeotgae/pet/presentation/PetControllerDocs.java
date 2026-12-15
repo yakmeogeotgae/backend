@@ -1,9 +1,9 @@
 package com.yakmeogeotgae.pet.presentation;
 
-import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
-import com.yakmeogeotgae.pet.presentation.dto.PetResponse;
-import com.yakmeogeotgae.pet.presentation.dto.PetSendToStarRequest;
-import com.yakmeogeotgae.pet.presentation.dto.PetUpdateRequest;
+import com.yakmeogeotgae.pet.dto.request.PetRegisterRequest;
+import com.yakmeogeotgae.pet.dto.request.PetSendToStarRequest;
+import com.yakmeogeotgae.pet.dto.request.PetUpdateRequest;
+import com.yakmeogeotgae.pet.dto.response.PetResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

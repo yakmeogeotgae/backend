@@ -1,14 +1,14 @@
 package com.yakmeogeotgae.auth.application;
 
+import com.yakmeogeotgae.auth.dto.command.LoginCredential;
+import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
+import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.ProviderTokenVerifier;
 import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.SocialAccountReader;
-import com.yakmeogeotgae.auth.implement.SocialIdentity;
-import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.implement.TokenVerifier;
-import com.yakmeogeotgae.auth.input.LoginCredential;
-import com.yakmeogeotgae.auth.input.LogoutRefreshToken;
-import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

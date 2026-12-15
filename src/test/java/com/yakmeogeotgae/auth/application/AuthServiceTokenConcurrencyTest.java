@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
+import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
+import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
-import com.yakmeogeotgae.auth.implement.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
-import com.yakmeogeotgae.auth.input.LogoutRefreshToken;
-import com.yakmeogeotgae.auth.input.ReissueRefreshToken;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;

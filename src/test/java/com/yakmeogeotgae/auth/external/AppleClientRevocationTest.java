@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.FakeAppleServer;
 import com.yakmeogeotgae.auth.FakeAppleServer.Request;
-import com.yakmeogeotgae.auth.implement.AppleIdentity;
+import com.yakmeogeotgae.auth.dto.result.AppleIdentity;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;

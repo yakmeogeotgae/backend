@@ -1,5 +1,8 @@
 package com.yakmeogeotgae.auth.implement;
 
+import com.yakmeogeotgae.auth.dto.result.AppleIdentity;
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
+
 import com.yakmeogeotgae.shared.error.CustomException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

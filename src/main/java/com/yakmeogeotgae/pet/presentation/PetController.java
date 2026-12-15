@@ -2,10 +2,10 @@ package com.yakmeogeotgae.pet.presentation;
 
 import com.yakmeogeotgae.pet.application.PetService;
 import com.yakmeogeotgae.pet.domain.Pet;
-import com.yakmeogeotgae.pet.presentation.dto.PetRegisterRequest;
-import com.yakmeogeotgae.pet.presentation.dto.PetResponse;
-import com.yakmeogeotgae.pet.presentation.dto.PetSendToStarRequest;
-import com.yakmeogeotgae.pet.presentation.dto.PetUpdateRequest;
+import com.yakmeogeotgae.pet.dto.request.PetRegisterRequest;
+import com.yakmeogeotgae.pet.dto.request.PetSendToStarRequest;
+import com.yakmeogeotgae.pet.dto.request.PetUpdateRequest;
+import com.yakmeogeotgae.pet.dto.response.PetResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;

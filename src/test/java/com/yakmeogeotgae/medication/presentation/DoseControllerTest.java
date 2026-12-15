@@ -9,19 +9,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.medication.application.DoseService;
-import com.yakmeogeotgae.medication.application.dto.DailyDoseMark;
-import com.yakmeogeotgae.medication.application.dto.DoseDetail;
 import com.yakmeogeotgae.medication.domain.DoseMark;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
+import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
+import com.yakmeogeotgae.medication.dto.query.FindDose;
+import com.yakmeogeotgae.medication.dto.query.FindDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DailyDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DoseDetail;
+import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
+import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary.Recorder;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
-import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
-import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary.Recorder;
-import com.yakmeogeotgae.medication.input.FindDose;
-import com.yakmeogeotgae.medication.input.FindDoseMark;
-import com.yakmeogeotgae.medication.input.NewDoseRecord;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.fixture.PetFixture;

@@ -13,17 +13,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.medication.application.PrescriptionService;
-import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.dto.command.NewPrescription;
+import com.yakmeogeotgae.medication.dto.command.NewPrescription.NewDoseTime;
+import com.yakmeogeotgae.medication.dto.command.UpdatePrescription;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
-import com.yakmeogeotgae.medication.input.NewPrescription;
-import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
-import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;

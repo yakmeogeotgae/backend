@@ -1,12 +1,10 @@
 package com.yakmeogeotgae.auth.presentation;
 
 import com.yakmeogeotgae.auth.application.AuthService;
-import com.yakmeogeotgae.auth.implement.TokenResponse;
-import com.yakmeogeotgae.auth.presentation.dto.AuthLoginRequest;
-import com.yakmeogeotgae.auth.presentation.dto.AuthLogoutRequest;
-import com.yakmeogeotgae.auth.presentation.dto.AuthReissueRequest;
-import com.yakmeogeotgae.auth.presentation.dto.LoginResponse;
-import com.yakmeogeotgae.auth.presentation.dto.ReissueResponse;
+import com.yakmeogeotgae.auth.dto.request.AuthLoginRequest;
+import com.yakmeogeotgae.auth.dto.request.AuthLogoutRequest;
+import com.yakmeogeotgae.auth.dto.request.AuthReissueRequest;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,18 +22,18 @@ class AuthController extends AuthControllerDocs {
 
     @Override
     @PostMapping("/login")
-    public ApiResponse<LoginResponse> login(@Valid @RequestBody AuthLoginRequest request) {
+    public ApiResponse<TokenResponse> login(@Valid @RequestBody AuthLoginRequest request) {
         TokenResponse tokens = authService.login(request.toLoginCredential());
 
-        return ApiResponse.success(LoginResponse.from(tokens));
+        return ApiResponse.success(tokens);
     }
 
     @Override
     @PostMapping("/reissue")
-    public ApiResponse<ReissueResponse> reissue(@Valid @RequestBody AuthReissueRequest request) {
+    public ApiResponse<TokenResponse> reissue(@Valid @RequestBody AuthReissueRequest request) {
         TokenResponse tokens = authService.reissue(request.toReissueRefreshToken());
 
-        return ApiResponse.success(ReissueResponse.from(tokens));
+        return ApiResponse.success(tokens);
     }
 
     @Override

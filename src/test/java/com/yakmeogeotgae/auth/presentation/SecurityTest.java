@@ -8,11 +8,11 @@ import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.application.AuthService;
+import com.yakmeogeotgae.auth.dto.request.AuthLogoutRequest;
+import com.yakmeogeotgae.auth.dto.request.AuthReissueRequest;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
-import com.yakmeogeotgae.auth.implement.TokenResponse;
-import com.yakmeogeotgae.auth.presentation.dto.AuthLogoutRequest;
-import com.yakmeogeotgae.auth.presentation.dto.AuthReissueRequest;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;

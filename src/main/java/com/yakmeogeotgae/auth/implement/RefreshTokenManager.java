@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.auth.implement;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
