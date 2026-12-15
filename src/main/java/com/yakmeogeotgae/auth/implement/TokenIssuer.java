@@ -18,7 +18,7 @@ public class TokenIssuer {
     static final String TYPE = "type";
     static final String ACCESS_TYPE = "access";
     static final String REFRESH_TYPE = "refresh";
-    private static final String REFRESH_TOKEN_ID = "rid";
+    static final String REFRESH_TOKEN_ID = "rid";
 
     private final SecretKey key;
     private final Clock clock;
