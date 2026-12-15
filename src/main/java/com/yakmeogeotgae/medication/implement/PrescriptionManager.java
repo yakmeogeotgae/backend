@@ -137,6 +137,14 @@ public class PrescriptionManager {
                 EntityStatus.ACTIVE
             )
             .forEach(prescription -> prescription.end(petSentToStar.sentToStarAt()));
+
+        // 별로 보내기 전에 종료한 처방의 복용도 남아 있어, 종료한 처방까지 읽는다.
+        List<Long> prescriptionIds = prescriptionRepository
+            .findAllByPetIdAndStatus(petSentToStar.petId(), EntityStatus.ACTIVE)
+            .stream()
+            .map(Prescription::getId)
+            .toList();
+        doseManager.deletePending(prescriptionIds, petSentToStar.sentToStarAt());
     }
 
     @EventListener

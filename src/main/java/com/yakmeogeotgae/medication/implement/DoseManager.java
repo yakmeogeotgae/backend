@@ -73,6 +73,20 @@ public class DoseManager {
         doseRecordRepository.save(doseRecord);
     }
 
+    /** 놓침인 복용과 기록이 있는 복용은 남는다. */
+    @Transactional
+    public void deletePending(List<Long> prescriptionIds, LocalDateTime now) {
+        // 자정 직후에는 어제의 복용도 아직 놓침이 아니다.
+        LocalDateTime yesterdayStart = now.toLocalDate()
+            .minusDays(1)
+            .atStartOfDay();
+
+        doseRepository.findUnrecordedScheduledFrom(prescriptionIds, yesterdayStart, EntityStatus.ACTIVE)
+            .stream()
+            .filter(dose -> dose.isPendingAt(now))
+            .forEach(dose -> dose.delete(now));
+    }
+
     private List<Dose> newDoses(List<Long> prescriptionIds, LocalDate date) {
         Set<DoseKey> scheduled = findScheduled(prescriptionIds, date);
 
