@@ -101,6 +101,8 @@ DTO는 계층에 속하지 않는 `{도메인}/dto`의 하위 패키지에 둔�
 - `medication`은 `pet`을 참조**할 수 있다**(ADR-0019).
 - `pet`은 `medication`을 **절대** 참조해서는 안 된다(ADR-0019).
 - `medication`은 `member`를 참조**할 수 있다**(ADR-0023).
+- `notification`은 `auth`를 참조**할 수 있다**(ADR-0025).
+- `auth`는 `notification`을 **절대** 참조해서는 안 된다(ADR-0025).
 
 다른 도메인 사이의 참조 방향은 정하지 않았다.
 

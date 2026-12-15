@@ -14,6 +14,7 @@ import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest;
 import com.yakmeogeotgae.member.dto.response.SignUpResponse;
+import com.yakmeogeotgae.notification.dto.request.DeviceTokenRegisterRequest;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ERequests;
 import com.yakmeogeotgae.shared.E2ETest;
@@ -47,6 +48,7 @@ class SecretLeakE2ETest {
     private static final String OTHER_APPLE_TOKEN = "APPLE-SECRET-ID-TOKEN-0002";
     private static final String CLIENT_ID = "com.yakmeogeotgae.android";
     private static final String CODE = "c1a2b3d4e5f6.0.abcd.authorization-code";
+    private static final String DEVICE_TOKEN = "DEVICE-SECRET-TOKEN-0001";
     private static final String GARBAGE_TOKEN = "garbage.SECRET-TOKEN.0003";
 
     private final FakeSocialTokenClients providers;
@@ -70,7 +72,7 @@ class SecretLeakE2ETest {
     }
 
     @Covers({"96:AC-8", "15:AC-19", "16:AC-2", "16:AC-4", "16:AC-5", "16:AC-6", "16:AC-9", "17:AC-14", "19:AC-7",
-        "21:AC-10", "68:AC-8"})
+        "21:AC-10", "68:AC-8", "193:AC-7", "193:AC-10"})
     @Test
     void 성공하거나_실패한_요청의_비밀_값은_로그와_DB에_남지_않고_인증_거절의_응답은_모두_같다(CapturedOutput output) {
         var kakao = signUp(SocialProvider.KAKAO, KAKAO_TOKEN);
@@ -105,6 +107,12 @@ class SecretLeakE2ETest {
         post("/v1/auth/logout", logoutBody(reissued.refreshToken()), 200);
         post("/v1/auth/logout", logoutBody(reissued.refreshToken()), 200);
         var loggedOut = post("/v1/auth/reissue", reissueBody(reissued.refreshToken()), 401);
+
+        var device = deviceTokenBody(apple.refreshToken());
+        requests.send(HttpMethod.PUT, "/v1/device-token", null, device, 200);
+        requests.send(HttpMethod.PUT, "/v1/device-token", null, device.substring(1), 400);
+        var loggedOutDevice = requests
+            .send(HttpMethod.PUT, "/v1/device-token", null, deviceTokenBody(reissued.refreshToken()), 401);
 
         var expiredToken = expiredAccessToken();
         var myInfo = requests.send(HttpMethod.GET, "/v1/members/me", apple.accessToken(), null, 200);
@@ -145,13 +153,16 @@ class SecretLeakE2ETest {
         var otherWithdraw = requests.json(new MemberWithdrawRequest(CODE, OTHER_APPLE_TOKEN, null));
         requests.send(HttpMethod.DELETE, "/v1/members/me", otherApple.accessToken(), otherWithdraw, 200);
 
+        notStored.add(DEVICE_TOKEN);
         assertNotStored(notStored);
         var secrets = new ArrayList<>(serverTokens);
-        secrets.addAll(List.of(KAKAO_TOKEN, APPLE_TOKEN, OTHER_APPLE_TOKEN, CODE, GARBAGE_TOKEN, expiredToken));
+        secrets.addAll(List.of(KAKAO_TOKEN, APPLE_TOKEN, OTHER_APPLE_TOKEN, CODE, DEVICE_TOKEN));
+        secrets.addAll(List.of(GARBAGE_TOKEN, expiredToken));
         assertThat(output.getAll()).contains("[MemberService] 가입 - memberId=")
             .contains("[AuthService] 로그인 - memberId=")
             .contains("[AuthService] 토큰 재발급 - memberId=")
             .contains("[RefreshTokenManager] 로그아웃 - memberId=")
+            .contains("[DeviceTokenService] 기기 토큰 등록 - memberId=")
             .contains("[MemberService] 탈퇴 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 실패 - memberId=")
@@ -159,8 +170,18 @@ class SecretLeakE2ETest {
             .contains("[GlobalExceptionHandler] 예외 응답 - code=AUTH_PROVIDER_UNAVAILABLE")
             .doesNotContain(secrets);
         assertThat(new JsonContent(noHeader)).extractingPath("$.error.code").isEqualTo("DEFAULT_UNAUTHENTICATED");
-        assertThat(List.of(garbage, expired, refreshAsAccess, providerRejected, replaced, accessAsRefresh, loggedOut))
-            .containsOnly(noHeader);
+        assertThat(
+            List.of(
+                garbage,
+                expired,
+                refreshAsAccess,
+                providerRejected,
+                replaced,
+                accessAsRefresh,
+                loggedOut,
+                loggedOutDevice
+            )
+        ).containsOnly(noHeader);
         assertThat(List.of(noHeader, myInfo, withdrawnAgain))
             .allSatisfy(response -> assertThat(response).doesNotContain(secrets));
     }
@@ -191,6 +212,10 @@ class SecretLeakE2ETest {
 
     private String logoutBody(String refreshToken) {
         return requests.json(new AuthLogoutRequest(refreshToken));
+    }
+
+    private String deviceTokenBody(String refreshToken) {
+        return requests.json(new DeviceTokenRegisterRequest(refreshToken, DEVICE_TOKEN));
     }
 
     private String expiredAccessToken() {
