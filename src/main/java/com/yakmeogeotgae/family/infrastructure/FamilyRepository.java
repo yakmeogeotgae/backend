@@ -13,6 +13,16 @@ public interface FamilyRepository extends JpaRepository<Family, Long> {
 
     @Query("""
         SELECT family FROM Family family
+        JOIN FamilyMember member ON member.familyId = family.id
+        WHERE family.id = :id
+          AND member.memberId = :memberId
+          AND family.status = :status
+          AND member.status = :status
+        """)
+    Optional<Family> findByIdAndMemberId(Long id, Long memberId, EntityStatus status);
+
+    @Query("""
+        SELECT family FROM Family family
         WHERE family.status = :status
           AND family.id IN (
               SELECT member.familyId FROM FamilyMember member

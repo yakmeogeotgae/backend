@@ -14,7 +14,6 @@ import com.yakmeogeotgae.family.implement.InviteCodeManager;
 import com.yakmeogeotgae.family.implement.InviteCodeReader;
 import com.yakmeogeotgae.family.implement.InviteCodeVerifier;
 import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.implement.MemberReader;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +28,6 @@ public class FamilyService {
 
     private final FamilyReader familyReader;
     private final FamilyManager familyManager;
-    private final MemberReader memberReader;
     private final InviteCodeReader inviteCodeReader;
     private final InviteCodeManager inviteCodeManager;
     private final InviteCodeVerifier inviteCodeVerifier;
@@ -48,8 +46,7 @@ public class FamilyService {
 
     public FamilyWithMembers findMembers(Long memberId, Long familyId) {
         Family family = familyReader.findAsMember(familyId, memberId);
-        List<Long> memberIds = familyReader.findMemberIds(familyId);
-        List<Member> members = memberReader.findAll(memberIds);
+        List<Member> members = familyReader.findMembers(family.getId());
 
         return FamilyWithMembers.of(family, members);
     }
@@ -88,9 +85,9 @@ public class FamilyService {
 
     public List<Member> findBannedMembers(Long memberId, Long familyId) {
         Family family = familyReader.findForLeader(familyId, memberId);
-        List<Long> memberIds = familyReader.findBannedMemberIds(family.getId());
+        List<Member> members = familyReader.findBannedMembers(family.getId());
 
-        return memberReader.findAll(memberIds);
+        return members;
     }
 
     public void unbanMember(Long memberId, Long familyId, Long targetMemberId) {

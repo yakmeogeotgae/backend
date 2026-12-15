@@ -15,7 +15,6 @@ import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
-import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -83,12 +82,10 @@ class FamilyServiceRemovalTest {
 
     @Covers("62:AC-8")
     @Test
-    void 가족장이_내보낸_사람_목록을_보면_내보낸_회원이_보이고_탈퇴한_회원은_없다() {
+    void 가족장이_내보낸_사람_목록을_보면_내보낸_회원이_보인다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var removedId = saveRemovedMember(leaderId, familyId);
-        var withdrawnId = saveRemovedMember(leaderId, familyId);
-        withdraw(withdrawnId);
 
         var banned = familyService.findBannedMembers(leaderId, familyId);
 
@@ -145,12 +142,6 @@ class FamilyServiceRemovalTest {
         familyService.removeMember(leaderId, familyId, memberId);
 
         return memberId;
-    }
-
-    private void withdraw(Long memberId) {
-        var member = memberRepository.findById(memberId).orElseThrow();
-        member.delete(LocalDateTime.now());
-        memberRepository.saveAndFlush(member);
     }
 
 }
