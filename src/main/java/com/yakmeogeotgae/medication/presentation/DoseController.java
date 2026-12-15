@@ -3,6 +3,8 @@ package com.yakmeogeotgae.medication.presentation;
 import com.yakmeogeotgae.medication.application.DoseService;
 import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
 import com.yakmeogeotgae.medication.input.FindDose;
+import com.yakmeogeotgae.medication.input.FindDoseMark;
+import com.yakmeogeotgae.medication.presentation.dto.DoseMarkResponse;
 import com.yakmeogeotgae.medication.presentation.dto.DoseRecordCreateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.DoseRecordResponse;
 import com.yakmeogeotgae.medication.presentation.dto.DoseResponse;
@@ -11,6 +13,7 @@ import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -43,6 +46,22 @@ class DoseController extends DoseControllerDocs {
             .toList();
 
         return ApiResponse.success(doses);
+    }
+
+    @Override
+    @GetMapping("/families/{familyId}/dose-marks")
+    public ApiResponse<List<DoseMarkResponse>> findDoseMarks(
+        @AuthMember Long memberId,
+        @PathVariable Long familyId,
+        @RequestParam(required = false) Long petId,
+        @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month
+    ) {
+        List<DoseMarkResponse> marks = doseService.findDoseMarks(memberId, familyId, FindDoseMark.of(petId, month))
+            .stream()
+            .map(DoseMarkResponse::from)
+            .toList();
+
+        return ApiResponse.success(marks);
     }
 
     @Override

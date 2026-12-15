@@ -26,7 +26,9 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -189,6 +191,87 @@ class DoseReaderTest {
             .extracting(DoseRecordSummary::type, DoseRecordSummary::recorder, DoseRecordSummary::recordedAt)
             .containsExactly(DoseRecordType.GIVEN, new Recorder("아빠", ProfileIcon.ICON_2), DATE.atTime(8, 0));
         assertThat(summaries.get(evening.getId()).recorder()).isEqualTo(new Recorder("탈퇴한 회원", null));
+    }
+
+    @Covers({"168:AC-1", "168:AC-13"})
+    @Test
+    void 한_달의_복용을_찾으면_1일_0시부터_다음_달_1일_0시_전까지의_삭제하지_않은_복용만_있다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리");
+        var prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, bori.getId(), medicineId)
+            .getId();
+        var month = YearMonth.of(2026, 12);
+        var first = DoseFixture.saveDose(doseRepository, prescriptionId, month.atDay(1).atStartOfDay());
+        var last = DoseFixture.saveDose(doseRepository, prescriptionId, month.atEndOfMonth().atTime(23, 59));
+        DoseFixture.saveDose(doseRepository, prescriptionId, month.atDay(1).atStartOfDay().minusMinutes(1));
+        DoseFixture.saveDose(doseRepository, prescriptionId, month.plusMonths(1).atDay(1).atStartOfDay());
+        var deleted = DoseFixture.dose()
+            .prescriptionId(prescriptionId)
+            .scheduledAt(month.atDay(15).atTime(8, 0))
+            .create();
+        deleted.delete(DATE.atTime(9, 0));
+        doseRepository.saveAndFlush(deleted);
+
+        var doses = doseReader.findScheduledIn(List.of(bori), month);
+
+        assertThat(doses).extracting(Dose::getId)
+            .containsExactlyInAnyOrder(first.getId(), last.getId());
+    }
+
+    @Covers({"168:AC-12", "168:AC-13"})
+    @Test
+    void 반려동물들의_한_달_복용을_찾으면_종료한_처방의_복용은_있고_삭제한_처방과_다른_반려동물의_복용은_없다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리");
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비");
+        var choco = PetFixture.savePet(petRepository, familyId, "초코");
+        var month = YearMonth.of(2026, 12);
+        var active = PrescriptionFixture.savePrescription(prescriptionRepository, bori.getId(), medicineId).getId();
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(nabi.getId())
+                .medicineId(medicineId)
+                .ended()
+                .create()
+        ).getId();
+        var deleted = PrescriptionFixture.prescription()
+            .petId(bori.getId())
+            .medicineId(medicineId)
+            .create();
+        deleted.delete(DATE.atTime(9, 0));
+        var deletedId = prescriptionRepository.saveAndFlush(deleted).getId();
+        var chocos = PrescriptionFixture.savePrescription(prescriptionRepository, choco.getId(), medicineId).getId();
+        var activeDose = DoseFixture.saveDose(doseRepository, active, month.atDay(10).atTime(8, 0));
+        var endedDose = DoseFixture.saveDose(doseRepository, ended, month.atDay(10).atTime(8, 0));
+        DoseFixture.saveDose(doseRepository, deletedId, month.atDay(10).atTime(8, 0));
+        DoseFixture.saveDose(doseRepository, chocos, month.atDay(10).atTime(8, 0));
+
+        var doses = doseReader.findScheduledIn(List.of(bori, nabi), month);
+
+        assertThat(doses).extracting(Dose::getId)
+            .containsExactlyInAnyOrder(activeDose.getId(), endedDose.getId());
+    }
+
+    @Covers("168:AC-4")
+    @Test
+    void 복용들의_기록의_종류를_찾으면_기록이_있는_복용만_먹임이나_건너뛰기로_있다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = savePrescription(familyId, medicineId, "보리");
+        var given = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(8, 0));
+        var skipped = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(20, 0));
+        var notRecorded = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(23, 0));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        DoseFixture.saveRecord(doseRecordRepository, given, recorderId);
+        DoseFixture.saveSkip(doseRecordRepository, skipped, recorderId, null);
+
+        var recordTypes = doseReader.findRecordTypes(List.of(given, skipped, notRecorded));
+
+        assertThat(recordTypes).containsExactlyInAnyOrderEntriesOf(
+            Map.of(given.getId(), DoseRecordType.GIVEN, skipped.getId(), DoseRecordType.SKIPPED)
+        );
     }
 
     /** 복용은 저장한 처방을 가리켜야 한다. CI의 PostgreSQL에는 복용에서 처방으로 가는 외래 키가 있다. */
