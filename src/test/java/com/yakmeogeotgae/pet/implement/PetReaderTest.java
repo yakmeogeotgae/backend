@@ -254,7 +254,7 @@ class PetReaderTest {
         assertRejected(() -> petReader.findInStar(familyId, others.getId()), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers("163:AC-7")
+    @Covers({"163:AC-7", "168:AC-10"})
     @Test
     void 기록을_볼_반려동물을_고르지_않으면_가족과_함께_있는_반려동물만_있다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
@@ -276,7 +276,7 @@ class PetReaderTest {
             .containsExactly(bori.getId());
     }
 
-    @Covers({"163:AC-6", "163:AC-8"})
+    @Covers({"163:AC-6", "163:AC-8", "168:AC-11"})
     @Test
     void 기록을_볼_반려동물로_별로_보낸_반려동물을_고르면_그_반려동물만_있다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
@@ -298,7 +298,7 @@ class PetReaderTest {
             .containsExactly(inStar.getId());
     }
 
-    @Covers("163:AC-12")
+    @Covers({"163:AC-12", "168:AC-14"})
     @Test
     void 기록을_볼_반려동물로_없는_반려동물을_고르면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
@@ -306,7 +306,7 @@ class PetReaderTest {
         assertRejected(() -> petReader.findForRecords(familyId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers("163:AC-12")
+    @Covers({"163:AC-12", "168:AC-14"})
     @Test
     void 기록을_볼_반려동물로_삭제한_반려동물을_고르면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
@@ -319,7 +319,7 @@ class PetReaderTest {
         assertRejected(() -> petReader.findForRecords(familyId, deleted.getId()), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers("163:AC-12")
+    @Covers({"163:AC-12", "168:AC-14"})
     @Test
     void 기록을_볼_반려동물로_다른_가족의_반려동물을_고르면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();

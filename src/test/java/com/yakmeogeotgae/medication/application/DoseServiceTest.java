@@ -7,8 +7,10 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.medication.application.dto.DailyDoseMark;
 import com.yakmeogeotgae.medication.application.dto.DoseDetail;
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseMark;
 import com.yakmeogeotgae.medication.domain.DoseProgressStatus;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
@@ -22,6 +24,7 @@ import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.medication.input.FindDose;
+import com.yakmeogeotgae.medication.input.FindDoseMark;
 import com.yakmeogeotgae.medication.input.NewDoseRecord;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
@@ -34,6 +37,7 @@ import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -453,6 +457,121 @@ class DoseServiceTest {
             .containsExactly(false);
     }
 
+    @Covers({"168:AC-1", "168:AC-4", "168:AC-6", "168:AC-8"})
+    @Test
+    void 가족장이_아닌_구성원이_달을_골라_보면_함께_있는_반려동물의_복용을_합쳐_표시가_있는_날만_날짜가_이른_것부터_있다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var bori = savePrescription(familyId, "보리", "아포퀠 5.4mg");
+        var nabi = savePrescription(familyId, "나비", "넥스가드");
+        var month = YearMonth.now().minusMonths(1);
+        var borisSecond = DoseFixture.saveDose(doseRepository, bori, month.atDay(2).atTime(8, 0));
+        DoseFixture.saveRecord(doseRecordRepository, borisSecond, leaderId);
+        DoseFixture.saveDose(doseRepository, nabi, month.atDay(2).atTime(8, 0));
+        var borisFirst = DoseFixture.saveDose(doseRepository, bori, month.atDay(1).atTime(8, 0));
+        DoseFixture.saveRecord(doseRecordRepository, borisFirst, leaderId);
+        var nabisFirst = DoseFixture.saveDose(doseRepository, nabi, month.atDay(1).atTime(8, 0));
+        DoseFixture.saveSkip(doseRecordRepository, nabisFirst, leaderId, null);
+
+        var marks = doseService.findDoseMarks(memberId, familyId, FindDoseMark.of(null, month));
+
+        assertThat(marks).extracting(DailyDoseMark::date, DailyDoseMark::mark)
+            .containsExactly(tuple(month.atDay(1), DoseMark.COMPLETED), tuple(month.atDay(2), DoseMark.MISSED));
+    }
+
+    @Covers("168:AC-2")
+    @Test
+    void 달_없이_보면_이번_달의_표시가_있다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var prescriptionId = savePrescription(familyId);
+        var today = LocalDate.now();
+        var todays = DoseFixture.saveDose(doseRepository, prescriptionId, today.atStartOfDay());
+        DoseFixture.saveRecord(doseRecordRepository, todays, leaderId);
+        DoseFixture.saveDose(doseRepository, prescriptionId, today.withDayOfMonth(1).minusDays(1).atTime(8, 0));
+
+        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(null, null));
+
+        assertThat(marks).extracting(DailyDoseMark::date, DailyDoseMark::mark)
+            .containsExactly(tuple(today, DoseMark.COMPLETED));
+    }
+
+    @Covers({"168:AC-1", "168:AC-5"})
+    @Test
+    void 놓침_없이_아직_먹이지_않음이_남은_날은_결과에_없다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var prescriptionId = savePrescription(familyId);
+        var today = LocalDate.now();
+        var recorded = DoseFixture.saveDose(doseRepository, prescriptionId, today.atStartOfDay());
+        DoseFixture.saveRecord(doseRecordRepository, recorded, leaderId);
+        DoseFixture.saveDose(doseRepository, prescriptionId, today.atTime(23, 59));
+
+        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(null, null));
+
+        assertThat(marks).isEmpty();
+    }
+
+    @Covers("168:AC-9")
+    @Test
+    void 반려동물_하나를_고르면_그_반려동물의_복용만으로_표시를_정한다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var boriId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var apoquel = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PrescriptionFixture.savePrescription(prescriptionRepository, boriId, apoquel).getId();
+        var nabi = savePrescription(familyId, "나비", "넥스가드");
+        var month = YearMonth.now().minusMonths(1);
+        var borisDose = DoseFixture.saveDose(doseRepository, bori, month.atDay(1).atTime(8, 0));
+        DoseFixture.saveRecord(doseRecordRepository, borisDose, leaderId);
+        DoseFixture.saveDose(doseRepository, nabi, month.atDay(1).atTime(8, 0));
+
+        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(boriId, month));
+
+        assertThat(marks).extracting(DailyDoseMark::date, DailyDoseMark::mark)
+            .containsExactly(tuple(month.atDay(1), DoseMark.COMPLETED));
+    }
+
+    @Covers("168:AC-7")
+    @Test
+    void 그_달에_복용이_없으면_표시가_없다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var month = YearMonth.now().minusMonths(1);
+        DoseFixture.saveDose(doseRepository, savePrescription(familyId), month.atDay(1).atTime(8, 0));
+
+        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(null, month.minusMonths(1)));
+
+        assertThat(marks).isEmpty();
+    }
+
+    @Covers("168:AC-7")
+    @Test
+    void 반려동물이_없는_가족은_표시가_없다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+
+        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(null, null));
+
+        assertThat(marks).isEmpty();
+    }
+
+    @Covers("168:AC-15")
+    @Test
+    void 구성원이_아닌_회원이_복용_달력을_보면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
+        PetFixture.savePet(petRepository, familyId);
+
+        assertRejected(
+            () -> doseService.findDoseMarks(outsiderId, familyId, FindDoseMark.of(null, null)),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+    }
+
     /** 지금 기록할 수 있도록 예정 시각을 지금의 분으로 둔다. */
     private Dose saveDoseOpenNow(Long familyId) {
         var scheduledAt = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
@@ -468,6 +587,18 @@ class DoseServiceTest {
             petId,
             MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
         ).getId();
+    }
+
+    private Long savePrescription(Long familyId, String petName, String medicineName) {
+        var petId = PetFixture.savePet(petRepository, familyId, petName).getId();
+        var medicineId = medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(familyId)
+                .name(medicineName)
+                .create()
+        ).getId();
+
+        return PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId).getId();
     }
 
 }

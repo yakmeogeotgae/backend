@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.medication.presentation;
 
+import com.yakmeogeotgae.medication.presentation.dto.DoseMarkResponse;
 import com.yakmeogeotgae.medication.presentation.dto.DoseRecordCreateRequest;
 import com.yakmeogeotgae.medication.presentation.dto.DoseRecordResponse;
 import com.yakmeogeotgae.medication.presentation.dto.DoseResponse;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 @Tag(name = "Dose", description = "복용")
@@ -32,6 +34,23 @@ public abstract class DoseControllerDocs {
         @Parameter(description = "가족 id", example = "1") Long familyId,
         @Parameter(description = "고른 반려동물의 id. 없으면 가족과 함께 있는 모든 반려동물이다", example = "7") Long petId,
         @Parameter(description = "볼 날짜. YYYY-MM-DD 형식이다. 없으면 오늘이다", example = "2026-12-14") LocalDate date
+    );
+
+    @Operation(summary = "복용 달력", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 한 달 표시를 본다. 가족의 구성원이면 가족장이 아니어도 한다.
+        달(`month`)이 없으면 이번 달이다. 그 달 1일 0시부터 다음 달 1일 0시 전까지의 날 가운데 표시가 있는 날만 날짜가 이른 것부터 있다. 반려동물(`petId`)이 없으면 가족과 함께 있는 모든 반려동물의 복용이고, 별로 보낸 반려동물의 복용은 들어가지 않는다. 반려동물을 고르면 별로 보낸 반려동물이어도 그 반려동물의 복용만으로 정한다.
+        그날의 복용에 놓침이 하나라도 있으면 MISSED이고, 모두 먹였거나 건너뛰었으면 COMPLETED다. 놓침 없이 아직 먹이지 않음이 있는 날과 복용이 없는 날은 없다. 종료한 처방의 복용은 들어가고, 삭제한 처방의 복용은 들어가지 않는다. 나눠 주지 않고 한 번에 모두 준다. 표시가 있는 날이 없으면 빈 목록이다.
+
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 고른 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이면 DEFAULT_NOT_FOUND(404)다.
+        - 가족 id, `petId`가 숫자가 아니거나 `month`가 `YYYY-MM` 형식이 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<List<DoseMarkResponse>> findDoseMarks(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId,
+        @Parameter(description = "고른 반려동물의 id. 없으면 가족과 함께 있는 모든 반려동물이다", example = "7") Long petId,
+        @Parameter(description = "볼 달. YYYY-MM 형식이다. 없으면 이번 달이다", example = "2026-12") YearMonth month
     );
 
     @Operation(summary = "먹임 기록", description = """

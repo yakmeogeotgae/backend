@@ -431,6 +431,50 @@ class DoseManagerTest {
             .isEqualTo(EntityStatus.ACTIVE);
     }
 
+    @Covers({"171:AC-1", "R-PET-4"})
+    @ParameterizedTest
+    @CsvSource({
+        "2026-12-14T08:00, 2026-12-14T07:00",
+        "2026-12-14T08:00, 2026-12-14T09:00:59",
+        "2026-12-13T23:30, 2026-12-14T00:10",
+    })
+    void 별로_보낸_시각에_기록이_없고_놓침이_아닌_복용은_삭제된다(LocalDateTime scheduledAt, LocalDateTime sentToStarAt) {
+        var dose = saveDose(scheduledAt);
+
+        doseManager.deletePending(List.of(dose.getPrescriptionId()), sentToStarAt);
+
+        assertThat(doseRepository.findAll()).extracting(Dose::isDeleted)
+            .containsExactly(true);
+    }
+
+    @Covers({"171:AC-2", "R-PET-4"})
+    @Test
+    void 별로_보낸_시각에_놓침인_복용은_남는다() {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+
+        doseManager.deletePending(List.of(dose.getPrescriptionId()), LocalDateTime.of(2026, 12, 14, 9, 1));
+
+        assertThat(doseRepository.findAll()).extracting(Dose::isDeleted)
+            .containsExactly(false);
+    }
+
+    @Covers({"171:AC-3", "R-PET-6"})
+    @ParameterizedTest
+    @EnumSource(DoseRecordType.class)
+    void 먹였거나_건너뛴_복용은_예정_시각이_별로_보낸_시각_뒤여도_복용과_기록이_남는다(DoseRecordType type) {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 20, 0));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        var sentToStarAt = LocalDateTime.of(2026, 12, 14, 19, 30);
+        doseRecordRepository.saveAndFlush(dose.record(recorderId, type, null, sentToStarAt.minusMinutes(10)));
+
+        doseManager.deletePending(List.of(dose.getPrescriptionId()), sentToStarAt);
+
+        assertThat(doseRepository.findAll()).extracting(Dose::isDeleted)
+            .containsExactly(false);
+        assertThat(doseRecordRepository.findAll()).extracting(DoseRecord::isDeleted)
+            .containsExactly(false);
+    }
+
     /** 기록은 저장한 복용과 회원을 가리켜야 한다. CI의 PostgreSQL에는 기록에서 복용과 회원으로 가는 외래 키가 있다. */
     private Dose saveDose(LocalDateTime scheduledAt) {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();

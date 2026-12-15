@@ -29,6 +29,23 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
 
     @Query("""
         SELECT dose FROM Dose dose
+        JOIN Prescription prescription ON prescription.id = dose.prescriptionId
+        WHERE prescription.petId IN :petIds
+          AND dose.scheduledAt >= :from
+          AND dose.scheduledAt < :until
+          AND dose.status = :status
+          AND prescription.status = :status
+        ORDER BY dose.scheduledAt, dose.id
+        """)
+    List<Dose> findScheduledBetweenOfPets(
+        List<Long> petIds,
+        LocalDateTime from,
+        LocalDateTime until,
+        EntityStatus status
+    );
+
+    @Query("""
+        SELECT dose FROM Dose dose
         WHERE dose.prescriptionId = :prescriptionId
           AND dose.scheduledAt > :time
           AND dose.status = :status
@@ -41,6 +58,23 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
     List<Dose> findUnrecordedAfter(
         Long prescriptionId,
         LocalDateTime time,
+        EntityStatus status
+    );
+
+    @Query("""
+        SELECT dose FROM Dose dose
+        WHERE dose.prescriptionId IN :prescriptionIds
+          AND dose.scheduledAt >= :from
+          AND dose.status = :status
+          AND NOT EXISTS (
+              SELECT doseRecord.id FROM DoseRecord doseRecord
+              WHERE doseRecord.doseId = dose.id
+                AND doseRecord.status = :status
+          )
+        """)
+    List<Dose> findUnrecordedScheduledFrom(
+        List<Long> prescriptionIds,
+        LocalDateTime from,
         EntityStatus status
     );
 
