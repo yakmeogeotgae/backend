@@ -1,7 +1,7 @@
 # Spec: 기기 토큰 등록
 
 - 상태: 승인
-- 관련: `docs/domain/notification.md` R-NOTI-3, R-NOTI-9, R-NOTI-10, `docs/domain/auth.md`, ADR-0009, ADR-0021, ADR-0025, `docs/spec/17-token-reissue-logout.md`, `docs/spec/20-member-withdrawal.md`, `features/notification.md` 알림을 받는 조건, `policy/notification.md` NOTI-8 로그인 상태와 알림, NOTI-15 알림을 받는 기기
+- 관련: `docs/domain/notification.md` R-NOTI-3, R-NOTI-9, R-NOTI-10, `docs/domain/auth.md`, ADR-0011, ADR-0021, ADR-0025, `docs/spec/17-token-reissue-logout.md`, `docs/spec/20-member-withdrawal.md`, `features/notification.md` 알림을 받는 조건, `policy/notification.md` NOTI-8 로그인 상태와 알림, NOTI-15 알림을 받는 기기
 
 ## 목표
 회원이 로그인한 기기마다 기기 토큰을 저장해, 알림을 보낼 기기를 알 수 있게 한다.
@@ -25,11 +25,12 @@
 ### 등록
 | 번호 | 상황 | 결과 |
 |---|---|---|
-| AC-1 | 로그인한 회원이 기기 토큰을 등록한다 | 200. 요청의 액세스 토큰이 나온 로그인에 기기 토큰이 저장된다 |
+| AC-1 | 로그인한 회원이 리프레시 토큰과 기기 토큰을 보내 등록한다 | 200. 그 리프레시 토큰의 로그인에 기기 토큰이 저장된다 |
 | AC-2 | 이미 등록한 로그인에서 다른 기기 토큰을 등록한다 | 200. 그 로그인에는 새 기기 토큰만 남는다 |
 | AC-3 | 이미 등록한 로그인에서 같은 기기 토큰을 다시 등록한다 | 200. 등록은 하나다 |
 | AC-4 | 회원이 두 기기에 로그인하고 기기마다 다른 기기 토큰을 등록한다 (NOTI-15) | 두 등록이 모두 남는다 |
 | AC-5 | 다른 로그인에 등록된 기기 토큰을 등록한다. 다른 회원의 로그인인 경우와 같은 회원의 다른 로그인인 경우를 각각 확인한다 (R-NOTI-9) | 200. 앞 로그인의 등록은 없어지고, 지금 로그인에만 등록된다 |
+| AC-14 | `Authorization` 헤더가 없거나, 만료됐거나 유효하지 않은 액세스 토큰이 붙은 등록 요청 | AC-1과 같이 처리한다 |
 
 ### 로그인의 상태
 | 번호 | 상황 | 결과 |
@@ -38,30 +39,31 @@
 | AC-7 | 두 기기에서 등록한 회원이 탈퇴한다 (R-NOTI-10) | 그 회원의 등록을 모두 지운다. 다른 회원의 등록은 남는다 |
 | AC-8 | 등록한 로그인의 토큰을 재발급한다 | 등록이 남는다 |
 | AC-9 | 등록한 로그인의 리프레시 토큰이 만료된다 (NOTI-8) | 등록이 남는다 |
-| AC-10 | 로그아웃하기 전에 받은 액세스 토큰으로 로그아웃한 뒤에 등록한다. 탈퇴한 뒤에 등록하는 경우도 각각 확인한다 (R-NOTI-3) | 401 `DEFAULT_UNAUTHENTICATED`. 저장하지 않는다 |
+| AC-10 | 로그아웃한 로그인의 리프레시 토큰으로 등록한다. 탈퇴로 해지한 로그인인 경우도 각각 확인한다 (R-NOTI-3) | 401 `DEFAULT_UNAUTHENTICATED`. 저장하지 않는다 |
 | AC-11 | 같은 로그인의 등록과 로그아웃이 동시에 온다. 어느 쪽이 먼저 처리되어도 같다 (R-NOTI-3) | 로그아웃은 200이고, 그 로그인의 등록은 남지 않는다 |
 
 ### 거절
 | 번호 | 상황 | 결과 |
 |---|---|---|
-| AC-12 | 액세스 토큰이 없거나 유효하지 않다 | 401 `DEFAULT_UNAUTHENTICATED` |
-| AC-13 | `deviceToken`이 없거나 공백뿐이다 | 400 `DEFAULT_VALIDATION_FAILED`. `field`는 `deviceToken`이다 |
+| AC-12 | 재발급에 이미 쓴 리프레시 토큰이다 (ADR-0011) / 만료된 리프레시 토큰이다 / 리프레시 토큰이 아닌 값이다. 조건마다 거절한다 | 401 `DEFAULT_UNAUTHENTICATED`. 저장하지 않는다 |
+| AC-13 | `refreshToken`이나 `deviceToken`이 없거나 공백뿐이다 | 400 `DEFAULT_VALIDATION_FAILED`. `field`는 그 필드의 이름이다 |
 
 ## API
 ### 기기 토큰 등록
 `PUT /v1/device-token`
 
-앱은 로그인하거나 가입한 뒤와 FCM이 기기 토큰을 바꾼 때에 부른다. 서버는 어느 기기인지를 액세스 토큰에서 안다. 로그인 하나에 많아야 하나인 자원이라 경로를 복수형이 아닌 단수형으로 쓴다.
+앱은 로그인하거나 가입한 뒤와 FCM이 기기 토큰을 바꾼 때에 부른다. 서버는 어느 기기인지를 리프레시 토큰에서 안다. 로그아웃처럼 액세스 토큰은 필요 없다. 로그인 하나에 많아야 하나인 자원이라 경로를 복수형이 아닌 단수형으로 쓴다.
 
 요청:
 
 ```json
 {
+  "refreshToken": "이 기기의 리프레시 토큰",
   "deviceToken": "FCM에서 받은 기기 토큰"
 }
 ```
 
-`deviceToken`은 필수다.
+`refreshToken`과 `deviceToken`은 필수다.
 
 응답 (200):
 
