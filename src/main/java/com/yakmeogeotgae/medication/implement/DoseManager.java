@@ -55,6 +55,12 @@ public class DoseManager {
         doseRepository.saveAll(doses);
     }
 
+    @Transactional
+    public void deleteRemaining(Long prescriptionId, LocalDateTime endedAt) {
+        doseRepository.findUnrecordedAfter(prescriptionId, endedAt, EntityStatus.ACTIVE)
+            .forEach(dose -> dose.delete(endedAt));
+    }
+
     /** 기간의 거절이 중복의 거절보다 먼저다. */
     public void record(Dose dose, Long recorderId, DoseRecordType type, String reason, LocalDateTime now) {
         DoseRecord doseRecord = dose.record(recorderId, type, reason, now);

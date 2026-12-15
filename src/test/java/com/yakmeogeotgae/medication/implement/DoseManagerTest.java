@@ -32,6 +32,7 @@ import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
@@ -376,6 +377,58 @@ class DoseManagerTest {
         doseManager.scheduleRestOfToday(prescription, LocalDate.now().atStartOfDay());
 
         assertThat(doseRepository.findAll()).isEmpty();
+    }
+
+    @Covers({"170:AC-1", "170:AC-2", "R-MED-28"})
+    @Test
+    void 처방의_남은_복용을_삭제하면_기록이_없는_복용_가운데_받은_시각보다_뒤의_것만_삭제된다() {
+        var endedAt = LocalDateTime.of(2026, 12, 14, 12, 0);
+        var prescriptionId = saveDose(endedAt.minusMinutes(1)).getPrescriptionId();
+        DoseFixture.saveDose(doseRepository, prescriptionId, endedAt);
+        DoseFixture.saveDose(doseRepository, prescriptionId, endedAt.plusMinutes(1));
+
+        doseManager.deleteRemaining(prescriptionId, endedAt);
+
+        assertThat(doseRepository.findAllByPrescriptionIdInAndStatus(List.of(prescriptionId), EntityStatus.ACTIVE))
+            .extracting(Dose::getScheduledAt)
+            .containsExactlyInAnyOrder(endedAt.minusMinutes(1), endedAt);
+    }
+
+    @Covers({"170:AC-3", "R-MED-28"})
+    @ParameterizedTest
+    @EnumSource(DoseRecordType.class)
+    void 처방의_남은_복용을_삭제해도_받은_시각보다_뒤의_복용에_기록이_있으면_복용과_기록이_남는다(DoseRecordType type) {
+        var endedAt = LocalDateTime.of(2026, 12, 14, 12, 0);
+        var dose = saveDose(endedAt.plusMinutes(30));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        var record = doseRecordRepository.saveAndFlush(dose.record(recorderId, type, null, endedAt));
+        var unrecorded = DoseFixture.saveDose(doseRepository, dose.getPrescriptionId(), endedAt.plusHours(1));
+
+        doseManager.deleteRemaining(dose.getPrescriptionId(), endedAt);
+
+        assertThat(doseRepository.findById(dose.getId())).get()
+            .extracting(Dose::getStatus)
+            .isEqualTo(EntityStatus.ACTIVE);
+        assertThat(doseRepository.findById(unrecorded.getId())).get()
+            .extracting(Dose::getStatus)
+            .isEqualTo(EntityStatus.DELETED);
+        assertThat(doseRecordRepository.findById(record.getId())).get()
+            .extracting(DoseRecord::getStatus)
+            .isEqualTo(EntityStatus.ACTIVE);
+    }
+
+    @Covers("170:AC-4")
+    @Test
+    void 처방의_남은_복용을_삭제해도_다른_처방의_복용은_남는다() {
+        var endedAt = LocalDateTime.of(2026, 12, 14, 12, 0);
+        var other = saveDose(endedAt.plusMinutes(30));
+        var ended = saveDose(endedAt.plusMinutes(30));
+
+        doseManager.deleteRemaining(ended.getPrescriptionId(), endedAt);
+
+        assertThat(doseRepository.findById(other.getId())).get()
+            .extracting(Dose::getStatus)
+            .isEqualTo(EntityStatus.ACTIVE);
     }
 
     @Covers({"171:AC-1", "R-PET-4"})

@@ -32,6 +32,7 @@ import com.yakmeogeotgae.pet.implement.PetManager;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
@@ -477,6 +478,25 @@ class PrescriptionManagerTest {
         assertThat(prescriptionDoseTimeRepository.findAll())
             .extracting(PrescriptionDoseTime::getDoseTime)
             .containsExactly(new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0")));
+    }
+
+    @Covers("170:AC-1")
+    @Test
+    void 처방을_종료하면_뒤에_먹이기로_한_기록_없는_복용이_삭제된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId).getId();
+        var now = LocalDateTime.now()
+            .truncatedTo(ChronoUnit.MINUTES);
+        var earlier = DoseFixture.saveDose(doseRepository, prescriptionId, now.minusMinutes(1));
+        DoseFixture.saveDose(doseRepository, prescriptionId, now.plusHours(1));
+
+        prescriptionManager.end(petId, prescriptionId);
+
+        assertThat(doseRepository.findAllByPrescriptionIdInAndStatus(List.of(prescriptionId), EntityStatus.ACTIVE))
+            .extracting(Dose::getId)
+            .containsExactly(earlier.getId());
     }
 
     @Covers("126:AC-3")

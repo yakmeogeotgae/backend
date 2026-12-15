@@ -100,7 +100,10 @@ public class PrescriptionManager {
     public void end(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findActive(petId, prescriptionId);
 
-        prescription.end(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+
+        prescription.end(now);
+        doseManager.deleteRemaining(prescription.getId(), now);
     }
 
     @Transactional
