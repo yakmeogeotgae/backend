@@ -19,11 +19,15 @@ public class InviteCodeVerifier {
     private final InviteCodeReader inviteCodeReader;
 
     public InviteCode verify(Long memberId, String code) {
-        return verifyUnderLimit(memberId, () -> inviteCodeReader.findUsableByCode(code));
+        InviteCode inviteCode = verifyUnderLimit(memberId, () -> inviteCodeReader.findUsableByCode(code));
+
+        return inviteCode;
     }
 
     public InviteCode verifyForJoin(Long memberId, Long familyId, String code) {
-        return verifyUnderLimit(memberId, () -> inviteCodeReader.findForJoin(familyId, code));
+        InviteCode inviteCode = verifyUnderLimit(memberId, () -> inviteCodeReader.findForJoin(familyId, code));
+
+        return inviteCode;
     }
 
     private InviteCode verifyUnderLimit(Long memberId, Supplier<Optional<InviteCode>> lookup) {

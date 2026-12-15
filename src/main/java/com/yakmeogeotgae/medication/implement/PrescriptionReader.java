@@ -86,8 +86,9 @@ public class PrescriptionReader {
         List<Long> prescriptionIds = prescriptions.stream()
             .map(Prescription::getId)
             .toList();
+        List<PrescriptionDoseTime> doseTimes = findPrescriptionDoseTimes(prescriptionIds);
 
-        return findPrescriptionDoseTimes(prescriptionIds).stream()
+        return doseTimes.stream()
             .collect(
                 Collectors.groupingBy(
                     PrescriptionDoseTime::getPrescriptionId,
