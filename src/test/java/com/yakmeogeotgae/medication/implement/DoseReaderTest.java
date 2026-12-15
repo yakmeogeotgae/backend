@@ -118,8 +118,8 @@ class DoseReaderTest {
 
         var found = transactionTemplate.execute(
             status -> List.of(
-                doseReader.findForRecord(familyId, endedDose),
-                doseReader.findForRecord(familyId, nabisDose)
+                doseReader.findToChangeRecord(familyId, endedDose),
+                doseReader.findToChangeRecord(familyId, nabisDose)
             )
         );
 
@@ -127,7 +127,7 @@ class DoseReaderTest {
             .containsExactly(endedDose, nabisDose);
     }
 
-    @Covers({"164:AC-11", "165:AC-8"})
+    @Covers({"164:AC-11", "165:AC-8", "166:AC-7"})
     @Test
     void 삭제한_복용이나_삭제한_처방의_복용이나_다른_가족의_복용을_기록하려고_찾으면_리소스를_찾을_수_없다고_거절한다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
@@ -159,15 +159,33 @@ class DoseReaderTest {
 
         for (Long doseId : List.of(deletedDoseId, doseOfDeletedPrescription, otherFamilysDose)) {
             assertRejected(
-                () -> transactionTemplate.execute(status -> doseReader.findForRecord(familyId, doseId)),
+                () -> transactionTemplate.execute(status -> doseReader.findToChangeRecord(familyId, doseId)),
                 ErrorCode.DEFAULT_NOT_FOUND
             );
         }
     }
 
-    @Covers({"164:AC-9", "164:AC-10", "R-MEMBER-4"})
+    @Covers("166:AC-6")
     @Test
-    void 복용들의_기록을_찾으면_기록이_있는_복용만_누른_사람의_지금_닉네임과_프로필_아이콘이나_탈퇴한_회원으로_있다() {
+    void 기록이_없거나_취소한_기록만_있는_복용의_기록을_찾으면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = savePrescription(familyId, medicineId, "보리");
+        var notRecorded = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(8, 0)).getId();
+        var canceled = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(20, 0));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        var record = DoseFixture.saveRecord(doseRecordRepository, canceled, recorderId);
+        canceled.cancelRecord(record, recorderId, DATE.atTime(20, 5));
+        doseRecordRepository.saveAndFlush(record);
+
+        for (Long doseId : List.of(notRecorded, canceled.getId())) {
+            assertRejected(() -> doseReader.findRecord(doseId), ErrorCode.DEFAULT_NOT_FOUND);
+        }
+    }
+
+    @Covers({"164:AC-9", "164:AC-10", "166:AC-9", "R-MEMBER-4"})
+    @Test
+    void 복용들의_기록을_찾으면_기록이_있는_복용만_누른_사람의_회원_id와_지금_닉네임과_프로필_아이콘이나_id_없는_탈퇴한_회원으로_있다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var prescriptionId = savePrescription(familyId, medicineId, "보리");
@@ -189,8 +207,12 @@ class DoseReaderTest {
         assertThat(summaries).containsOnlyKeys(morning.getId(), evening.getId());
         assertThat(summaries.get(morning.getId()))
             .extracting(DoseRecordSummary::type, DoseRecordSummary::recorder, DoseRecordSummary::recordedAt)
-            .containsExactly(DoseRecordType.GIVEN, new Recorder("아빠", ProfileIcon.ICON_2), DATE.atTime(8, 0));
-        assertThat(summaries.get(evening.getId()).recorder()).isEqualTo(new Recorder("탈퇴한 회원", null));
+            .containsExactly(
+                DoseRecordType.GIVEN,
+                new Recorder(renamed.getId(), "아빠", ProfileIcon.ICON_2),
+                DATE.atTime(8, 0)
+            );
+        assertThat(summaries.get(evening.getId()).recorder()).isEqualTo(new Recorder(null, "탈퇴한 회원", null));
     }
 
     @Covers({"168:AC-1", "168:AC-13"})

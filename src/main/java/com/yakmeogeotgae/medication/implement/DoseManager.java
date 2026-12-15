@@ -73,6 +73,15 @@ public class DoseManager {
         doseRecordRepository.save(doseRecord);
     }
 
+    /** 복용의 잠금과 기록의 삭제가 같은 트랜잭션이어야 겹친 기록과 취소가 차례로 처리된다. */
+    @Transactional
+    public void cancelRecord(Long familyId, Long doseId, Long memberId, LocalDateTime now) {
+        Dose dose = doseReader.findToChangeRecord(familyId, doseId);
+        DoseRecord doseRecord = doseReader.findRecord(dose.getId());
+
+        dose.cancelRecord(doseRecord, memberId, now);
+    }
+
     /** 놓침인 복용과 기록이 있는 복용은 남는다. */
     @Transactional
     public void deletePending(List<Long> prescriptionIds, LocalDateTime now) {

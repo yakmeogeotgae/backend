@@ -54,15 +54,20 @@ public class DoseReader {
     }
 
     /**
-     * 같은 복용에 기록하는 요청이 겹치면 뒤의 요청이 앞의 기록을 보도록 행을 쓰기 잠금으로 읽는다. 트랜잭션 안에서 부른다. 처방이 종료됐거나 반려동물을 별로 보냈어도 찾는다.
+     * 같은 복용에 기록하거나 취소하는 요청이 겹치면 뒤의 요청이 앞의 결과를 보도록 행을 쓰기 잠금으로 읽는다. 트랜잭션 안에서 부른다. 처방이 종료됐거나 반려동물을 별로 보냈어도 찾는다.
      */
-    public Dose findForRecord(Long familyId, Long doseId) {
+    public Dose findToChangeRecord(Long familyId, Long doseId) {
         return doseRepository.findForUpdateInFamily(doseId, familyId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
     public boolean existsRecord(Long doseId) {
         return doseRecordRepository.existsByDoseIdAndStatus(doseId, EntityStatus.ACTIVE);
+    }
+
+    public DoseRecord findRecord(Long doseId) {
+        return doseRecordRepository.findByDoseIdAndStatus(doseId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
     public DoseRecordSummary findRecordSummary(Long doseId) {

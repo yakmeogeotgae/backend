@@ -288,7 +288,7 @@ class DoseManagerTest {
                 assertThat(e.getData()).isEqualTo(
                     new DoseRecordSummary(
                         DoseRecordType.GIVEN,
-                        new Recorder("누나", ProfileIcon.ICON_2),
+                        new Recorder(sister.getId(), "누나", ProfileIcon.ICON_2),
                         LocalDateTime.of(2026, 12, 14, 8, 0),
                         null
                     )
@@ -322,7 +322,7 @@ class DoseManagerTest {
                 assertThat(e.getData()).isEqualTo(
                     new DoseRecordSummary(
                         DoseRecordType.SKIPPED,
-                        new Recorder("누나", ProfileIcon.ICON_2),
+                        new Recorder(sister.getId(), "누나", ProfileIcon.ICON_2),
                         LocalDateTime.of(2026, 12, 14, 20, 0),
                         "병원에서 저녁 약은 먹이지 말라고 함"
                     )

@@ -86,7 +86,7 @@ public class DoseService {
         LocalDateTime now = LocalDateTime.now();
 
         Family family = familyReader.findAsMember(familyId, memberId);
-        Dose dose = doseReader.findForRecord(family.getId(), doseId);
+        Dose dose = doseReader.findToChangeRecord(family.getId(), doseId);
         doseManager.record(dose, memberId, newDoseRecord.type(), newDoseRecord.reason(), now);
         DoseRecordSummary record = doseReader.findRecordSummary(dose.getId());
 
@@ -98,6 +98,15 @@ public class DoseService {
         );
 
         return record;
+    }
+
+    public void cancelDoseRecord(Long memberId, Long familyId, Long doseId) {
+        LocalDateTime now = LocalDateTime.now();
+
+        Family family = familyReader.findAsMember(familyId, memberId);
+        doseManager.cancelRecord(family.getId(), doseId, memberId, now);
+
+        log.info("[DoseService] 복용 기록 취소 - doseId={}, memberId={}", doseId, memberId);
     }
 
 }

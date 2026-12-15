@@ -4,6 +4,7 @@ import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
 import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
@@ -110,9 +111,9 @@ class DoseControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("164:AC-8")
+    @Covers({"164:AC-8", "166:AC-9"})
     @Test
-    void 먹임을_기록한_복용을_목록에서_보면_먹임과_기록이_돌아오고_기록이_없는_복용에는_기록이_없다() {
+    void 먹임을_기록한_복용을_목록에서_보면_먹임과_누른_사람의_회원_id가_있는_기록이_돌아오고_기록이_없는_복용에는_기록이_없다() {
         var pet = PetFixture.pet()
             .id(7L)
             .create();
@@ -136,7 +137,7 @@ class DoseControllerTest {
             .create();
         var record = new DoseRecordSummary(
             DoseRecordType.GIVEN,
-            new Recorder("아빠", ProfileIcon.ICON_1),
+            new Recorder(5L, "아빠", ProfileIcon.ICON_1),
             LocalDateTime.of(2026, 12, 14, 7, 55),
             null
         );
@@ -161,6 +162,7 @@ class DoseControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.data[0].progressStatus", v -> v.assertThat().isEqualTo("GIVEN"))
             .hasPathSatisfying("$.data[0].record.type", v -> v.assertThat().isEqualTo("GIVEN"))
+            .hasPathSatisfying("$.data[0].record.recorder.memberId", v -> v.assertThat().isEqualTo(5))
             .hasPathSatisfying("$.data[0].record.recorder.nickname", v -> v.assertThat().isEqualTo("아빠"))
             .hasPathSatisfying("$.data[0].record.recorder.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
             .hasPathSatisfying("$.data[0].record.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T07:55:00"))
@@ -168,13 +170,13 @@ class DoseControllerTest {
             .doesNotHavePath("$.data[1].record");
     }
 
-    @Covers("164:AC-1")
+    @Covers({"164:AC-1", "166:AC-9"})
     @Test
-    void 먹임을_기록하면_경로의_가족과_복용과_보낸_종류를_넘기고_만든_기록이_돌아온다() {
+    void 먹임을_기록하면_경로의_가족과_복용과_보낸_종류를_넘기고_누른_사람의_회원_id가_있는_만든_기록이_돌아온다() {
         given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.of(DoseRecordType.GIVEN, null))).willReturn(
             new DoseRecordSummary(
                 DoseRecordType.GIVEN,
-                new Recorder("아빠", ProfileIcon.ICON_1),
+                new Recorder(5L, "아빠", ProfileIcon.ICON_1),
                 LocalDateTime.of(2026, 12, 14, 7, 55),
                 null
             )
@@ -188,21 +190,22 @@ class DoseControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data.type", v -> v.assertThat().isEqualTo("GIVEN"))
+            .hasPathSatisfying("$.data.recorder.memberId", v -> v.assertThat().isEqualTo(5))
             .hasPathSatisfying("$.data.recorder.nickname", v -> v.assertThat().isEqualTo("아빠"))
             .hasPathSatisfying("$.data.recorder.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
             .hasPathSatisfying("$.data.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T07:55:00"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"164:AC-6", "164:AC-10"})
+    @Covers({"164:AC-6", "164:AC-10", "166:AC-9"})
     @Test
-    void 탈퇴한_회원이_먼저_기록한_복용에_기록하면_먼저_한_기록을_탈퇴한_회원으로_알려_준다() {
+    void 탈퇴한_회원이_먼저_기록한_복용에_기록하면_먼저_한_기록을_회원_id_없는_탈퇴한_회원으로_알려_준다() {
         given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.of(DoseRecordType.GIVEN, null))).willThrow(
             CustomException.withData(
                 ErrorCode.DOSE_ALREADY_RECORDED,
                 new DoseRecordSummary(
                     DoseRecordType.GIVEN,
-                    new Recorder("탈퇴한 회원", null),
+                    new Recorder(null, "탈퇴한 회원", null),
                     LocalDateTime.of(2026, 12, 14, 7, 50),
                     null
                 )
@@ -218,6 +221,7 @@ class DoseControllerTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DOSE_ALREADY_RECORDED"))
             .hasPathSatisfying("$.error.data.type", v -> v.assertThat().isEqualTo("GIVEN"))
             .hasPathSatisfying("$.error.data.recorder.nickname", v -> v.assertThat().isEqualTo("탈퇴한 회원"))
+            .doesNotHavePath("$.error.data.recorder.memberId")
             .doesNotHavePath("$.error.data.recorder.profileIcon")
             .hasPathSatisfying("$.error.data.recordedAt", v -> v.assertThat().isEqualTo("2026-12-14T07:50:00"));
     }
@@ -250,7 +254,7 @@ class DoseControllerTest {
             .create();
         var record = new DoseRecordSummary(
             DoseRecordType.SKIPPED,
-            new Recorder("누나", ProfileIcon.ICON_2),
+            new Recorder(6L, "누나", ProfileIcon.ICON_2),
             LocalDateTime.of(2026, 12, 14, 14, 0),
             "병원에서 저녁 약은 먹이지 말라고 함"
         );
@@ -296,7 +300,7 @@ class DoseControllerTest {
         ).willReturn(
             new DoseRecordSummary(
                 DoseRecordType.SKIPPED,
-                new Recorder("누나", ProfileIcon.ICON_2),
+                new Recorder(6L, "누나", ProfileIcon.ICON_2),
                 LocalDateTime.of(2026, 12, 14, 14, 0),
                 "병원에서 저녁 약은 먹이지 말라고 함"
             )
@@ -323,7 +327,7 @@ class DoseControllerTest {
         given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.of(DoseRecordType.SKIPPED, null))).willReturn(
             new DoseRecordSummary(
                 DoseRecordType.SKIPPED,
-                new Recorder("누나", ProfileIcon.ICON_2),
+                new Recorder(6L, "누나", ProfileIcon.ICON_2),
                 LocalDateTime.of(2026, 12, 14, 14, 0),
                 null
             )
@@ -337,15 +341,15 @@ class DoseControllerTest {
             .doesNotHavePath("$.data.reason");
     }
 
-    @Covers("165:AC-6")
+    @Covers({"165:AC-6", "166:AC-9"})
     @Test
-    void 건너뛴_복용을_다시_건너뛰면_먼저_한_건너뛰기를_사유와_함께_알려_준다() {
+    void 건너뛴_복용을_다시_건너뛰면_먼저_한_건너뛰기를_누른_사람의_회원_id와_사유와_함께_알려_준다() {
         given(doseService.recordDose(5L, 1L, 101L, NewDoseRecord.of(DoseRecordType.SKIPPED, null))).willThrow(
             CustomException.withData(
                 ErrorCode.DOSE_ALREADY_RECORDED,
                 new DoseRecordSummary(
                     DoseRecordType.SKIPPED,
-                    new Recorder("누나", ProfileIcon.ICON_2),
+                    new Recorder(6L, "누나", ProfileIcon.ICON_2),
                     LocalDateTime.of(2026, 12, 14, 14, 0),
                     "병원에서 저녁 약은 먹이지 말라고 함"
                 )
@@ -358,10 +362,28 @@ class DoseControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DOSE_ALREADY_RECORDED"))
             .hasPathSatisfying("$.error.data.type", v -> v.assertThat().isEqualTo("SKIPPED"))
+            .hasPathSatisfying("$.error.data.recorder.memberId", v -> v.assertThat().isEqualTo(6))
             .hasPathSatisfying(
                 "$.error.data.reason",
                 v -> v.assertThat().isEqualTo("병원에서 저녁 약은 먹이지 말라고 함")
             );
+    }
+
+    @Covers("166:AC-1")
+    @Test
+    void 기록을_취소하면_토큰의_회원과_경로의_가족과_복용을_넘기고_데이터_없이_성공한다() {
+        assertThat(
+            mvcTester.delete()
+                .uri("/v1/families/1/doses/101/record")
+                .with(accessTokenOf(tokenIssuer, 5L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+        verify(doseService).cancelDoseRecord(5L, 1L, 101L);
     }
 
     @Covers({"163:AC-1", "163:AC-11"})

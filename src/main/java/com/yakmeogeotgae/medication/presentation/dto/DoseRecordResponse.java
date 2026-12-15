@@ -35,6 +35,9 @@ public record DoseRecordResponse(
 
     @Builder(access = AccessLevel.PRIVATE)
     public record RecorderResponse(
+        @Schema(description = "누른 사람의 회원 id. 탈퇴한 회원이면 없다", example = "5")
+        Long memberId,
+
         @Schema(description = "누른 사람의 지금 닉네임. 탈퇴한 회원이면 `탈퇴한 회원`이다", example = "아빠")
         String nickname,
 
@@ -44,6 +47,7 @@ public record DoseRecordResponse(
 
         public static RecorderResponse from(Recorder recorder) {
             return RecorderResponse.builder()
+                .memberId(recorder.memberId())
                 .nickname(recorder.nickname())
                 .profileIcon(recorder.profileIcon())
                 .build();
