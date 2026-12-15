@@ -332,6 +332,33 @@ class DoseManagerTest {
             .containsExactly(first.getId());
     }
 
+    @Covers({"187:AC-5", "R-MEMBER-4"})
+    @Test
+    void 먼저_기록한_회원이_탈퇴한_복용에_기록하면_먼저_한_기록을_탈퇴한_회원으로_알려_주며_거절한다() {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var withdrawn = MemberFixture.saveMember(memberRepository);
+        DoseFixture.saveRecord(doseRecordRepository, dose, withdrawn.getId());
+        withdrawn.withdraw(LocalDateTime.of(2026, 12, 14, 8, 1));
+        memberRepository.saveAndFlush(withdrawn);
+        var fatherId = MemberFixture.saveMember(memberRepository).getId();
+
+        assertThatThrownBy(
+            () -> doseManager
+                .record(dose, fatherId, DoseRecordType.GIVEN, null, LocalDateTime.of(2026, 12, 14, 8, 5))
+        )
+            .isInstanceOfSatisfying(CustomException.class, e -> {
+                assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DOSE_ALREADY_RECORDED);
+                assertThat(e.getData()).isEqualTo(
+                    new DoseRecordSummary(
+                        DoseRecordType.GIVEN,
+                        new Recorder(null, "탈퇴한 회원", null),
+                        LocalDateTime.of(2026, 12, 14, 8, 0),
+                        null
+                    )
+                );
+            });
+    }
+
     @Covers("162:AC-3")
     @Test
     void 시작일이_내일인_처방은_오늘의_남은_복용이_생기지_않는다() {
