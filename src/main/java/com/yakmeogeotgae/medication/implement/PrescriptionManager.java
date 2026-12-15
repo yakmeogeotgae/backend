@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
@@ -8,6 +9,7 @@ import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.dto.command.NewPrescription;
 import com.yakmeogeotgae.medication.dto.command.NewPrescription.NewDoseTime;
 import com.yakmeogeotgae.medication.dto.command.UpdatePrescription;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
@@ -18,6 +20,7 @@ import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -32,11 +35,12 @@ public class PrescriptionManager {
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
     private final DoseRepository doseRepository;
     private final PrescriptionReader prescriptionReader;
+    private final MedicineReader medicineReader;
     private final DoseReader doseReader;
     private final DoseManager doseManager;
 
     @Transactional
-    public Prescription prescribe(Long petId, Long medicineId, NewPrescription newPrescription) {
+    public PrescriptionDetail prescribe(Long petId, Medicine medicine, NewPrescription newPrescription) {
         RepeatRule repeatRule = new RepeatRule(
             newPrescription.repeatType(),
             newPrescription.weekdays(),
@@ -46,13 +50,13 @@ public class PrescriptionManager {
         );
         List<DoseTime> doseTimes = toDoseTimes(newPrescription.doseTimes());
 
-        rejectAlreadyActive(petId, medicineId);
+        rejectAlreadyActive(petId, medicine.getId());
         LocalDateTime now = LocalDateTime.now();
 
         Prescription prescription = prescriptionRepository.save(
             Prescription.prescribe(
                 petId,
-                medicineId,
+                medicine.getId(),
                 repeatRule,
                 doseTimes,
                 newPrescription.startDate(),
@@ -63,11 +67,11 @@ public class PrescriptionManager {
         saveDoseTimes(prescription.getId(), doseTimes);
         doseManager.scheduleRestOfToday(prescription, now);
 
-        return prescription;
+        return PrescriptionDetail.of(prescription, medicine, doseTimes);
     }
 
     @Transactional
-    public Prescription update(Long petId, UpdatePrescription updatePrescription) {
+    public PrescriptionDetail update(Long petId, UpdatePrescription updatePrescription) {
         Prescription prescription = prescriptionReader.findActive(petId, updatePrescription.prescriptionId());
         RepeatRule repeatRule = new RepeatRule(
             updatePrescription.repeatType(),
@@ -81,8 +85,9 @@ public class PrescriptionManager {
         prescription.update(repeatRule, doseTimes, updatePrescription.endDate(), LocalDate.now());
         deleteDoseTimes(prescription.getId());
         saveDoseTimes(prescription.getId(), doseTimes);
+        Medicine medicine = medicineReader.findPrescribed(prescription.getMedicineId());
 
-        return prescription;
+        return PrescriptionDetail.of(prescription, medicine, doseTimes);
     }
 
     @Transactional
@@ -192,6 +197,7 @@ public class PrescriptionManager {
     private List<DoseTime> toDoseTimes(List<NewDoseTime> doseTimes) {
         return doseTimes.stream()
             .map(doseTime -> new DoseTime(doseTime.time(), doseTime.amount()))
+            .sorted(Comparator.comparing(DoseTime::time))
             .toList();
     }
 

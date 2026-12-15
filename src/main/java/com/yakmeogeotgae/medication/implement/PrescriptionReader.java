@@ -1,9 +1,11 @@
 package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
@@ -22,6 +24,7 @@ public class PrescriptionReader {
 
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+    private final MedicineReader medicineReader;
 
     public Prescription findOfPet(Long petId, Long prescriptionId) {
         return prescriptionRepository.findByIdAndPetIdAndStatus(prescriptionId, petId, EntityStatus.ACTIVE)
@@ -50,12 +53,16 @@ public class PrescriptionReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
-    public List<Prescription> findByPet(Long petId) {
-        return prescriptionRepository.findAllByPetIdAndStatus(petId, EntityStatus.ACTIVE);
-    }
+    public List<PrescriptionDetail> findDetailsByPet(Long petId) {
+        List<Prescription> prescriptions = prescriptionRepository.findAllByPetIdAndStatus(petId, EntityStatus.ACTIVE);
+        List<Long> medicineIds = prescriptions.stream()
+            .map(Prescription::getMedicineId)
+            .distinct()
+            .toList();
+        List<Medicine> medicines = medicineReader.findPrescribed(medicineIds);
+        Map<Long, List<DoseTime>> doseTimes = findDoseTimesByPrescription(prescriptions);
 
-    public List<Prescription> findByPets(List<Long> petIds) {
-        return prescriptionRepository.findAllByPetIdInAndStatus(petIds, EntityStatus.ACTIVE);
+        return PrescriptionDetail.of(prescriptions, medicines, doseTimes);
     }
 
     /** 삭제한 가족의 처방은 없다. */
@@ -70,20 +77,16 @@ public class PrescriptionReader {
         return prescriptionRepository.existsByMedicineIdAndStatus(medicineId, EntityStatus.ACTIVE);
     }
 
-    public List<DoseTime> findDoseTimes(Long prescriptionId) {
-        return prescriptionDoseTimeRepository
-            .findAllByPrescriptionIdAndStatusOrderByDoseTime_TimeAsc(prescriptionId, EntityStatus.ACTIVE)
-            .stream()
-            .map(PrescriptionDoseTime::getDoseTime)
-            .toList();
-    }
-
     public List<PrescriptionDoseTime> findPrescriptionDoseTimes(List<Long> prescriptionIds) {
         return prescriptionDoseTimeRepository
             .findAllByPrescriptionIdInAndStatusOrderByDoseTime_TimeAsc(prescriptionIds, EntityStatus.ACTIVE);
     }
 
-    public Map<Long, List<DoseTime>> findDoseTimesByPrescription(List<Long> prescriptionIds) {
+    private Map<Long, List<DoseTime>> findDoseTimesByPrescription(List<Prescription> prescriptions) {
+        List<Long> prescriptionIds = prescriptions.stream()
+            .map(Prescription::getId)
+            .toList();
+
         return findPrescriptionDoseTimes(prescriptionIds).stream()
             .collect(
                 Collectors.groupingBy(

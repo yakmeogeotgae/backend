@@ -5,8 +5,6 @@ import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
-import com.yakmeogeotgae.medication.domain.Medicine;
-import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
 import com.yakmeogeotgae.medication.dto.query.FindDose;
 import com.yakmeogeotgae.medication.dto.query.FindDoseMark;
@@ -15,8 +13,6 @@ import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.implement.DoseManager;
 import com.yakmeogeotgae.medication.implement.DoseReader;
-import com.yakmeogeotgae.medication.implement.MedicineReader;
-import com.yakmeogeotgae.medication.implement.PrescriptionReader;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.implement.PetReader;
 import java.time.LocalDate;
@@ -37,10 +33,8 @@ public class DoseService {
 
     private final FamilyReader familyReader;
     private final PetReader petReader;
-    private final PrescriptionReader prescriptionReader;
     private final DoseReader doseReader;
     private final DoseManager doseManager;
-    private final MedicineReader medicineReader;
 
     public List<DoseDetail> findDoses(Long memberId, Long familyId, FindDose findDose) {
         LocalDateTime now = LocalDateTime.now();
@@ -48,25 +42,9 @@ public class DoseService {
 
         Family family = familyReader.findAsMember(familyId, memberId);
         List<Pet> pets = petReader.findForRecords(family.getId(), findDose.petId());
-        List<Long> petIds = pets.stream()
-            .map(Pet::getId)
-            .toList();
-        List<Prescription> prescriptions = prescriptionReader.findByPets(petIds);
-        List<Long> prescriptionIds = prescriptions.stream()
-            .map(Prescription::getId)
-            .toList();
-        List<Dose> doses = doseReader.findScheduledOn(prescriptionIds, date);
-        List<Long> medicineIds = prescriptions.stream()
-            .map(Prescription::getMedicineId)
-            .distinct()
-            .toList();
-        List<Medicine> medicines = medicineReader.findPrescribed(medicineIds);
-        List<Long> doseIds = doses.stream()
-            .map(Dose::getId)
-            .toList();
-        Map<Long, DoseRecordSummary> records = doseReader.findRecordSummaries(doseIds);
+        List<DoseDetail> details = doseReader.findDetailsOn(pets, date, now);
 
-        return DoseDetail.of(doses, pets, prescriptions, medicines, records, now);
+        return details;
     }
 
     public List<DailyDoseMark> findDoseMarks(Long memberId, Long familyId, FindDoseMark findDoseMark) {
