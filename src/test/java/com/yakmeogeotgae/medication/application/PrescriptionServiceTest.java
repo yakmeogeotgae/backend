@@ -14,7 +14,7 @@ import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.dto.command.NewPrescription;
 import com.yakmeogeotgae.medication.dto.command.NewPrescription.NewDoseTime;
 import com.yakmeogeotgae.medication.dto.command.UpdatePrescription;
-import com.yakmeogeotgae.medication.dto.result.PrescriptionWithMedicine;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
@@ -403,10 +403,10 @@ class PrescriptionServiceTest {
         var evening = new DoseTime(LocalTime.of(20, 0), new BigDecimal("1.0"));
         assertThat(prescriptions)
             .extracting(
-                prescriptionWithMedicine -> prescriptionWithMedicine.prescription().getId(),
-                prescriptionWithMedicine -> prescriptionWithMedicine.prescription().getProgressStatus(),
-                prescriptionWithMedicine -> prescriptionWithMedicine.medicine().getId(),
-                PrescriptionWithMedicine::doseTimes
+                detail -> detail.prescription().getId(),
+                detail -> detail.prescription().getProgressStatus(),
+                detail -> detail.medicine().getId(),
+                PrescriptionDetail::doseTimes
             )
             .containsExactlyInAnyOrder(
                 tuple(active, PrescriptionProgressStatus.ACTIVE, apoquel, List.of(morning)),
@@ -431,7 +431,7 @@ class PrescriptionServiceTest {
         var prescriptions = prescriptionService.findPrescriptions(leaderId, familyId, petId);
         var updated = prescriptionService.updatePrescription(leaderId, familyId, petId, updatePrescription(dangling));
 
-        assertThat(prescriptions).extracting(prescriptionWithMedicine -> prescriptionWithMedicine.medicine().getId())
+        assertThat(prescriptions).extracting(detail -> detail.medicine().getId())
             .containsExactlyInAnyOrder(apoquel, heart);
         assertThat(updated.medicine().getId()).isEqualTo(heart);
     }

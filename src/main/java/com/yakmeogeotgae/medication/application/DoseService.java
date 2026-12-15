@@ -10,8 +10,8 @@ import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
 import com.yakmeogeotgae.medication.dto.query.FindDose;
 import com.yakmeogeotgae.medication.dto.query.FindDoseMark;
 import com.yakmeogeotgae.medication.dto.result.DailyDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
-import com.yakmeogeotgae.medication.dto.result.DoseWithRecord;
 import com.yakmeogeotgae.medication.implement.DoseManager;
 import com.yakmeogeotgae.medication.implement.DoseReader;
 import com.yakmeogeotgae.medication.implement.MedicineReader;
@@ -41,7 +41,7 @@ public class DoseService {
     private final DoseManager doseManager;
     private final MedicineReader medicineReader;
 
-    public List<DoseWithRecord> findDoses(Long memberId, Long familyId, FindDose findDose) {
+    public List<DoseDetail> findDoses(Long memberId, Long familyId, FindDose findDose) {
         LocalDateTime now = LocalDateTime.now();
         LocalDate date = Objects.requireNonNullElse(findDose.date(), now.toLocalDate());
 
@@ -65,7 +65,7 @@ public class DoseService {
             .toList();
         Map<Long, DoseRecordSummary> records = doseReader.findRecordSummaries(doseIds);
 
-        return DoseWithRecord.of(doses, pets, prescriptions, medicines, records, now);
+        return DoseDetail.of(doses, pets, prescriptions, medicines, records, now);
     }
 
     public List<DailyDoseMark> findDoseMarks(Long memberId, Long familyId, FindDoseMark findDoseMark) {

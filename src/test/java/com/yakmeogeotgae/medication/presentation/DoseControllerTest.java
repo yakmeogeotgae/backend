@@ -16,9 +16,9 @@ import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
 import com.yakmeogeotgae.medication.dto.query.FindDose;
 import com.yakmeogeotgae.medication.dto.query.FindDoseMark;
 import com.yakmeogeotgae.medication.dto.result.DailyDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary.Recorder;
-import com.yakmeogeotgae.medication.dto.result.DoseWithRecord;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -85,7 +85,7 @@ class DoseControllerTest {
             .create();
         var now = LocalDateTime.of(2026, 12, 14, 10, 0);
         given(doseService.findDoses(5L, 1L, FindDose.of(7L, LocalDate.of(2026, 12, 14)))).willReturn(
-            DoseWithRecord.of(List.of(dose), List.of(pet), List.of(prescription), List.of(medicine), Map.of(), now)
+            DoseDetail.of(List.of(dose), List.of(pet), List.of(prescription), List.of(medicine), Map.of(), now)
         );
 
         assertThat(
@@ -142,7 +142,7 @@ class DoseControllerTest {
             null
         );
         given(doseService.findDoses(5L, 1L, FindDose.of(null, null))).willReturn(
-            DoseWithRecord.of(
+            DoseDetail.of(
                 List.of(recorded, notRecorded),
                 List.of(pet),
                 List.of(prescription),
@@ -259,7 +259,7 @@ class DoseControllerTest {
             "병원에서 저녁 약은 먹이지 말라고 함"
         );
         given(doseService.findDoses(5L, 1L, FindDose.of(null, null))).willReturn(
-            DoseWithRecord.of(
+            DoseDetail.of(
                 List.of(skipped),
                 List.of(pet),
                 List.of(prescription),

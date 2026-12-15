@@ -12,14 +12,14 @@ import lombok.Builder;
 
 /** 복용 시각은 이른 시각부터 있다. */
 @Builder(access = AccessLevel.PRIVATE)
-public record PrescriptionWithMedicine(
+public record PrescriptionDetail(
     Prescription prescription,
     Medicine medicine,
     List<DoseTime> doseTimes
 ) {
 
-    public static PrescriptionWithMedicine of(Prescription prescription, Medicine medicine, List<DoseTime> doseTimes) {
-        return PrescriptionWithMedicine.builder()
+    public static PrescriptionDetail of(Prescription prescription, Medicine medicine, List<DoseTime> doseTimes) {
+        return PrescriptionDetail.builder()
             .prescription(prescription)
             .medicine(medicine)
             .doseTimes(doseTimes)
@@ -27,7 +27,7 @@ public record PrescriptionWithMedicine(
     }
 
     /** medicines에는 처방의 약이 모두 있어야 한다. */
-    public static List<PrescriptionWithMedicine> of(
+    public static List<PrescriptionDetail> of(
         List<Prescription> prescriptions,
         List<Medicine> medicines,
         Map<Long, List<DoseTime>> doseTimesByPrescription

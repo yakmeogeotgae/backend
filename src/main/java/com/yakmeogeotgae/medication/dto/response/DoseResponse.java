@@ -4,8 +4,8 @@ import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseProgressStatus;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.domain.Medicine;
+import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
-import com.yakmeogeotgae.medication.dto.result.DoseWithRecord;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetIcon;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -50,10 +50,10 @@ public record DoseResponse(
     DoseRecordSummary record
 ) {
 
-    public static DoseResponse from(DoseWithRecord doseWithRecord) {
-        Dose dose = doseWithRecord.dose();
-        Pet pet = doseWithRecord.pet();
-        Medicine medicine = doseWithRecord.medicine();
+    public static DoseResponse from(DoseDetail doseDetail) {
+        Dose dose = doseDetail.dose();
+        Pet pet = doseDetail.pet();
+        Medicine medicine = doseDetail.medicine();
 
         return DoseResponse.builder()
             .id(dose.getId())
@@ -65,8 +65,8 @@ public record DoseResponse(
             .unit(medicine.getUnit())
             .amount(dose.getAmount())
             .scheduledAt(dose.getScheduledAt())
-            .progressStatus(doseWithRecord.progressStatus())
-            .record(doseWithRecord.record())
+            .progressStatus(doseDetail.progressStatus())
+            .record(doseDetail.record())
             .build();
     }
 

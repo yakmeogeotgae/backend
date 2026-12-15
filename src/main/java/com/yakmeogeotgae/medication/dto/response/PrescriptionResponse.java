@@ -8,7 +8,7 @@ import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
-import com.yakmeogeotgae.medication.dto.result.PrescriptionWithMedicine;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -63,9 +63,9 @@ public record PrescriptionResponse(
     LocalDate endDate
 ) {
 
-    public static PrescriptionResponse from(PrescriptionWithMedicine prescriptionWithMedicine) {
-        Prescription prescription = prescriptionWithMedicine.prescription();
-        Medicine medicine = prescriptionWithMedicine.medicine();
+    public static PrescriptionResponse from(PrescriptionDetail prescriptionDetail) {
+        Prescription prescription = prescriptionDetail.prescription();
+        Medicine medicine = prescriptionDetail.medicine();
         RepeatRule repeatRule = prescription.getRepeatRule();
 
         return PrescriptionResponse.builder()
@@ -81,7 +81,7 @@ public record PrescriptionResponse(
             .intervalStartDate(repeatRule.intervalStartDate())
             .dayOfMonth(repeatRule.dayOfMonth())
             .doseTimes(
-                prescriptionWithMedicine.doseTimes()
+                prescriptionDetail.doseTimes()
                     .stream()
                     .map(DoseTimeResponse::from)
                     .toList()

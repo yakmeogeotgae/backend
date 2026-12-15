@@ -16,7 +16,7 @@ import lombok.Builder;
 
 /** 기록이 없는 복용은 {@code record}가 null이다. */
 @Builder(access = AccessLevel.PRIVATE)
-public record DoseWithRecord(
+public record DoseDetail(
     Dose dose,
     Pet pet,
     Prescription prescription,
@@ -26,7 +26,7 @@ public record DoseWithRecord(
 ) {
 
     /** 복용의 처방과 반려동물, 약이 모두 있어야 한다. 기록은 복용 id로 찾는다. */
-    public static List<DoseWithRecord> of(
+    public static List<DoseDetail> of(
         List<Dose> doses,
         List<Pet> pets,
         List<Prescription> prescriptions,
@@ -48,7 +48,7 @@ public record DoseWithRecord(
                 DoseRecordType recordType = record == null ? null : record.type();
                 DoseProgressStatus progressStatus = dose.progressStatusAt(now, recordType);
 
-                return DoseWithRecord.builder()
+                return DoseDetail.builder()
                     .dose(dose)
                     .pet(petsById.get(prescription.getPetId()))
                     .prescription(prescription)

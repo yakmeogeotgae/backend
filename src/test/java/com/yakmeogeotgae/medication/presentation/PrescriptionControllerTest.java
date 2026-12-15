@@ -21,7 +21,7 @@ import com.yakmeogeotgae.medication.domain.RepeatType;
 import com.yakmeogeotgae.medication.dto.command.NewPrescription;
 import com.yakmeogeotgae.medication.dto.command.NewPrescription.NewDoseTime;
 import com.yakmeogeotgae.medication.dto.command.UpdatePrescription;
-import com.yakmeogeotgae.medication.dto.result.PrescriptionWithMedicine;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
@@ -74,7 +74,7 @@ class PrescriptionControllerTest {
             LocalDate.of(2026, 12, 31)
         );
         given(prescriptionService.prescribe(7L, 1L, 5L, newPrescription)).willReturn(
-            PrescriptionWithMedicine.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .petId(5L)
@@ -129,7 +129,7 @@ class PrescriptionControllerTest {
     @Test
     void 며칠마다의_처방을_끝나는_날_없이_걸면_응답에_날수만_있고_요일과_날짜와_끝나는_날이_없다() {
         given(prescriptionService.prescribe(anyLong(), anyLong(), anyLong(), any())).willReturn(
-            PrescriptionWithMedicine.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .repeatRule(new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, START_DATE, null))
@@ -188,7 +188,7 @@ class PrescriptionControllerTest {
             LocalDate.of(2026, 12, 31)
         );
         given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
-            PrescriptionWithMedicine.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .petId(5L)
@@ -253,7 +253,7 @@ class PrescriptionControllerTest {
             null
         );
         given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
-            PrescriptionWithMedicine.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .create(),
@@ -289,7 +289,7 @@ class PrescriptionControllerTest {
             null
         );
         given(prescriptionService.updatePrescription(7L, 1L, 5L, updatePrescription)).willReturn(
-            PrescriptionWithMedicine.of(
+            PrescriptionDetail.of(
                 PrescriptionFixture.prescription()
                     .id(10L)
                     .create(),
@@ -353,14 +353,14 @@ class PrescriptionControllerTest {
     void 처방_목록을_보면_경로의_가족과_반려동물을_넘기고_처방마다_상태와_약이_돌아온다() {
         given(prescriptionService.findPrescriptions(7L, 1L, 5L)).willReturn(
             List.of(
-                PrescriptionWithMedicine.of(
+                PrescriptionDetail.of(
                     PrescriptionFixture.prescription()
                         .id(10L)
                         .create(),
                     medicine(),
                     List.of(new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE))
                 ),
-                PrescriptionWithMedicine.of(
+                PrescriptionDetail.of(
                     PrescriptionFixture.prescription()
                         .id(8L)
                         .ended()

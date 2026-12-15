@@ -16,9 +16,9 @@ import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
 import com.yakmeogeotgae.medication.dto.query.FindDose;
 import com.yakmeogeotgae.medication.dto.query.FindDoseMark;
 import com.yakmeogeotgae.medication.dto.result.DailyDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary.Recorder;
-import com.yakmeogeotgae.medication.dto.result.DoseWithRecord;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -91,11 +91,11 @@ class DoseServiceTest {
 
         assertThat(doses)
             .extracting(
-                doseWithRecord -> doseWithRecord.dose().getId(),
-                doseWithRecord -> doseWithRecord.pet().getId(),
-                doseWithRecord -> doseWithRecord.prescription().getId(),
-                doseWithRecord -> doseWithRecord.medicine().getId(),
-                DoseWithRecord::progressStatus
+                detail -> detail.dose().getId(),
+                detail -> detail.pet().getId(),
+                detail -> detail.prescription().getId(),
+                detail -> detail.medicine().getId(),
+                DoseDetail::progressStatus
             )
             .containsExactly(
                 tuple(nabisDose, nabi, nabisPrescription, apoquel, DoseProgressStatus.PENDING),
@@ -120,7 +120,7 @@ class DoseServiceTest {
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
 
-        assertThat(doses).extracting(doseWithRecord -> doseWithRecord.dose().getId(), DoseWithRecord::progressStatus)
+        assertThat(doses).extracting(detail -> detail.dose().getId(), DoseDetail::progressStatus)
             .containsExactly(tuple(yesterdays, DoseProgressStatus.MISSED));
     }
 
@@ -146,8 +146,7 @@ class DoseServiceTest {
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(nabi, yesterday));
 
-        assertThat(doses)
-            .extracting(doseWithRecord -> doseWithRecord.dose().getId(), doseWithRecord -> doseWithRecord.pet().getId())
+        assertThat(doses).extracting(detail -> detail.dose().getId(), detail -> detail.pet().getId())
             .containsExactly(tuple(nabisDose, nabi));
     }
 
@@ -201,11 +200,7 @@ class DoseServiceTest {
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, today));
 
         assertThat(doses)
-            .extracting(
-                doseWithRecord -> doseWithRecord.dose().getId(),
-                DoseWithRecord::progressStatus,
-                DoseWithRecord::record
-            )
+            .extracting(detail -> detail.dose().getId(), DoseDetail::progressStatus, DoseDetail::record)
             .containsExactly(
                 tuple(notRecorded.getId(), DoseProgressStatus.PENDING, null),
                 tuple(
@@ -232,7 +227,7 @@ class DoseServiceTest {
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
 
-        assertThat(doses).extracting(DoseWithRecord::progressStatus)
+        assertThat(doses).extracting(DoseDetail::progressStatus)
             .containsExactly(DoseProgressStatus.GIVEN);
     }
 
@@ -254,7 +249,7 @@ class DoseServiceTest {
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
 
         assertThat(doses)
-            .extracting(DoseWithRecord::progressStatus, DoseWithRecord::record)
+            .extracting(DoseDetail::progressStatus, DoseDetail::record)
             .containsExactly(
                 tuple(
                     DoseProgressStatus.SKIPPED,
@@ -422,7 +417,7 @@ class DoseServiceTest {
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, null));
 
-        assertThat(doses).extracting(DoseWithRecord::progressStatus, DoseWithRecord::record)
+        assertThat(doses).extracting(DoseDetail::progressStatus, DoseDetail::record)
             .containsExactly(tuple(DoseProgressStatus.PENDING, null));
     }
 

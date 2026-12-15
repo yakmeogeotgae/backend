@@ -5,7 +5,7 @@ import com.yakmeogeotgae.medication.dto.request.PrescriptionCreateRequest;
 import com.yakmeogeotgae.medication.dto.request.PrescriptionEndRequest;
 import com.yakmeogeotgae.medication.dto.request.PrescriptionUpdateRequest;
 import com.yakmeogeotgae.medication.dto.response.PrescriptionResponse;
-import com.yakmeogeotgae.medication.dto.result.PrescriptionWithMedicine;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
@@ -36,7 +36,7 @@ class PrescriptionController extends PrescriptionControllerDocs {
         @PathVariable Long petId,
         @Valid @RequestBody PrescriptionCreateRequest request
     ) {
-        PrescriptionWithMedicine prescription = prescriptionService.prescribe(
+        PrescriptionDetail prescription = prescriptionService.prescribe(
             memberId,
             familyId,
             petId,
@@ -70,7 +70,7 @@ class PrescriptionController extends PrescriptionControllerDocs {
         @PathVariable Long prescriptionId,
         @Valid @RequestBody PrescriptionUpdateRequest request
     ) {
-        PrescriptionWithMedicine prescription = prescriptionService.updatePrescription(
+        PrescriptionDetail prescription = prescriptionService.updatePrescription(
             memberId,
             familyId,
             petId,

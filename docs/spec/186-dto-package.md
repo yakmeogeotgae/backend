@@ -9,7 +9,6 @@
 ## 범위
 - 할 것:
   - 아래 "옮기는 DTO" 64개를 `{도메인}/dto`의 하위 패키지로 옮긴다
-  - `DoseDetail`을 `DoseWithRecord`로, `PrescriptionDetail`을 `PrescriptionWithMedicine`으로 바꾼다
   - 필드가 같은 응답 DTO 4개를 없애고 결과 DTO를 그대로 응답한다
     - `LoginResponse`, `ReissueResponse` → `TokenResponse`
     - `DoseMarkResponse` → `DailyDoseMark`
@@ -18,8 +17,8 @@
   - 구조 검사가 외부 연동 계층의 `result` 참조를 허용하고, 구현 계층의 record 참조를 막는다
   - ADR-0024를 쓰고 ADR-0010, `docs/architecture.md`, `.claude/rules/conventions.md`, `.claude/rules/testing.md`, `.claude/agents/code-reviewer.md`에 반영한다
 - 안 할 것:
-  - `DoseDetail`과 `PrescriptionDetail`이 아닌 DTO의 이름을 바꾸는 것. `TokenResponse`도 이름은 그대로다
-  - DTO의 필드와 메서드를 바꾸는 것. `DoseWithRecord`와 `PrescriptionWithMedicine`의 `::getId` 4개를 람다로 바꾸는 것은 예외다(담당자 결정). 메서드 참조는 `shared`의 `BaseEntity`를 가리켜 AC-5를 어긴다. `SocialIdentity`와 `AppleIdentity`에 빌더와 정적 팩토리 메서드를, 그대로 응답하는 결과 DTO에 `@Schema`를 더하는 것도 예외다
+  - DTO의 이름을 바꾸는 것
+  - DTO의 필드와 메서드를 바꾸는 것. `DoseDetail`과 `PrescriptionDetail`의 `::getId` 4개를 람다로 바꾸는 것은 예외다(담당자 결정). 메서드 참조는 `shared`의 `BaseEntity`를 가리켜 AC-5를 어긴다. `SocialIdentity`와 `AppleIdentity`에 빌더와 정적 팩토리 메서드를, 그대로 응답하는 결과 DTO에 `@Schema`를 더하는 것도 예외다
   - 가입의 응답(`SignUpResponse`)에서 회원 정보를 빼는 것
   - 설정 값(`JwtProperties`)을 옮기는 것
   - 입력 DTO가 `command`와 `query` 중 맞는 곳에 있는지를 구조 검사로 확인하는 것. 리뷰가 본다
@@ -30,7 +29,7 @@
 |---|---|---|---|---|---|
 | `auth` | `AuthLoginRequest`, `AuthLogoutRequest`, `AuthReissueRequest` | | `LoginCredential`, `LogoutRefreshToken`, `ReissueRefreshToken` | | `AppleIdentity`, `SocialIdentity`, `TokenResponse` |
 | `family` | `FamilyCreateRequest`, `FamilyJoinRequest`, `FamilyRenameRequest`, `InviteCodeCheckRequest` | `BannedMemberResponse`, `FamilyMemberResponse`, `FamilyResponse`, `InviteCodeResponse`, `InvitedFamilyResponse`, `RemovalNoticeResponse` | `CheckInviteCode`, `JoinFamily`, `NewFamily`, `RenameFamily` | | `FamilyWithMembers`, `InvitedFamily` |
-| `medication` | `DoseRecordCreateRequest`, `DoseSkipRequest`, `MedicineRegisterRequest`, `MedicineUpdateRequest`, `PrescriptionCreateRequest`, `PrescriptionEndRequest`, `PrescriptionUpdateRequest` | `DoseResponse`, `MedicineResponse`, `PrescriptionResponse` | `NewDoseRecord`, `NewMedicine`, `NewPrescription`, `UpdateMedicine`, `UpdatePrescription` | `FindDose`, `FindDoseMark` | `DailyDoseMark`, `DoseRecordSummary`, `DoseWithRecord`, `PrescriptionWithMedicine` |
+| `medication` | `DoseRecordCreateRequest`, `DoseSkipRequest`, `MedicineRegisterRequest`, `MedicineUpdateRequest`, `PrescriptionCreateRequest`, `PrescriptionEndRequest`, `PrescriptionUpdateRequest` | `DoseResponse`, `MedicineResponse`, `PrescriptionResponse` | `NewDoseRecord`, `NewMedicine`, `NewPrescription`, `UpdateMedicine`, `UpdatePrescription` | `FindDose`, `FindDoseMark` | `DailyDoseMark`, `DoseRecordSummary`, `DoseDetail`, `PrescriptionDetail` |
 | `member` | `MemberSignUpRequest`, `MemberUpdateRequest`, `MemberWithdrawRequest` | `MemberResponse`, `SignUpResponse` | `ChooseNextLeaders`, `NewMemberProfile`, `NewSignUpConsent`, `NewSocialAccount`, `RevokeAppleToken`, `UpdateMemberProfile` | | `SignUpResult` |
 | `pet` | `PetRegisterRequest`, `PetSendToStarRequest`, `PetUpdateRequest` | `PetResponse` | `NewPet`, `UpdatePet` | | |
 
