@@ -15,17 +15,18 @@ import lombok.NoArgsConstructor;
 @Entity
 public class DeviceToken extends BaseEntity {
 
+    /** 이 기기의 로그인. 로그인 하나가 리프레시 토큰의 행 하나라 그 행의 ID로 가리킨다. 토큰의 원문이 아니다. 로그아웃하면 이 로그인의 기기 토큰만 지운다. */
     @Column(nullable = false, unique = true)
     private Long refreshTokenId;
 
     @Column(nullable = false, unique = true)
-    private String token;
+    private String fcmToken;
 
-    public static DeviceToken register(Long refreshTokenId, String token) {
+    public static DeviceToken register(Long refreshTokenId, String fcmToken) {
         DeviceToken deviceToken = new DeviceToken();
 
         deviceToken.refreshTokenId = requireNonNull(refreshTokenId, "refreshTokenId");
-        deviceToken.token = requireNonNull(token, "token");
+        deviceToken.fcmToken = requireNonNull(fcmToken, "fcmToken");
 
         return deviceToken;
     }

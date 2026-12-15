@@ -67,7 +67,7 @@ class DeviceTokenServiceTest {
         );
 
         assertThat(deviceTokenRepository.findAll()).singleElement()
-            .extracting(DeviceToken::getToken)
+            .extracting(DeviceToken::getFcmToken)
             .isEqualTo("phone-token");
     }
 

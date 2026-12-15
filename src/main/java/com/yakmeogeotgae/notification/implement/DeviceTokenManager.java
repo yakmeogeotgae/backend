@@ -18,11 +18,11 @@ public class DeviceTokenManager {
     private final DeviceTokenRepository deviceTokenRepository;
 
     @Transactional
-    public void register(Long refreshTokenId, String token) {
+    public void register(Long refreshTokenId, String fcmToken) {
         refreshTokenReader.findLoggedIn(refreshTokenId);
 
-        deviceTokenRepository.deleteAllByRefreshTokenIdOrToken(refreshTokenId, token);
-        deviceTokenRepository.save(DeviceToken.register(refreshTokenId, token));
+        deviceTokenRepository.deleteAllByRefreshTokenIdOrFcmToken(refreshTokenId, fcmToken);
+        deviceTokenRepository.save(DeviceToken.register(refreshTokenId, fcmToken));
     }
 
     @EventListener

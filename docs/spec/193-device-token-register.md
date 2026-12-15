@@ -83,5 +83,5 @@
 - 테이블 `push_target`의 이름을 `device_token`으로 바꾼다. 기본 키, 제약, 시퀀스의 이름도 맞춘다.
 - `device_token`에 컬럼 둘을 더한다.
   - `refresh_token_id` (BIGINT, 필수): `refresh_token`을 가리키는 외래 키. 유일 제약을 둔다
-  - `token` (TEXT, 필수): 유일 제약을 둔다
+  - `fcm_token` (TEXT, 필수): 유일 제약을 둔다
 - 등록을 대신하거나 지울 때는 행을 지운다. 삭제 상태로 남기지 않는다.

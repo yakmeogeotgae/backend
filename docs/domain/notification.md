@@ -33,7 +33,7 @@
 ### 기기 토큰 (`DeviceToken`, 루트: 기기 토큰)
 #### 속성
 - 리프레시 토큰 id (`refreshTokenId`): 리프레시 토큰의 식별자로만 가리킨다
-- 토큰 (`token`): FCM이 정한 값
+- FCM 토큰 (`fcmToken`): FCM이 정한 값
 
 #### 행위
 - 등록 (`register`): 로그인한 기기의 토큰을 저장해 알림을 받게 한다. 다시 등록하면 앞의 등록을 대신한다 (R-NOTI-3, R-NOTI-9)

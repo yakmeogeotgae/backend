@@ -11,9 +11,9 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, Long> 
     @Query("""
         DELETE FROM DeviceToken deviceToken
         WHERE deviceToken.refreshTokenId = :refreshTokenId
-           OR deviceToken.token = :token
+           OR deviceToken.fcmToken = :fcmToken
         """)
-    void deleteAllByRefreshTokenIdOrToken(Long refreshTokenId, String token);
+    void deleteAllByRefreshTokenIdOrFcmToken(Long refreshTokenId, String fcmToken);
 
     @Modifying
     @Query("""

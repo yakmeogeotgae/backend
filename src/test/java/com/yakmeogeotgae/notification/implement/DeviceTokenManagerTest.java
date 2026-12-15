@@ -39,7 +39,7 @@ class DeviceTokenManagerTest {
         deviceTokenManager.register(tablet, "tablet-token");
 
         assertThat(deviceTokenRepository.findAll())
-            .extracting(DeviceToken::getRefreshTokenId, DeviceToken::getToken)
+            .extracting(DeviceToken::getRefreshTokenId, DeviceToken::getFcmToken)
             .containsExactlyInAnyOrder(tuple(phone, "phone-token"), tuple(tablet, "tablet-token"));
     }
 
@@ -152,10 +152,10 @@ class DeviceTokenManagerTest {
             .getId();
     }
 
-    private void assertOnlyRegistered(Long refreshTokenId, String token) {
+    private void assertOnlyRegistered(Long refreshTokenId, String fcmToken) {
         assertThat(deviceTokenRepository.findAll())
-            .extracting(DeviceToken::getRefreshTokenId, DeviceToken::getToken)
-            .containsExactly(tuple(refreshTokenId, token));
+            .extracting(DeviceToken::getRefreshTokenId, DeviceToken::getFcmToken)
+            .containsExactly(tuple(refreshTokenId, fcmToken));
     }
 
 }
