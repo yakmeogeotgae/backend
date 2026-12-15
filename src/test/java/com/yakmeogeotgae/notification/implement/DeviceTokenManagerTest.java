@@ -35,8 +35,8 @@ class DeviceTokenManagerTest {
         var phone = login(memberId, "phone");
         var tablet = login(memberId, "tablet");
 
-        deviceTokenManager.register(phone, "phone-token");
-        deviceTokenManager.register(tablet, "tablet-token");
+        deviceTokenManager.register("phone", "phone-token");
+        deviceTokenManager.register("tablet", "tablet-token");
 
         assertThat(deviceTokenRepository.findAll())
             .extracting(DeviceToken::getRefreshTokenId, DeviceToken::getFcmToken)
@@ -47,9 +47,9 @@ class DeviceTokenManagerTest {
     @Test
     void 등록한_로그인에서_다른_기기_토큰을_등록하면_새_기기_토큰만_남는다() {
         var phone = login(signUp(), "phone");
-        deviceTokenManager.register(phone, "old-token");
+        deviceTokenManager.register("phone", "old-token");
 
-        deviceTokenManager.register(phone, "new-token");
+        deviceTokenManager.register("phone", "new-token");
 
         assertOnlyRegistered(phone, "new-token");
     }
@@ -58,9 +58,9 @@ class DeviceTokenManagerTest {
     @Test
     void 등록한_로그인에서_같은_기기_토큰을_다시_등록해도_등록은_하나다() {
         var phone = login(signUp(), "phone");
-        deviceTokenManager.register(phone, "phone-token");
+        deviceTokenManager.register("phone", "phone-token");
 
-        deviceTokenManager.register(phone, "phone-token");
+        deviceTokenManager.register("phone", "phone-token");
 
         assertOnlyRegistered(phone, "phone-token");
     }
@@ -68,11 +68,11 @@ class DeviceTokenManagerTest {
     @Covers({"193:AC-5", "R-NOTI-9"})
     @Test
     void 다른_회원의_로그인에_등록된_기기_토큰을_등록하면_지금_로그인에만_남는다() {
-        var before = login(signUp(), "before");
+        login(signUp(), "before");
         var now = login(signUp(), "now");
-        deviceTokenManager.register(before, "phone-token");
+        deviceTokenManager.register("before", "phone-token");
 
-        deviceTokenManager.register(now, "phone-token");
+        deviceTokenManager.register("now", "phone-token");
 
         assertOnlyRegistered(now, "phone-token");
     }
@@ -81,11 +81,11 @@ class DeviceTokenManagerTest {
     @Test
     void 같은_회원의_다른_로그인에_등록된_기기_토큰을_등록하면_지금_로그인에만_남는다() {
         var memberId = signUp();
-        var before = login(memberId, "before");
+        login(memberId, "before");
         var now = login(memberId, "now");
-        deviceTokenManager.register(before, "phone-token");
+        deviceTokenManager.register("before", "phone-token");
 
-        deviceTokenManager.register(now, "phone-token");
+        deviceTokenManager.register("now", "phone-token");
 
         assertOnlyRegistered(now, "phone-token");
     }
@@ -93,25 +93,39 @@ class DeviceTokenManagerTest {
     @Covers({"193:AC-10", "R-NOTI-3"})
     @Test
     void 로그아웃한_로그인에서_등록하면_거절하고_저장하지_않는다() {
-        var phone = login(signUp(), "phone");
+        login(signUp(), "phone");
         refreshTokenManager.logout("phone");
 
-        assertRejected(
-            () -> deviceTokenManager.register(phone, "phone-token"),
-            ErrorCode.DEFAULT_UNAUTHENTICATED
-        );
+        assertRejectedWithoutSaving("phone");
+    }
 
-        assertThat(deviceTokenRepository.findAll()).isEmpty();
+    @Covers("193:AC-10")
+    @Test
+    void 탈퇴로_해지한_로그인에서_등록하면_거절하고_저장하지_않는다() {
+        var memberId = signUp();
+        login(memberId, "phone");
+        refreshTokenManager.revokeAll(memberId);
+
+        assertRejectedWithoutSaving("phone");
+    }
+
+    @Covers("193:AC-12")
+    @Test
+    void 재발급에_이미_쓴_리프레시_토큰으로_등록하면_거절하고_저장하지_않는다() {
+        login(signUp(), "phone");
+        refreshTokenManager.reissue("phone");
+
+        assertRejectedWithoutSaving("phone");
     }
 
     @Covers({"193:AC-6", "R-NOTI-10"})
     @Test
     void 한_기기에서_로그아웃하면_그_로그인의_등록만_지운다() {
         var memberId = signUp();
-        var phone = login(memberId, "phone");
+        login(memberId, "phone");
         var tablet = login(memberId, "tablet");
-        deviceTokenManager.register(phone, "phone-token");
-        deviceTokenManager.register(tablet, "tablet-token");
+        deviceTokenManager.register("phone", "phone-token");
+        deviceTokenManager.register("tablet", "tablet-token");
 
         refreshTokenManager.logout("phone");
 
@@ -123,9 +137,11 @@ class DeviceTokenManagerTest {
     void 회원의_로그인을_모두_해지하면_그_회원의_등록을_모두_지우고_다른_회원의_등록은_남는다() {
         var memberId = signUp();
         var other = login(signUp(), "other");
-        deviceTokenManager.register(login(memberId, "phone"), "phone-token");
-        deviceTokenManager.register(login(memberId, "tablet"), "tablet-token");
-        deviceTokenManager.register(other, "other-token");
+        login(memberId, "phone");
+        login(memberId, "tablet");
+        deviceTokenManager.register("phone", "phone-token");
+        deviceTokenManager.register("tablet", "tablet-token");
+        deviceTokenManager.register("other", "other-token");
 
         refreshTokenManager.revokeAll(memberId);
 
@@ -136,7 +152,7 @@ class DeviceTokenManagerTest {
     @Test
     void 토큰을_재발급해도_등록이_남는다() {
         var phone = login(signUp(), "phone");
-        deviceTokenManager.register(phone, "phone-token");
+        deviceTokenManager.register("phone", "phone-token");
 
         refreshTokenManager.reissue("phone");
 
@@ -150,6 +166,14 @@ class DeviceTokenManagerTest {
     private Long login(Long memberId, String refreshToken) {
         return refreshTokenRepository.saveAndFlush(RefreshToken.issue(memberId, TokenHasher.hash(refreshToken)))
             .getId();
+    }
+
+    private void assertRejectedWithoutSaving(String refreshToken) {
+        assertRejected(
+            () -> deviceTokenManager.register(refreshToken, "phone-token"),
+            ErrorCode.DEFAULT_UNAUTHENTICATED
+        );
+        assertThat(deviceTokenRepository.findAll()).isEmpty();
     }
 
     private void assertOnlyRegistered(Long refreshTokenId, String fcmToken) {

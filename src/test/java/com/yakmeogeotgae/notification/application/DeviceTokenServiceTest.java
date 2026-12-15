@@ -9,6 +9,7 @@ import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
 import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.implement.JwtProperties;
+import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
@@ -16,6 +17,7 @@ import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.notification.domain.DeviceToken;
 import com.yakmeogeotgae.notification.dto.command.RegisterDeviceToken;
+import com.yakmeogeotgae.notification.implement.DeviceTokenManager;
 import com.yakmeogeotgae.notification.infrastructure.DeviceTokenRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -40,7 +42,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 class DeviceTokenServiceTest {
 
     private final DeviceTokenService deviceTokenService;
+    private final DeviceTokenManager deviceTokenManager;
     private final AuthService authService;
+    private final RefreshTokenManager refreshTokenManager;
     private final DeviceTokenRepository deviceTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final MemberRepository memberRepository;
@@ -56,10 +60,8 @@ class DeviceTokenServiceTest {
     @Covers("193:AC-9")
     @Test
     void 리프레시_토큰이_만료되어_재발급하지_못해도_등록이_남는다() {
-        var memberId = MemberFixture.saveMember(memberRepository).getId();
-        var fifteenDaysAgo = Clock.fixed(Instant.now().minus(Duration.ofDays(15)), ZoneId.of("Asia/Seoul"));
-        var expired = new TokenIssuer(jwtProperties, fifteenDaysAgo).issueRefreshToken(memberId);
-        register(login(memberId, expired));
+        var expired = expiredLogin();
+        deviceTokenManager.register(expired, "phone-token");
 
         assertRejected(
             () -> authService.reissue(ReissueRefreshToken.from(expired)),
@@ -71,12 +73,22 @@ class DeviceTokenServiceTest {
             .isEqualTo("phone-token");
     }
 
+    @Covers("193:AC-12")
+    @Test
+    void 만료된_리프레시_토큰으로_등록하면_거절하고_저장하지_않는다() {
+        var expired = expiredLogin();
+
+        assertRejected(() -> register(expired), ErrorCode.DEFAULT_UNAUTHENTICATED);
+
+        assertThat(deviceTokenRepository.findAll()).isEmpty();
+    }
+
     @Covers({"193:AC-11", "R-NOTI-10"})
     @Test
     void 등록이_로그인을_읽고_저장하기_전에_온_로그아웃은_등록이_끝난_뒤_그_등록을_지운다() throws Exception {
-        var loginId = login(MemberFixture.saveMember(memberRepository).getId(), "phone");
+        var phone = login();
 
-        var logout = sendBeforeCommit(() -> register(loginId), () -> logout("phone"));
+        var logout = sendBeforeCommit(() -> register(phone), () -> logout(phone));
 
         logout.get(10, TimeUnit.SECONDS);
         assertThat(deviceTokenRepository.findAll()).isEmpty();
@@ -85,9 +97,9 @@ class DeviceTokenServiceTest {
     @Covers({"193:AC-11", "R-NOTI-3"})
     @Test
     void 로그아웃이_로그인을_읽고_저장하기_전에_온_등록은_거절되고_등록은_남지_않는다() {
-        var loginId = login(MemberFixture.saveMember(memberRepository).getId(), "phone");
+        var phone = login();
 
-        var register = sendBeforeCommit(() -> logout("phone"), () -> register(loginId));
+        var register = sendBeforeCommit(() -> logout(phone), () -> register(phone));
 
         assertThatThrownBy(() -> register.get(10, TimeUnit.SECONDS))
             .isInstanceOf(ExecutionException.class)
@@ -106,13 +118,21 @@ class DeviceTokenServiceTest {
         });
     }
 
-    private Long login(Long memberId, String refreshToken) {
-        return refreshTokenRepository.saveAndFlush(RefreshToken.issue(memberId, TokenHasher.hash(refreshToken)))
-            .getId();
+    private String login() {
+        return refreshTokenManager.issue(MemberFixture.saveMember(memberRepository).getId()).refreshToken();
     }
 
-    private void register(Long refreshTokenId) {
-        deviceTokenService.registerDeviceToken(refreshTokenId, RegisterDeviceToken.from("phone-token"));
+    private String expiredLogin() {
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        var fifteenDaysAgo = Clock.fixed(Instant.now().minus(Duration.ofDays(15)), ZoneId.of("Asia/Seoul"));
+        var expired = new TokenIssuer(jwtProperties, fifteenDaysAgo).issueRefreshToken(memberId);
+        refreshTokenRepository.saveAndFlush(RefreshToken.issue(memberId, TokenHasher.hash(expired)));
+
+        return expired;
+    }
+
+    private void register(String refreshToken) {
+        deviceTokenService.registerDeviceToken(RegisterDeviceToken.of(refreshToken, "phone-token"));
     }
 
     private void logout(String refreshToken) {

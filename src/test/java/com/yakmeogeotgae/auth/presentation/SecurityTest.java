@@ -17,7 +17,6 @@ import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.web.AuthMember;
-import com.yakmeogeotgae.shared.web.AuthRefreshTokenId;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -67,20 +66,6 @@ class SecurityTest {
             .hasStatus(HttpStatus.OK)
             .bodyText()
             .isEqualTo("7");
-    }
-
-    @Covers("193:AC-1")
-    @Test
-    void 유효한_액세스_토큰으로_요청하면_컨트롤러가_토큰이_나온_로그인의_ID를_받는다() {
-        assertThat(
-            mvcTester.get()
-                .uri("/v1/probe/login")
-                .with(bearer(tokenIssuer.issueAccessToken(7L, 12L)))
-        )
-            .apply(print())
-            .hasStatus(HttpStatus.OK)
-            .bodyText()
-            .isEqualTo("12");
     }
 
     @Covers("16:AC-2")
@@ -192,11 +177,6 @@ class SecurityTest {
         @GetMapping
         String probe(@AuthMember Long memberId) {
             return memberId.toString();
-        }
-
-        @GetMapping("/login")
-        String login(@AuthRefreshTokenId Long refreshTokenId) {
-            return refreshTokenId.toString();
         }
 
     }

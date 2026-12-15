@@ -3,7 +3,6 @@ package com.yakmeogeotgae.shared.config;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.yakmeogeotgae.shared.web.AuthMemberArgumentResolver;
-import com.yakmeogeotgae.shared.web.AuthRefreshTokenIdArgumentResolver;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -33,7 +32,6 @@ class WebConfig implements WebMvcConfigurer {
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(new AuthMemberArgumentResolver());
-        resolvers.add(new AuthRefreshTokenIdArgumentResolver());
     }
 
     /**

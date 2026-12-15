@@ -3,7 +3,6 @@ package com.yakmeogeotgae.auth.implement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.yakmeogeotgae.auth.dto.result.AccessTokenSubject;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -42,15 +41,7 @@ class TokenVerifierTest {
         String token = tokenIssuer.issueAccessToken(7L, 11L);
         TokenVerifier verifier = verifierAt(EXPIRES_AT.plusSeconds(secondsFromExpiry));
 
-        assertThat(resultOf(() -> verifier.verifyAccessToken(token).memberId())).isEqualTo(expected);
-    }
-
-    @Covers("193:AC-1")
-    @Test
-    void 액세스_토큰이면_토큰이_나온_로그인의_ID를_회원의_ID와_함께_돌려준다() {
-        String token = tokenIssuer.issueAccessToken(7L, 11L);
-
-        assertThat(verifierAt(ISSUED_AT).verifyAccessToken(token)).isEqualTo(AccessTokenSubject.of(7L, 11L));
+        assertThat(resultOf(() -> verifier.verifyAccessToken(token))).isEqualTo(expected);
     }
 
     @Covers({"16:AC-6", "17:AC-4", "17:AC-14"})
@@ -71,10 +62,10 @@ class TokenVerifierTest {
         assertThat(verifierAt(ISSUED_AT).verifyRefreshToken(token)).isEqualTo(7L);
     }
 
-    @Covers({"16:AC-4", "16:AC-9", "193:AC-12"})
+    @Covers({"16:AC-4", "16:AC-9"})
     @ParameterizedTest(name = "{0}")
     @MethodSource("유효하지_않은_토큰")
-    void 서명이_다르거나_없거나_만료_시각이_없거나_회원이나_로그인의_ID가_숫자가_아닌_토큰은_거절한다(String 사유, String token) {
+    void 서명이_다르거나_없거나_만료_시각이_없거나_회원_ID가_숫자가_아닌_토큰은_거절한다(String 사유, String token) {
         assertUnauthenticated(() -> verifierAt(ISSUED_AT).verifyAccessToken(token), token);
     }
 
@@ -90,7 +81,6 @@ class TokenVerifierTest {
                 Jwts.builder()
                     .subject("7")
                     .claim("type", "access")
-                    .claim("rid", "11")
                     .signWith(PROPERTIES.signingKey())
                     .compact()
             ),
@@ -98,10 +88,6 @@ class TokenVerifierTest {
             Arguments.of(
                 "회원 ID가 숫자가 아닌 토큰",
                 accessTokenBuilder("seven").signWith(PROPERTIES.signingKey()).compact()
-            ),
-            Arguments.of(
-                "로그인 ID가 숫자가 아닌 토큰",
-                accessTokenBuilder("7").claim("rid", "eleven").signWith(PROPERTIES.signingKey()).compact()
             )
         );
     }
@@ -110,7 +96,6 @@ class TokenVerifierTest {
         return Jwts.builder()
             .subject(subject)
             .claim("type", "access")
-            .claim("rid", "11")
             .issuedAt(Date.from(ISSUED_AT))
             .expiration(Date.from(EXPIRES_AT));
     }

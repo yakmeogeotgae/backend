@@ -11,9 +11,6 @@ import org.springframework.data.jpa.repository.Lock;
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<RefreshToken> findForUpdateByIdAndStatus(Long id, EntityStatus status);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<RefreshToken> findForUpdateByMemberIdAndStatus(Long memberId, EntityStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

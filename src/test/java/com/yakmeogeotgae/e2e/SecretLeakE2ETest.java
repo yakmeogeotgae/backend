@@ -108,11 +108,11 @@ class SecretLeakE2ETest {
         post("/v1/auth/logout", logoutBody(reissued.refreshToken()), 200);
         var loggedOut = post("/v1/auth/reissue", reissueBody(reissued.refreshToken()), 401);
 
-        var deviceToken = requests.json(new DeviceTokenRegisterRequest(DEVICE_TOKEN));
-        requests.send(HttpMethod.PUT, "/v1/device-token", apple.accessToken(), deviceToken, 200);
-        requests.send(HttpMethod.PUT, "/v1/device-token", apple.accessToken(), deviceToken.substring(1), 400);
+        var device = deviceTokenBody(apple.refreshToken());
+        requests.send(HttpMethod.PUT, "/v1/device-token", null, device, 200);
+        requests.send(HttpMethod.PUT, "/v1/device-token", null, device.substring(1), 400);
         var loggedOutDevice = requests
-            .send(HttpMethod.PUT, "/v1/device-token", reissued.accessToken(), deviceToken, 401);
+            .send(HttpMethod.PUT, "/v1/device-token", null, deviceTokenBody(reissued.refreshToken()), 401);
 
         var expiredToken = expiredAccessToken();
         var myInfo = requests.send(HttpMethod.GET, "/v1/members/me", apple.accessToken(), null, 200);
@@ -162,7 +162,7 @@ class SecretLeakE2ETest {
             .contains("[AuthService] 로그인 - memberId=")
             .contains("[AuthService] 토큰 재발급 - memberId=")
             .contains("[RefreshTokenManager] 로그아웃 - memberId=")
-            .contains("[DeviceTokenService] 기기 토큰 등록 - refreshTokenId=")
+            .contains("[DeviceTokenService] 기기 토큰 등록 - memberId=")
             .contains("[MemberService] 탈퇴 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 실패 - memberId=")
@@ -212,6 +212,10 @@ class SecretLeakE2ETest {
 
     private String logoutBody(String refreshToken) {
         return requests.json(new AuthLogoutRequest(refreshToken));
+    }
+
+    private String deviceTokenBody(String refreshToken) {
+        return requests.json(new DeviceTokenRegisterRequest(refreshToken, DEVICE_TOKEN));
     }
 
     private String expiredAccessToken() {
