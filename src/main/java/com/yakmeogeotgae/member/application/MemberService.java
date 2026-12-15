@@ -44,11 +44,15 @@ public class MemberService {
     }
 
     public Member findMember(Long memberId) {
-        return memberReader.find(memberId);
+        Member member = memberReader.find(memberId);
+
+        return member;
     }
 
     public Member updateMember(Long memberId, UpdateMemberProfile profile) {
-        return memberManager.update(memberId, profile.nickname(), profile.profileIcon());
+        Member member = memberManager.update(memberId, profile.nickname(), profile.profileIcon());
+
+        return member;
     }
 
     /** 탈퇴를 먼저 저장하고, 트랜잭션 밖에서 Apple 토큰을 해지한다. 해지하지 못해도 탈퇴는 남는다. */

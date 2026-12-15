@@ -41,7 +41,9 @@ public class PetReader {
     /** 고른 반려동물이 없으면({@code petId}가 {@code null}) 가족과 함께 있는 반려동물 모두를 찾고, 고르면 별로 보낸 반려동물이어도 찾는다. */
     public List<Pet> findForRecords(Long familyId, Long petId) {
         if (petId == null) {
-            return findByFamily(familyId);
+            List<Pet> pets = findByFamily(familyId);
+
+            return pets;
         }
 
         Pet pet = petRepository.findByIdAndFamilyIdAndStatus(petId, familyId, EntityStatus.ACTIVE)

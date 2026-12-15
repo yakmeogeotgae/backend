@@ -30,8 +30,9 @@ public class WithdrawalManager {
         familyManager.leaveAll(memberId, nextLeaderIds)
             .forEach(inviteCodeManager::delete);
         refreshTokenManager.revokeAll(memberId);
+        SocialIdentity unlinked = socialAccountManager.unlink(memberId);
 
-        return socialAccountManager.unlink(memberId);
+        return unlinked;
     }
 
 }

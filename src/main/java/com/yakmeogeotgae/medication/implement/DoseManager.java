@@ -4,6 +4,7 @@ import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
@@ -102,9 +103,9 @@ public class DoseManager {
 
     private List<Dose> newDoses(List<Long> prescriptionIds, LocalDate date) {
         Set<DoseKey> scheduled = findScheduled(prescriptionIds, date);
+        List<PrescriptionDoseTime> doseTimes = prescriptionReader.findPrescriptionDoseTimes(prescriptionIds);
 
-        return prescriptionReader.findPrescriptionDoseTimes(prescriptionIds)
-            .stream()
+        return doseTimes.stream()
             .map(doseTime -> Dose.schedule(doseTime.getPrescriptionId(), date, doseTime.getDoseTime()))
             .filter(dose -> !scheduled.contains(DoseKey.from(dose)))
             .toList();

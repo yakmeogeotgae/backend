@@ -37,8 +37,9 @@ public class MedicineService {
 
     public List<Medicine> findMedicines(Long memberId, Long familyId) {
         Family family = familyReader.findAsMember(familyId, memberId);
+        List<Medicine> medicines = medicineReader.findByFamily(family.getId());
 
-        return medicineReader.findByFamily(family.getId());
+        return medicines;
     }
 
     public Medicine updateMedicine(Long memberId, Long familyId, UpdateMedicine updateMedicine) {
