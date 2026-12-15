@@ -70,7 +70,7 @@ jobs:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/yakmeogeotgae
           SPRING_DATASOURCE_USERNAME: yakmeogeotgae
           SPRING_DATASOURCE_PASSWORD: ci-only
-          # 앱은 서명 비밀 값(32바이트 이상), 카카오 앱 ID, Apple 앱 ID, Apple 토큰 해지의 키 없이는 시작하지 못한다. CI에서만 쓰고 버리는 값이다.
+          # 앱은 서명 비밀 값(32바이트 이상), 카카오 앱 ID, Apple 앱 ID, Apple 토큰 해지의 키, Firebase 서비스 계정 키 없이는 시작하지 못한다. CI에서만 쓰고 버리는 값이다.
           JWT_SECRET: ci-only-ci-only-ci-only-ci-only-0000
           KAKAO_APP_ID: '0'
           APPLE_CLIENT_IDS: ci.only.app
@@ -80,6 +80,8 @@ jobs:
         run: |
           APPLE_PRIVATE_KEY="$(openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 -w0)"
           export APPLE_PRIVATE_KEY
+          FIREBASE_CREDENTIALS="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | jq -Rsc '{type: "service_account", project_id: "ci-only", private_key_id: "ci-only", private_key: ., client_email: "ci@only", client_id: "0"}')"
+          export FIREBASE_CREDENTIALS
           timeout 120 java -Dspring.context.exit=onRefresh -jar build/libs/backend-*.jar
 
   # 공식 Action은 조직 저장소에 라이선스 키를 요구해서 CLI를 직접 실행한다.
