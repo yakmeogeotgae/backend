@@ -65,6 +65,12 @@ public class DoseReader {
         return doseRecordRepository.existsByDoseIdAndStatus(doseId, EntityStatus.ACTIVE);
     }
 
+    public boolean existsRecordOfPrescriptions(List<Long> prescriptionIds) {
+        boolean recorded = doseRecordRepository.existsByPrescriptionIds(prescriptionIds, EntityStatus.ACTIVE);
+
+        return recorded;
+    }
+
     public DoseRecord findRecord(Long doseId) {
         return doseRecordRepository.findByDoseIdAndStatus(doseId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));

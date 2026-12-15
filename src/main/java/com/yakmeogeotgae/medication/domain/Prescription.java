@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import com.yakmeogeotgae.shared.entity.BaseEntity;
 import com.yakmeogeotgae.shared.error.CustomException;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -99,6 +100,14 @@ public class Prescription extends BaseEntity {
             this.endDate = null;
         }
         this.repeatRule = repeatRule.countingFrom(newStartDate);
+    }
+
+    public void delete(boolean recorded, LocalDateTime now) {
+        if (recorded) {
+            throw new CustomException(ErrorCode.PRESCRIPTION_HAS_RECORDS);
+        }
+
+        delete(now);
     }
 
     public boolean isDoseDay(LocalDate date) {
