@@ -57,6 +57,12 @@ class DoseReaderTest {
         var lastMinute = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(23, 59));
         DoseFixture.saveDose(doseRepository, prescriptionId, DATE.minusDays(1).atTime(23, 59));
         DoseFixture.saveDose(doseRepository, prescriptionId, DATE.plusDays(1).atStartOfDay());
+        var deleted = DoseFixture.dose()
+            .prescriptionId(prescriptionId)
+            .scheduledAt(DATE.atTime(12, 0))
+            .create();
+        deleted.delete(DATE.atTime(9, 0));
+        doseRepository.saveAndFlush(deleted);
 
         var doses = doseReader.findScheduledOn(List.of(prescriptionId), DATE);
 
