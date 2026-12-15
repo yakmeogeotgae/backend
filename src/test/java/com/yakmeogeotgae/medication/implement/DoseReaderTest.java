@@ -192,7 +192,9 @@ class DoseReaderTest {
     void 한_달의_복용을_찾으면_1일_0시부터_다음_달_1일_0시_전까지의_삭제하지_않은_복용만_있다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
-        var prescriptionId = savePrescription(familyId, medicineId, "보리");
+        var bori = PetFixture.savePet(petRepository, familyId, "보리");
+        var prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, bori.getId(), medicineId)
+            .getId();
         var month = YearMonth.of(2026, 12);
         var first = DoseFixture.saveDose(doseRepository, prescriptionId, month.atDay(1).atStartOfDay());
         var last = DoseFixture.saveDose(doseRepository, prescriptionId, month.atEndOfMonth().atTime(23, 59));
@@ -205,10 +207,45 @@ class DoseReaderTest {
         deleted.delete(DATE.atTime(9, 0));
         doseRepository.saveAndFlush(deleted);
 
-        var doses = doseReader.findScheduledIn(List.of(prescriptionId), month);
+        var doses = doseReader.findScheduledIn(List.of(bori), month);
 
         assertThat(doses).extracting(Dose::getId)
             .containsExactlyInAnyOrder(first.getId(), last.getId());
+    }
+
+    @Covers({"168:AC-12", "168:AC-13"})
+    @Test
+    void 반려동물들의_한_달_복용을_찾으면_종료한_처방의_복용은_있고_삭제한_처방과_다른_반려동물의_복용은_없다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리");
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비");
+        var choco = PetFixture.savePet(petRepository, familyId, "초코");
+        var month = YearMonth.of(2026, 12);
+        var active = PrescriptionFixture.savePrescription(prescriptionRepository, bori.getId(), medicineId).getId();
+        var ended = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(nabi.getId())
+                .medicineId(medicineId)
+                .ended()
+                .create()
+        ).getId();
+        var deleted = PrescriptionFixture.prescription()
+            .petId(bori.getId())
+            .medicineId(medicineId)
+            .create();
+        deleted.delete(DATE.atTime(9, 0));
+        var deletedId = prescriptionRepository.saveAndFlush(deleted).getId();
+        var chocos = PrescriptionFixture.savePrescription(prescriptionRepository, choco.getId(), medicineId).getId();
+        var activeDose = DoseFixture.saveDose(doseRepository, active, month.atDay(10).atTime(8, 0));
+        var endedDose = DoseFixture.saveDose(doseRepository, ended, month.atDay(10).atTime(8, 0));
+        DoseFixture.saveDose(doseRepository, deletedId, month.atDay(10).atTime(8, 0));
+        DoseFixture.saveDose(doseRepository, chocos, month.atDay(10).atTime(8, 0));
+
+        var doses = doseReader.findScheduledIn(List.of(bori, nabi), month);
+
+        assertThat(doses).extracting(Dose::getId)
+            .containsExactlyInAnyOrder(activeDose.getId(), endedDose.getId());
     }
 
     @Covers("168:AC-4")
@@ -224,7 +261,7 @@ class DoseReaderTest {
         DoseFixture.saveRecord(doseRecordRepository, given, recorderId);
         DoseFixture.saveSkip(doseRecordRepository, skipped, recorderId, null);
 
-        var recordTypes = doseReader.findRecordTypes(List.of(given.getId(), skipped.getId(), notRecorded.getId()));
+        var recordTypes = doseReader.findRecordTypes(List.of(given, skipped, notRecorded));
 
         assertThat(recordTypes).containsExactlyInAnyOrderEntriesOf(
             Map.of(given.getId(), DoseRecordType.GIVEN, skipped.getId(), DoseRecordType.SKIPPED)

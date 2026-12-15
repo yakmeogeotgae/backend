@@ -8,6 +8,7 @@ import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberReader;
+import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -38,9 +39,14 @@ public class DoseReader {
         );
     }
 
-    public List<Dose> findScheduledIn(List<Long> prescriptionIds, YearMonth month) {
-        return doseRepository.findScheduledBetween(
-            prescriptionIds,
+    /** 종료한 처방의 복용은 찾고 삭제한 처방의 복용은 찾지 않는다. */
+    public List<Dose> findScheduledIn(List<Pet> pets, YearMonth month) {
+        List<Long> petIds = pets.stream()
+            .map(Pet::getId)
+            .toList();
+
+        return doseRepository.findScheduledBetweenOfPets(
+            petIds,
             month.atDay(1).atStartOfDay(),
             month.plusMonths(1).atDay(1).atStartOfDay(),
             EntityStatus.ACTIVE
@@ -70,7 +76,11 @@ public class DoseReader {
     }
 
     /** 누른 사람이 필요 없을 때 쓴다. 기록이 없는 복용은 결과에 없다. */
-    public Map<Long, DoseRecordType> findRecordTypes(Collection<Long> doseIds) {
+    public Map<Long, DoseRecordType> findRecordTypes(List<Dose> doses) {
+        List<Long> doseIds = doses.stream()
+            .map(Dose::getId)
+            .toList();
+
         return doseRecordRepository.findAllByDoseIdInAndStatus(doseIds, EntityStatus.ACTIVE)
             .stream()
             .collect(Collectors.toMap(DoseRecord::getDoseId, DoseRecord::getType));

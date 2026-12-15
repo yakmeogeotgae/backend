@@ -27,6 +27,23 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
         EntityStatus status
     );
 
+    @Query("""
+        SELECT dose FROM Dose dose
+        JOIN Prescription prescription ON prescription.id = dose.prescriptionId
+        WHERE prescription.petId IN :petIds
+          AND dose.scheduledAt >= :from
+          AND dose.scheduledAt < :until
+          AND dose.status = :status
+          AND prescription.status = :status
+        ORDER BY dose.scheduledAt, dose.id
+        """)
+    List<Dose> findScheduledBetweenOfPets(
+        List<Long> petIds,
+        LocalDateTime from,
+        LocalDateTime until,
+        EntityStatus status
+    );
+
     List<Dose> findAllByPrescriptionIdInAndStatus(List<Long> prescriptionIds, EntityStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

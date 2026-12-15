@@ -69,7 +69,7 @@ class PrescriptionReaderTest {
             .containsExactlyInAnyOrder(active, ended);
     }
 
-    @Covers({"163:AC-5", "163:AC-9", "163:AC-10", "168:AC-12", "168:AC-13"})
+    @Covers({"163:AC-5", "163:AC-9", "163:AC-10"})
     @Test
     void 반려동물_여럿의_처방을_찾으면_진행_중인_처방과_종료한_처방이_돌아오고_삭제한_처방과_고르지_않은_반려동물의_처방은_없다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();

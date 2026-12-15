@@ -74,18 +74,8 @@ public class DoseService {
 
         Family family = familyReader.findAsMember(familyId, memberId);
         List<Pet> pets = petReader.findForRecords(family.getId(), findDoseMark.petId());
-        List<Long> petIds = pets.stream()
-            .map(Pet::getId)
-            .toList();
-        List<Prescription> prescriptions = prescriptionReader.findByPets(petIds);
-        List<Long> prescriptionIds = prescriptions.stream()
-            .map(Prescription::getId)
-            .toList();
-        List<Dose> doses = doseReader.findScheduledIn(prescriptionIds, month);
-        List<Long> doseIds = doses.stream()
-            .map(Dose::getId)
-            .toList();
-        Map<Long, DoseRecordType> recordTypes = doseReader.findRecordTypes(doseIds);
+        List<Dose> doses = doseReader.findScheduledIn(pets, month);
+        Map<Long, DoseRecordType> recordTypes = doseReader.findRecordTypes(doses);
 
         return DailyDoseMark.of(doses, recordTypes, now);
     }
