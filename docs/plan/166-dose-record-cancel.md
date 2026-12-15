@@ -17,7 +17,7 @@
 `DoseService.cancelDoseRecord(memberId, familyId, doseId)`의 호출 순서:
 1. `FamilyReader.findAsMember(familyId, memberId)`
 2. `DoseManager.cancelRecord(familyId, doseId, memberId, now)`가 아래를 차례로 한다.
-   1. `DoseReader.findForRecord(familyId, doseId)`: 기록과 같이 복용을 쓰기 잠금으로 읽는다
+   1. `DoseReader.findToChangeRecord(familyId, doseId)`: 기록과 같이 복용을 쓰기 잠금으로 읽는다
    2. `DoseReader.findRecord(doseId)`: 그 복용의 기록. 없으면 `DEFAULT_NOT_FOUND`
    3. `Dose.cancelRecord`: 예정한 날이 지났으면 `DOSE_RECORD_CLOSED`를 던진다. 그 뒤 `DoseRecord.cancel`이 남긴 회원이 아니면 `DEFAULT_FORBIDDEN`을 던지고, 맞으면 기록을 삭제 상태로 바꾼다
 

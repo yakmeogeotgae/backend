@@ -116,8 +116,8 @@ class DoseReaderTest {
 
         var found = transactionTemplate.execute(
             status -> List.of(
-                doseReader.findForRecord(familyId, endedDose),
-                doseReader.findForRecord(familyId, nabisDose)
+                doseReader.findToChangeRecord(familyId, endedDose),
+                doseReader.findToChangeRecord(familyId, nabisDose)
             )
         );
 
@@ -157,7 +157,7 @@ class DoseReaderTest {
 
         for (Long doseId : List.of(deletedDoseId, doseOfDeletedPrescription, otherFamilysDose)) {
             assertRejected(
-                () -> transactionTemplate.execute(status -> doseReader.findForRecord(familyId, doseId)),
+                () -> transactionTemplate.execute(status -> doseReader.findToChangeRecord(familyId, doseId)),
                 ErrorCode.DEFAULT_NOT_FOUND
             );
         }
