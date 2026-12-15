@@ -4,6 +4,7 @@ import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.FamilyMember;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -47,25 +48,22 @@ public class FamilyReader {
     }
 
     public Family findAsMember(Long familyId, Long memberId) {
-        if (!existsMember(familyId, memberId)) {
-            throw new CustomException(ErrorCode.DEFAULT_NOT_FOUND);
-        }
+        Family family = familyRepository.findByIdAndMemberId(familyId, memberId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
 
-        return find(familyId);
+        return family;
     }
 
-    public List<Long> findMemberIds(Long familyId) {
-        return familyMemberRepository.findAllByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE)
-            .stream()
-            .map(FamilyMember::getMemberId)
-            .toList();
+    public List<Member> findMembers(Long familyId) {
+        List<Member> members = familyMemberRepository.findMembers(familyId, EntityStatus.ACTIVE);
+
+        return members;
     }
 
-    public List<Long> findBannedMemberIds(Long familyId) {
-        return familyMemberRepository.findAllByFamilyIdAndBanned(familyId, true)
-            .stream()
-            .map(FamilyMember::getMemberId)
-            .toList();
+    public List<Member> findBannedMembers(Long familyId) {
+        List<Member> members = familyMemberRepository.findMembersByBanned(familyId, true, EntityStatus.ACTIVE);
+
+        return members;
     }
 
     /** 구성원이 아닌 회원에게는 가족이 있는지를 숨긴다. */

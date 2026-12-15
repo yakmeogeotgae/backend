@@ -22,10 +22,6 @@ public class MemberReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
-    public List<Member> findAll(Collection<Long> memberIds) {
-        return memberRepository.findAllByIdInAndStatus(memberIds, EntityStatus.ACTIVE);
-    }
-
     /** 회원이 남긴 기록은 탈퇴한 뒤에도 남아 탈퇴한 회원도 찾는다. */
     public List<Member> findForRecords(Collection<Long> memberIds) {
         return memberRepository.findAllById(memberIds);

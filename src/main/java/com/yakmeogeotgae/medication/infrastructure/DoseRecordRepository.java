@@ -10,8 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface DoseRecordRepository extends JpaRepository<DoseRecord, Long> {
 
-    boolean existsByDoseIdAndStatus(Long doseId, EntityStatus status);
-
     Optional<DoseRecord> findByDoseIdAndStatus(Long doseId, EntityStatus status);
 
     List<DoseRecord> findAllByDoseIdInAndStatus(Collection<Long> doseIds, EntityStatus status);

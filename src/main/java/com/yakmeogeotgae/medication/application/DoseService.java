@@ -3,6 +3,7 @@ package com.yakmeogeotgae.medication.application;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
@@ -87,8 +88,8 @@ public class DoseService {
 
         Family family = familyReader.findAsMember(familyId, memberId);
         Dose dose = doseReader.findToChangeRecord(family.getId(), doseId);
-        doseManager.record(dose, memberId, newDoseRecord.type(), newDoseRecord.reason(), now);
-        DoseRecordSummary record = doseReader.findRecordSummary(dose.getId());
+        DoseRecord doseRecord = doseManager.record(dose, memberId, newDoseRecord.type(), newDoseRecord.reason(), now);
+        DoseRecordSummary record = doseReader.findRecordSummary(doseRecord);
 
         log.info(
             "[DoseService] 복용 기록 - doseId={}, type={}, memberId={}",

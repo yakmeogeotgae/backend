@@ -209,6 +209,17 @@ class PrescriptionTest {
         assertThat(prescription.getEndDate()).isEqualTo(endDate);
     }
 
+    @Covers("187:AC-6")
+    @Test
+    void 종료하지_않은_처방만_진행_중이다() {
+        var inProgress = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
+        var ended = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
+        ended.end(TODAY.atStartOfDay());
+
+        assertThat(inProgress.isInProgress()).isTrue();
+        assertThat(ended.isInProgress()).isFalse();
+    }
+
     @Covers("176:AC-1")
     @ParameterizedTest
     @CsvSource({"-5, WEEKDAYS", "3, MONTHLY"})

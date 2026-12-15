@@ -17,6 +17,7 @@ import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -61,10 +62,6 @@ public class DoseReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
-    public boolean existsRecord(Long doseId) {
-        return doseRecordRepository.existsByDoseIdAndStatus(doseId, EntityStatus.ACTIVE);
-    }
-
     public boolean existsRecordOfPrescriptions(List<Long> prescriptionIds) {
         boolean recorded = doseRecordRepository.existsByPrescriptionIds(prescriptionIds, EntityStatus.ACTIVE);
 
@@ -76,14 +73,17 @@ public class DoseReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
-    public DoseRecordSummary findRecordSummary(Long doseId) {
-        DoseRecordSummary summary = findRecordSummaries(List.of(doseId)).get(doseId);
+    public Optional<DoseRecord> findPreviousRecord(Long doseId) {
+        Optional<DoseRecord> previous = doseRecordRepository.findByDoseIdAndStatus(doseId, EntityStatus.ACTIVE);
 
-        if (summary == null) {
-            throw new CustomException(ErrorCode.DEFAULT_NOT_FOUND);
-        }
+        return previous;
+    }
 
-        return summary;
+    public DoseRecordSummary findRecordSummary(DoseRecord doseRecord) {
+        Member recorder = memberReader.findForRecords(List.of(doseRecord.getRecorderId()))
+            .getFirst();
+
+        return DoseRecordSummary.of(doseRecord, recorder);
     }
 
     /** 누른 사람이 필요 없을 때 쓴다. 기록이 없는 복용은 결과에 없다. */

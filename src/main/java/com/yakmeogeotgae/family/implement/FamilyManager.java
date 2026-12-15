@@ -11,6 +11,7 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -87,20 +88,30 @@ public class FamilyManager {
     public List<Long> leaveAll(Long memberId, Map<Long, Long> nextLeaderIds) {
         LocalDateTime now = LocalDateTime.now();
         List<Family> families = familyReader.findJoinedBy(memberId);
+        List<Long> familyIds = families.stream()
+            .map(Family::getId)
+            .toList();
+        Map<Long, List<FamilyMember>> members = familyMemberRepository
+            .findAllByFamilyIdInAndStatus(familyIds, EntityStatus.ACTIVE)
+            .stream()
+            .collect(Collectors.groupingBy(FamilyMember::getFamilyId));
 
+        // 가족을 읽은 뒤에 가족장이 가족을 삭제했으면 구성원이 없다.
         families.forEach(
             family -> family.leave(
                 memberId,
                 nextLeaderIds.get(family.getId()),
-                familyMemberRepository.findAllByFamilyIdAndStatus(family.getId(), EntityStatus.ACTIVE),
+                members.getOrDefault(family.getId(), List.of()),
                 now
             )
         );
 
-        return families.stream()
+        List<Long> deletedFamilyIds = families.stream()
             .filter(Family::isDeleted)
             .map(Family::getId)
             .toList();
+
+        return deletedFamilyIds;
     }
 
     @Transactional

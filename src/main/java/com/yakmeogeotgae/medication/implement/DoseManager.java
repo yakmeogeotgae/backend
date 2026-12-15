@@ -13,6 +13,7 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -62,15 +63,18 @@ public class DoseManager {
     }
 
     /** 기간의 거절이 중복의 거절보다 먼저다. */
-    public void record(Dose dose, Long recorderId, DoseRecordType type, String reason, LocalDateTime now) {
+    public DoseRecord record(Dose dose, Long recorderId, DoseRecordType type, String reason, LocalDateTime now) {
         DoseRecord doseRecord = dose.record(recorderId, type, reason, now);
 
-        if (doseReader.existsRecord(dose.getId())) {
-            DoseRecordSummary first = doseReader.findRecordSummary(dose.getId());
+        Optional<DoseRecord> previous = doseReader.findPreviousRecord(dose.getId());
+        if (previous.isPresent()) {
+            DoseRecordSummary first = doseReader.findRecordSummary(previous.get());
             throw CustomException.withData(ErrorCode.DOSE_ALREADY_RECORDED, first);
         }
 
-        doseRecordRepository.save(doseRecord);
+        DoseRecord saved = doseRecordRepository.save(doseRecord);
+
+        return saved;
     }
 
     /** 복용의 잠금과 기록의 삭제가 같은 트랜잭션이어야 겹친 기록과 취소가 차례로 처리된다. */

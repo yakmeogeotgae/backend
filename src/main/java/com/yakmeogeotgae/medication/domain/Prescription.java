@@ -110,6 +110,10 @@ public class Prescription extends BaseEntity {
         delete(now);
     }
 
+    public boolean isInProgress() {
+        return progressStatus == PrescriptionProgressStatus.ACTIVE;
+    }
+
     public boolean isDoseDay(LocalDate date) {
         boolean beforeStart = date.isBefore(startDate);
         boolean afterEnd = endDate != null && date.isAfter(endDate);

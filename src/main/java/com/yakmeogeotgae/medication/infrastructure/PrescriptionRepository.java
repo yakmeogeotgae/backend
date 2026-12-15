@@ -39,12 +39,6 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
         EntityStatus status
     );
 
-    List<Prescription> findAllByPetIdAndProgressStatusAndStatus(
-        Long petId,
-        PrescriptionProgressStatus progressStatus,
-        EntityStatus status
-    );
-
     @Query("""
         SELECT prescription FROM Prescription prescription
         JOIN Pet pet ON pet.id = prescription.petId
