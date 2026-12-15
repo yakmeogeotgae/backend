@@ -61,6 +61,23 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
         EntityStatus status
     );
 
+    @Query("""
+        SELECT dose FROM Dose dose
+        WHERE dose.prescriptionId IN :prescriptionIds
+          AND dose.scheduledAt >= :from
+          AND dose.status = :status
+          AND NOT EXISTS (
+              SELECT doseRecord.id FROM DoseRecord doseRecord
+              WHERE doseRecord.doseId = dose.id
+                AND doseRecord.status = :status
+          )
+        """)
+    List<Dose> findUnrecordedScheduledFrom(
+        List<Long> prescriptionIds,
+        LocalDateTime from,
+        EntityStatus status
+    );
+
     List<Dose> findAllByPrescriptionIdInAndStatus(List<Long> prescriptionIds, EntityStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -57,6 +57,11 @@ public class Dose extends BaseEntity {
         return scheduledAt.isAfter(time);
     }
 
+    /** 기록이 없는 복용에만 묻는다. */
+    public boolean isPendingAt(LocalDateTime now) {
+        return progressStatusAt(now, null) == DoseProgressStatus.PENDING;
+    }
+
     /** 기록이 없으면 {@code recordType}은 null이다. */
     public DoseProgressStatus progressStatusAt(LocalDateTime now, DoseRecordType recordType) {
         requireNonNull(now, "now");
