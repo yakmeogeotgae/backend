@@ -178,6 +178,10 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 
 인자로 넘길 핵심 호출의 결과는 지역 변수로 받아 다음 줄에서 넘긴다. 흐름의 핵심 호출은 서비스, 구현 계층의 `Reader`와 `Manager`, 도메인 행위의 메서드 호출이다. 정적 팩토리 메서드의 호출은 대상이 아니다. 이미 있는 값(변수, 필드)을 넘기는 것도 대상이 아니다. 결과를 바로 `return`하거나 결과에 바로 메서드를 잇는 것은 인자로 넣는 것이 아니다. 예: `MemberResponse.from(memberService.findMember(memberId))`는 `Member member = memberService.findMember(memberId);`로 받은 뒤 `MemberResponse.from(member)`로 넘긴다. `familyRepository.save(Family.create(...))`는 그대로 둔다.
 
+- 작업하는 사람은 응용 계층과 구현 계층에서 흐름의 핵심 호출이나 같은 클래스의 메서드 호출의 결과를 바로 **절대** `return`해서는 안 된다.
+
+반환할 호출의 결과는 지역 변수로 받아 다음 줄에서 반환한다. 결과에 메서드를 이어 반환하는 것(예: `return petReader.findByFamily(familyId).stream()...`)도 대상이다. 리포지토리의 호출, 외부 클라이언트의 호출, 정적 팩토리 메서드의 호출, 빌더의 체이닝은 대상이 아니다. 예: `return petReader.findByFamily(family.getId());`는 `List<Pet> pets = petReader.findByFamily(family.getId());`로 받은 뒤 `return pets;`로 반환한다.
+
 ### 로그 형식
 - 작업하는 사람은 로그의 형식을 `[클래스명] 명사형 설명 - key=value` 하나로 **반드시** 통일해야 한다. 예: `[OrderManager] 주문 - orderId=1, productId=2`.
 
