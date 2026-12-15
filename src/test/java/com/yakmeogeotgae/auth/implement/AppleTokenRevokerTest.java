@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.yakmeogeotgae.auth.FakeAppleAuthorizationClient;
 import com.yakmeogeotgae.auth.FakeAppleAuthorizationClient.Revocation;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;

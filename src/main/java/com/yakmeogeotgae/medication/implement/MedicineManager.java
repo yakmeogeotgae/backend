@@ -2,9 +2,9 @@ package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.MedicineName;
+import com.yakmeogeotgae.medication.dto.command.NewMedicine;
+import com.yakmeogeotgae.medication.dto.command.UpdateMedicine;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
-import com.yakmeogeotgae.medication.input.NewMedicine;
-import com.yakmeogeotgae.medication.input.UpdateMedicine;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;

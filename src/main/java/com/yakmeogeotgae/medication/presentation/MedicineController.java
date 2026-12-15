@@ -2,9 +2,9 @@ package com.yakmeogeotgae.medication.presentation;
 
 import com.yakmeogeotgae.medication.application.MedicineService;
 import com.yakmeogeotgae.medication.domain.Medicine;
-import com.yakmeogeotgae.medication.presentation.dto.MedicineRegisterRequest;
-import com.yakmeogeotgae.medication.presentation.dto.MedicineResponse;
-import com.yakmeogeotgae.medication.presentation.dto.MedicineUpdateRequest;
+import com.yakmeogeotgae.medication.dto.request.MedicineRegisterRequest;
+import com.yakmeogeotgae.medication.dto.request.MedicineUpdateRequest;
+import com.yakmeogeotgae.medication.dto.response.MedicineResponse;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;

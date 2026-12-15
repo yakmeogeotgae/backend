@@ -7,25 +7,25 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
-import com.yakmeogeotgae.medication.application.dto.DailyDoseMark;
-import com.yakmeogeotgae.medication.application.dto.DoseDetail;
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseMark;
 import com.yakmeogeotgae.medication.domain.DoseProgressStatus;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
+import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
+import com.yakmeogeotgae.medication.dto.query.FindDose;
+import com.yakmeogeotgae.medication.dto.query.FindDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DailyDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
+import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary.Recorder;
+import com.yakmeogeotgae.medication.dto.result.DoseWithRecord;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
-import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
-import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary.Recorder;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
-import com.yakmeogeotgae.medication.input.FindDose;
-import com.yakmeogeotgae.medication.input.FindDoseMark;
-import com.yakmeogeotgae.medication.input.NewDoseRecord;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -91,11 +91,11 @@ class DoseServiceTest {
 
         assertThat(doses)
             .extracting(
-                detail -> detail.dose().getId(),
-                detail -> detail.pet().getId(),
-                detail -> detail.prescription().getId(),
-                detail -> detail.medicine().getId(),
-                DoseDetail::progressStatus
+                doseWithRecord -> doseWithRecord.dose().getId(),
+                doseWithRecord -> doseWithRecord.pet().getId(),
+                doseWithRecord -> doseWithRecord.prescription().getId(),
+                doseWithRecord -> doseWithRecord.medicine().getId(),
+                DoseWithRecord::progressStatus
             )
             .containsExactly(
                 tuple(nabisDose, nabi, nabisPrescription, apoquel, DoseProgressStatus.PENDING),
@@ -120,7 +120,7 @@ class DoseServiceTest {
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
 
-        assertThat(doses).extracting(detail -> detail.dose().getId(), DoseDetail::progressStatus)
+        assertThat(doses).extracting(doseWithRecord -> doseWithRecord.dose().getId(), DoseWithRecord::progressStatus)
             .containsExactly(tuple(yesterdays, DoseProgressStatus.MISSED));
     }
 
@@ -146,7 +146,8 @@ class DoseServiceTest {
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(nabi, yesterday));
 
-        assertThat(doses).extracting(detail -> detail.dose().getId(), detail -> detail.pet().getId())
+        assertThat(doses)
+            .extracting(doseWithRecord -> doseWithRecord.dose().getId(), doseWithRecord -> doseWithRecord.pet().getId())
             .containsExactly(tuple(nabisDose, nabi));
     }
 
@@ -200,7 +201,11 @@ class DoseServiceTest {
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, today));
 
         assertThat(doses)
-            .extracting(detail -> detail.dose().getId(), DoseDetail::progressStatus, DoseDetail::record)
+            .extracting(
+                doseWithRecord -> doseWithRecord.dose().getId(),
+                DoseWithRecord::progressStatus,
+                DoseWithRecord::record
+            )
             .containsExactly(
                 tuple(notRecorded.getId(), DoseProgressStatus.PENDING, null),
                 tuple(
@@ -227,7 +232,7 @@ class DoseServiceTest {
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
 
-        assertThat(doses).extracting(DoseDetail::progressStatus)
+        assertThat(doses).extracting(DoseWithRecord::progressStatus)
             .containsExactly(DoseProgressStatus.GIVEN);
     }
 
@@ -249,7 +254,7 @@ class DoseServiceTest {
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
 
         assertThat(doses)
-            .extracting(DoseDetail::progressStatus, DoseDetail::record)
+            .extracting(DoseWithRecord::progressStatus, DoseWithRecord::record)
             .containsExactly(
                 tuple(
                     DoseProgressStatus.SKIPPED,
@@ -417,7 +422,7 @@ class DoseServiceTest {
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, null));
 
-        assertThat(doses).extracting(DoseDetail::progressStatus, DoseDetail::record)
+        assertThat(doses).extracting(DoseWithRecord::progressStatus, DoseWithRecord::record)
             .containsExactly(tuple(DoseProgressStatus.PENDING, null));
     }
 

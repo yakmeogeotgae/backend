@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.auth.implement;
 
 import com.yakmeogeotgae.auth.domain.SocialAccount;
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -41,7 +42,7 @@ public class SocialAccountManager {
         SocialAccount socialAccount = socialAccountRepository.findByMemberId(memberId).orElseThrow();
         socialAccountRepository.delete(socialAccount);
 
-        return new SocialIdentity(socialAccount.getProvider(), socialAccount.getProviderMemberId());
+        return SocialIdentity.of(socialAccount.getProvider(), socialAccount.getProviderMemberId());
     }
 
 }

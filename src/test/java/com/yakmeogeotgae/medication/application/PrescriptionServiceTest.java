@@ -7,18 +7,18 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
 import com.yakmeogeotgae.family.implement.FamilyManager;
-import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.dto.command.NewPrescription;
+import com.yakmeogeotgae.medication.dto.command.NewPrescription.NewDoseTime;
+import com.yakmeogeotgae.medication.dto.command.UpdatePrescription;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionWithMedicine;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
-import com.yakmeogeotgae.medication.input.NewPrescription;
-import com.yakmeogeotgae.medication.input.NewPrescription.NewDoseTime;
-import com.yakmeogeotgae.medication.input.UpdatePrescription;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
@@ -403,10 +403,10 @@ class PrescriptionServiceTest {
         var evening = new DoseTime(LocalTime.of(20, 0), new BigDecimal("1.0"));
         assertThat(prescriptions)
             .extracting(
-                detail -> detail.prescription().getId(),
-                detail -> detail.prescription().getProgressStatus(),
-                detail -> detail.medicine().getId(),
-                PrescriptionDetail::doseTimes
+                prescriptionWithMedicine -> prescriptionWithMedicine.prescription().getId(),
+                prescriptionWithMedicine -> prescriptionWithMedicine.prescription().getProgressStatus(),
+                prescriptionWithMedicine -> prescriptionWithMedicine.medicine().getId(),
+                PrescriptionWithMedicine::doseTimes
             )
             .containsExactlyInAnyOrder(
                 tuple(active, PrescriptionProgressStatus.ACTIVE, apoquel, List.of(morning)),
@@ -431,7 +431,7 @@ class PrescriptionServiceTest {
         var prescriptions = prescriptionService.findPrescriptions(leaderId, familyId, petId);
         var updated = prescriptionService.updatePrescription(leaderId, familyId, petId, updatePrescription(dangling));
 
-        assertThat(prescriptions).extracting(detail -> detail.medicine().getId())
+        assertThat(prescriptions).extracting(prescriptionWithMedicine -> prescriptionWithMedicine.medicine().getId())
             .containsExactlyInAnyOrder(apoquel, heart);
         assertThat(updated.medicine().getId()).isEqualTo(heart);
     }

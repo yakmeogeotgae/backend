@@ -4,12 +4,12 @@ import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.family.domain.FamilyMember;
+import com.yakmeogeotgae.family.dto.command.CheckInviteCode;
+import com.yakmeogeotgae.family.dto.command.JoinFamily;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.implement.InviteAttemptLimitManager;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
-import com.yakmeogeotgae.family.input.CheckInviteCode;
-import com.yakmeogeotgae.family.input.JoinFamily;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;

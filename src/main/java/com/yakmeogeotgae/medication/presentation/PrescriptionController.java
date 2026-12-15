@@ -1,11 +1,11 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import com.yakmeogeotgae.medication.application.PrescriptionService;
-import com.yakmeogeotgae.medication.application.dto.PrescriptionDetail;
-import com.yakmeogeotgae.medication.presentation.dto.PrescriptionCreateRequest;
-import com.yakmeogeotgae.medication.presentation.dto.PrescriptionEndRequest;
-import com.yakmeogeotgae.medication.presentation.dto.PrescriptionResponse;
-import com.yakmeogeotgae.medication.presentation.dto.PrescriptionUpdateRequest;
+import com.yakmeogeotgae.medication.dto.request.PrescriptionCreateRequest;
+import com.yakmeogeotgae.medication.dto.request.PrescriptionEndRequest;
+import com.yakmeogeotgae.medication.dto.request.PrescriptionUpdateRequest;
+import com.yakmeogeotgae.medication.dto.response.PrescriptionResponse;
+import com.yakmeogeotgae.medication.dto.result.PrescriptionWithMedicine;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
@@ -36,7 +36,7 @@ class PrescriptionController extends PrescriptionControllerDocs {
         @PathVariable Long petId,
         @Valid @RequestBody PrescriptionCreateRequest request
     ) {
-        PrescriptionDetail prescription = prescriptionService.prescribe(
+        PrescriptionWithMedicine prescription = prescriptionService.prescribe(
             memberId,
             familyId,
             petId,
@@ -70,7 +70,7 @@ class PrescriptionController extends PrescriptionControllerDocs {
         @PathVariable Long prescriptionId,
         @Valid @RequestBody PrescriptionUpdateRequest request
     ) {
-        PrescriptionDetail prescription = prescriptionService.updatePrescription(
+        PrescriptionWithMedicine prescription = prescriptionService.updatePrescription(
             memberId,
             familyId,
             petId,

@@ -1,8 +1,8 @@
 package com.yakmeogeotgae.member.implement;
 
+import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.SocialAccountManager;
-import com.yakmeogeotgae.auth.implement.SocialIdentity;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.implement.InviteCodeManager;
 import java.util.Map;

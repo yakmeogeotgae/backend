@@ -2,7 +2,7 @@ package com.yakmeogeotgae.member.fixture;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.presentation.dto.MemberSignUpRequest;
+import com.yakmeogeotgae.member.dto.request.MemberSignUpRequest;
 
 public final class MemberSignUpRequestFixture {
 

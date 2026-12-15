@@ -2,8 +2,8 @@ package com.yakmeogeotgae.auth.external;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.dto.result.AppleIdentity;
 import com.yakmeogeotgae.auth.implement.AppleAuthorizationClient;
-import com.yakmeogeotgae.auth.implement.AppleIdentity;
 import com.yakmeogeotgae.auth.implement.SocialTokenClient;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -84,7 +84,7 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
             throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
         }
 
-        return new AppleIdentity(claims.getSubject(), clientId);
+        return AppleIdentity.of(claims.getSubject(), clientId);
     }
 
     @Override

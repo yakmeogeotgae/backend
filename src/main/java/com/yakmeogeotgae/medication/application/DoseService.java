@@ -2,20 +2,20 @@ package com.yakmeogeotgae.medication.application;
 
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
-import com.yakmeogeotgae.medication.application.dto.DailyDoseMark;
-import com.yakmeogeotgae.medication.application.dto.DoseDetail;
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
+import com.yakmeogeotgae.medication.dto.query.FindDose;
+import com.yakmeogeotgae.medication.dto.query.FindDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DailyDoseMark;
+import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
+import com.yakmeogeotgae.medication.dto.result.DoseWithRecord;
 import com.yakmeogeotgae.medication.implement.DoseManager;
 import com.yakmeogeotgae.medication.implement.DoseReader;
 import com.yakmeogeotgae.medication.implement.MedicineReader;
 import com.yakmeogeotgae.medication.implement.PrescriptionReader;
-import com.yakmeogeotgae.medication.implement.dto.DoseRecordSummary;
-import com.yakmeogeotgae.medication.input.FindDose;
-import com.yakmeogeotgae.medication.input.FindDoseMark;
-import com.yakmeogeotgae.medication.input.NewDoseRecord;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.implement.PetReader;
 import java.time.LocalDate;
@@ -41,7 +41,7 @@ public class DoseService {
     private final DoseManager doseManager;
     private final MedicineReader medicineReader;
 
-    public List<DoseDetail> findDoses(Long memberId, Long familyId, FindDose findDose) {
+    public List<DoseWithRecord> findDoses(Long memberId, Long familyId, FindDose findDose) {
         LocalDateTime now = LocalDateTime.now();
         LocalDate date = Objects.requireNonNullElse(findDose.date(), now.toLocalDate());
 
@@ -65,7 +65,7 @@ public class DoseService {
             .toList();
         Map<Long, DoseRecordSummary> records = doseReader.findRecordSummaries(doseIds);
 
-        return DoseDetail.of(doses, pets, prescriptions, medicines, records, now);
+        return DoseWithRecord.of(doses, pets, prescriptions, medicines, records, now);
     }
 
     public List<DailyDoseMark> findDoseMarks(Long memberId, Long familyId, FindDoseMark findDoseMark) {

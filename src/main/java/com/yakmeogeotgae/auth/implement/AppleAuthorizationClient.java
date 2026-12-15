@@ -1,5 +1,7 @@
 package com.yakmeogeotgae.auth.implement;
 
+import com.yakmeogeotgae.auth.dto.result.AppleIdentity;
+
 public interface AppleAuthorizationClient {
 
     /**
