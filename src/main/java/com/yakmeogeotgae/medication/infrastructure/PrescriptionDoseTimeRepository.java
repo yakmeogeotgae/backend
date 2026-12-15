@@ -7,11 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PrescriptionDoseTimeRepository extends JpaRepository<PrescriptionDoseTime, Long> {
 
-    List<PrescriptionDoseTime> findAllByPrescriptionIdAndStatusOrderByDoseTime_TimeAsc(
-        Long prescriptionId,
-        EntityStatus status
-    );
-
     List<PrescriptionDoseTime> findAllByPrescriptionIdInAndStatusOrderByDoseTime_TimeAsc(
         List<Long> prescriptionIds,
         EntityStatus status

@@ -3,9 +3,13 @@ package com.yakmeogeotgae.medication.implement;
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
+import com.yakmeogeotgae.medication.domain.Medicine;
+import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberReader;
 import com.yakmeogeotgae.pet.domain.Pet;
@@ -13,8 +17,8 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,29 +33,33 @@ public class DoseReader {
 
     private final DoseRepository doseRepository;
     private final DoseRecordRepository doseRecordRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final MedicineReader medicineReader;
     private final MemberReader memberReader;
 
-    public List<Dose> findScheduledOn(List<Long> prescriptionIds, LocalDate date) {
-        return doseRepository.findScheduledBetween(
-            prescriptionIds,
-            date.atStartOfDay(),
-            date.plusDays(1).atStartOfDay(),
-            EntityStatus.ACTIVE
-        );
+    /** 종료한 처방의 복용은 찾고 삭제한 처방의 복용은 찾지 않는다. */
+    public List<DoseDetail> findDetailsOn(List<Pet> pets, LocalDate date, LocalDateTime now) {
+        List<Dose> doses = findScheduledBetween(pets, date, date.plusDays(1));
+        List<Long> prescriptionIds = doses.stream()
+            .map(Dose::getPrescriptionId)
+            .distinct()
+            .toList();
+        List<Prescription> prescriptions = prescriptionRepository.findAllById(prescriptionIds);
+        List<Long> medicineIds = prescriptions.stream()
+            .map(Prescription::getMedicineId)
+            .distinct()
+            .toList();
+        List<Medicine> medicines = medicineReader.findPrescribed(medicineIds);
+        Map<Long, DoseRecordSummary> records = findRecordSummaries(doses);
+
+        return DoseDetail.of(doses, pets, prescriptions, medicines, records, now);
     }
 
     /** 종료한 처방의 복용은 찾고 삭제한 처방의 복용은 찾지 않는다. */
     public List<Dose> findScheduledIn(List<Pet> pets, YearMonth month) {
-        List<Long> petIds = pets.stream()
-            .map(Pet::getId)
-            .toList();
+        List<Dose> doses = findScheduledBetween(pets, month.atDay(1), month.plusMonths(1).atDay(1));
 
-        return doseRepository.findScheduledBetweenOfPets(
-            petIds,
-            month.atDay(1).atStartOfDay(),
-            month.plusMonths(1).atDay(1).atStartOfDay(),
-            EntityStatus.ACTIVE
-        );
+        return doses;
     }
 
     /**
@@ -97,8 +105,24 @@ public class DoseReader {
             .collect(Collectors.toMap(DoseRecord::getDoseId, DoseRecord::getType));
     }
 
+    private List<Dose> findScheduledBetween(List<Pet> pets, LocalDate from, LocalDate until) {
+        List<Long> petIds = pets.stream()
+            .map(Pet::getId)
+            .toList();
+
+        return doseRepository.findScheduledBetweenOfPets(
+            petIds,
+            from.atStartOfDay(),
+            until.atStartOfDay(),
+            EntityStatus.ACTIVE
+        );
+    }
+
     /** 기록이 없는 복용은 결과에 없다. */
-    public Map<Long, DoseRecordSummary> findRecordSummaries(Collection<Long> doseIds) {
+    private Map<Long, DoseRecordSummary> findRecordSummaries(List<Dose> doses) {
+        List<Long> doseIds = doses.stream()
+            .map(Dose::getId)
+            .toList();
         List<DoseRecord> records = doseRecordRepository.findAllByDoseIdInAndStatus(doseIds, EntityStatus.ACTIVE);
         List<Long> recorderIds = records.stream()
             .map(DoseRecord::getRecorderId)
