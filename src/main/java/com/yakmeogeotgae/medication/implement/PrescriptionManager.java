@@ -32,6 +32,7 @@ public class PrescriptionManager {
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
     private final DoseRepository doseRepository;
     private final PrescriptionReader prescriptionReader;
+    private final DoseReader doseReader;
     private final DoseManager doseManager;
 
     @Transactional
@@ -87,9 +88,10 @@ public class PrescriptionManager {
     @Transactional
     public void delete(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findOfPet(petId, prescriptionId);
+        boolean recorded = doseReader.existsRecordOfPrescriptions(List.of(prescription.getId()));
         LocalDateTime now = LocalDateTime.now();
 
-        prescription.delete(now);
+        prescription.delete(recorded, now);
         prescriptionDoseTimeRepository
             .findAllByPrescriptionIdAndStatus(prescription.getId(), EntityStatus.ACTIVE)
             .forEach(doseTime -> doseTime.delete(now));
@@ -157,6 +159,8 @@ public class PrescriptionManager {
         List<Long> prescriptionIds = prescriptions.stream()
             .map(Prescription::getId)
             .toList();
+        rejectPetWithRecords(prescriptionIds);
+
         List<PrescriptionDoseTime> doseTimes = prescriptionDoseTimeRepository.findAllByPrescriptionIdInAndStatus(
             prescriptionIds,
             EntityStatus.ACTIVE
@@ -177,6 +181,13 @@ public class PrescriptionManager {
         );
         if (alreadyActive) {
             throw new CustomException(ErrorCode.PRESCRIPTION_ALREADY_ACTIVE);
+        }
+    }
+
+    private void rejectPetWithRecords(List<Long> prescriptionIds) {
+        boolean recorded = doseReader.existsRecordOfPrescriptions(prescriptionIds);
+        if (recorded) {
+            throw new CustomException(ErrorCode.PET_HAS_RECORDS);
         }
     }
 

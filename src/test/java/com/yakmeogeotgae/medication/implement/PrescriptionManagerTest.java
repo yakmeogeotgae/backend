@@ -10,6 +10,8 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseRecord;
+import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
@@ -22,11 +24,14 @@ import com.yakmeogeotgae.medication.dto.command.UpdatePrescription;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.implement.PetManager;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
@@ -44,6 +49,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @IntegrationTest
@@ -59,6 +65,8 @@ class PrescriptionManagerTest {
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
 
     private final DoseRepository doseRepository;
+
+    private final DoseRecordRepository doseRecordRepository;
 
     private final MedicineRepository medicineRepository;
     private final PetManager petManager;
@@ -961,6 +969,195 @@ class PrescriptionManagerTest {
         prescriptionManager.reactivate(petId, prescriptionId);
 
         assertThat(doseRepository.findAll()).isEmpty();
+    }
+
+    @Covers({"172:AC-1", "R-MED-10"})
+    @ParameterizedTest
+    @EnumSource(DoseRecordType.class)
+    void 먹임이나_건너뛰기_기록이_있는_처방을_삭제하면_거절하고_처방과_복용_시각과_복용과_기록이_남는다(DoseRecordType type) {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)).getId();
+        saveRecordedDose(prescriptionId, type);
+
+        assertRejected(
+            () -> prescriptionManager.delete(petId, prescriptionId),
+            ErrorCode.PRESCRIPTION_HAS_RECORDS
+        );
+
+        assertThat(prescriptionRepository.findAll()).extracting(Prescription::isDeleted)
+            .containsExactly(false);
+        assertThat(prescriptionDoseTimeRepository.findAll()).extracting(PrescriptionDoseTime::isDeleted)
+            .containsExactly(false);
+        assertThat(doseRepository.findAll()).extracting(Dose::isDeleted)
+            .containsExactly(false);
+        assertThat(doseRecordRepository.findAll()).extracting(DoseRecord::isDeleted)
+            .containsExactly(false);
+    }
+
+    @Covers("172:AC-2")
+    @Test
+    void 놓친_복용만_있는_처방을_삭제하면_처방과_복용_시각과_복용이_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)).getId();
+        DoseFixture.saveDose(doseRepository, prescriptionId, LocalDateTime.now().minusDays(1));
+
+        prescriptionManager.delete(petId, prescriptionId);
+
+        assertThat(prescriptionRepository.findAll()).extracting(Prescription::isDeleted)
+            .containsExactly(true);
+        assertThat(prescriptionDoseTimeRepository.findAll()).extracting(PrescriptionDoseTime::isDeleted)
+            .containsExactly(true);
+        assertThat(doseRepository.findAll()).extracting(Dose::isDeleted)
+            .containsExactly(true);
+    }
+
+    @Covers("172:AC-3")
+    @Test
+    void 기록을_취소해_남은_기록이_없는_처방을_삭제하면_처방이_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)).getId();
+        saveCanceledDose(prescriptionId);
+
+        prescriptionManager.delete(petId, prescriptionId);
+
+        assertThat(prescriptionRepository.findAll()).extracting(Prescription::isDeleted)
+            .containsExactly(true);
+    }
+
+    @Covers("172:AC-4")
+    @Test
+    void 같은_반려동물의_다른_처방에만_기록이_있으면_처방을_삭제할_때_그_처방만_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var heartMedicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var jointMedicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var heart = prescriptionManager.prescribe(petId, heartMedicineId, dailyPrescription(heartMedicineId)).getId();
+        var joint = prescriptionManager.prescribe(petId, jointMedicineId, dailyPrescription(jointMedicineId)).getId();
+        saveRecordedDose(joint, DoseRecordType.GIVEN);
+
+        prescriptionManager.delete(petId, heart);
+
+        assertThat(prescriptionRepository.findAll())
+            .extracting(Prescription::getId, Prescription::isDeleted)
+            .containsExactlyInAnyOrder(tuple(heart, true), tuple(joint, false));
+    }
+
+    @Covers({"172:AC-5", "R-PET-5"})
+    @ParameterizedTest
+    @EnumSource(DoseRecordType.class)
+    void 먹임이나_건너뛰기_기록이_있는_반려동물을_삭제하면_거절하고_반려동물과_처방과_복용_시각과_복용과_기록이_남는다(DoseRecordType type) {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)).getId();
+        saveRecordedDose(prescriptionId, type);
+
+        assertRejected(() -> petManager.delete(familyId, petId), ErrorCode.PET_HAS_RECORDS);
+
+        assertThat(petRepository.findAll()).extracting(Pet::isDeleted)
+            .containsExactly(false);
+        assertThat(prescriptionRepository.findAll()).extracting(Prescription::isDeleted)
+            .containsExactly(false);
+        assertThat(prescriptionDoseTimeRepository.findAll()).extracting(PrescriptionDoseTime::isDeleted)
+            .containsExactly(false);
+        assertThat(doseRepository.findAll()).extracting(Dose::isDeleted)
+            .containsExactly(false);
+        assertThat(doseRecordRepository.findAll()).extracting(DoseRecord::isDeleted)
+            .containsExactly(false);
+    }
+
+    @Covers({"172:AC-6", "R-PET-5"})
+    @Test
+    void 종료한_처방에만_기록이_있는_반려동물을_삭제하면_거절하고_반려동물과_모든_처방이_남는다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var heartMedicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var jointMedicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        prescriptionManager.prescribe(petId, heartMedicineId, dailyPrescription(heartMedicineId));
+        var ended = prescriptionManager.prescribe(petId, jointMedicineId, dailyPrescription(jointMedicineId)).getId();
+        saveRecordedDose(ended, DoseRecordType.GIVEN);
+        prescriptionManager.end(petId, ended);
+
+        assertRejected(() -> petManager.delete(familyId, petId), ErrorCode.PET_HAS_RECORDS);
+
+        assertThat(petRepository.findAll()).extracting(Pet::isDeleted)
+            .containsExactly(false);
+        assertThat(prescriptionRepository.findAll()).extracting(Prescription::isDeleted)
+            .containsExactly(false, false);
+    }
+
+    @Covers("172:AC-7")
+    @Test
+    void 놓친_복용만_있는_반려동물을_삭제하면_반려동물과_처방과_복용_시각과_복용이_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)).getId();
+        DoseFixture.saveDose(doseRepository, prescriptionId, LocalDateTime.now().minusDays(1));
+
+        petManager.delete(familyId, petId);
+
+        assertThat(petRepository.findAll()).extracting(Pet::isDeleted)
+            .containsExactly(true);
+        assertThat(prescriptionRepository.findAll()).extracting(Prescription::isDeleted)
+            .containsExactly(true);
+        assertThat(prescriptionDoseTimeRepository.findAll()).extracting(PrescriptionDoseTime::isDeleted)
+            .containsExactly(true);
+        assertThat(doseRepository.findAll()).extracting(Dose::isDeleted)
+            .containsExactly(true);
+    }
+
+    @Covers("172:AC-8")
+    @Test
+    void 기록을_취소해_남은_기록이_없는_반려동물을_삭제하면_반려동물이_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = prescriptionManager.prescribe(petId, medicineId, dailyPrescription(medicineId)).getId();
+        saveCanceledDose(prescriptionId);
+
+        petManager.delete(familyId, petId);
+
+        assertThat(petRepository.findAll()).extracting(Pet::isDeleted)
+            .containsExactly(true);
+    }
+
+    @Covers("172:AC-9")
+    @Test
+    void 같은_가족의_다른_반려동물에게만_기록이_있으면_반려동물을_삭제할_때_그_반려동물만_삭제_상태가_된다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        prescriptionManager.prescribe(bori, medicineId, dailyPrescription(medicineId));
+        var nabis = prescriptionManager.prescribe(nabi, medicineId, dailyPrescription(medicineId)).getId();
+        saveRecordedDose(nabis, DoseRecordType.GIVEN);
+
+        petManager.delete(familyId, bori);
+
+        assertThat(petRepository.findAll())
+            .extracting(Pet::getId, Pet::isDeleted)
+            .containsExactlyInAnyOrder(tuple(bori, true), tuple(nabi, false));
+    }
+
+    private void saveRecordedDose(Long prescriptionId, DoseRecordType type) {
+        var dose = DoseFixture.saveDose(doseRepository, prescriptionId, LocalDateTime.now());
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        doseRecordRepository.saveAndFlush(dose.record(recorderId, type, null, dose.getScheduledAt()));
+    }
+
+    private void saveCanceledDose(Long prescriptionId) {
+        var dose = DoseFixture.saveDose(doseRepository, prescriptionId, LocalDateTime.now());
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        var record = DoseFixture.saveRecord(doseRecordRepository, dose, recorderId);
+        dose.cancelRecord(record, recorderId, dose.getScheduledAt());
+        doseRecordRepository.saveAndFlush(record);
     }
 
     private void saveDose(Long prescriptionId) {

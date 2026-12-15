@@ -34,11 +34,13 @@ public enum ErrorCode {
     FAMILY_NEXT_LEADER_REQUIRED    (HttpStatus.CONFLICT, "다음 가족장을 골라야 탈퇴할 수 있습니다.", LogLevel.INFO),
 
     PET_NAME_DUPLICATED            (HttpStatus.CONFLICT, "같은 이름의 반려동물이 이미 있습니다.", LogLevel.INFO),
+    PET_HAS_RECORDS                (HttpStatus.CONFLICT, "먹임이나 건너뛰기 기록이 있는 반려동물은 삭제할 수 없습니다.", LogLevel.INFO),
 
     MEDICINE_NAME_DUPLICATED       (HttpStatus.CONFLICT, "같은 이름의 약이 이미 있습니다.", LogLevel.INFO),
     MEDICINE_ALREADY_PRESCRIBED    (HttpStatus.CONFLICT, "처방한 적이 있는 약은 삭제하거나 이름과 단위를 바꿀 수 없습니다.", LogLevel.INFO),
 
     PRESCRIPTION_ALREADY_ACTIVE    (HttpStatus.CONFLICT, "이 반려동물에게 같은 약의 처방이 이미 있습니다.", LogLevel.INFO),
+    PRESCRIPTION_HAS_RECORDS       (HttpStatus.CONFLICT, "먹임이나 건너뛰기 기록이 있는 처방은 삭제할 수 없습니다.", LogLevel.INFO),
 
     DOSE_RECORD_NOT_OPEN           (HttpStatus.CONFLICT, "아직 기록할 수 없는 복용입니다. 예정 시각 1시간 전부터 기록할 수 있습니다.", LogLevel.INFO),
     DOSE_RECORD_CLOSED             (HttpStatus.CONFLICT, "기록할 수 있는 시간이 지난 복용입니다.", LogLevel.INFO),

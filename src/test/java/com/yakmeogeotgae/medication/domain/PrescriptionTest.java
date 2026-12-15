@@ -1,9 +1,11 @@
 package com.yakmeogeotgae.medication.domain;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -295,6 +297,28 @@ class PrescriptionTest {
         var prescription = Prescription.prescribe(7L, 3L, rule, List.of(EIGHT_ONE), TODAY, null, TODAY);
 
         assertThat(prescription.isDoseDay(TODAY.plusDays(1))).isFalse();
+    }
+
+    @Covers({"172:AC-1", "R-MED-10"})
+    @Test
+    void 기록이_있는_처방을_삭제하면_거절하고_삭제_상태가_되지_않는다() {
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
+
+        assertRejected(
+            () -> prescription.delete(true, TODAY.atTime(9, 0)),
+            ErrorCode.PRESCRIPTION_HAS_RECORDS
+        );
+        assertThat(prescription.isDeleted()).isFalse();
+    }
+
+    @Covers({"172:AC-2", "R-MED-10"})
+    @Test
+    void 기록이_없는_처방을_삭제하면_삭제_상태가_된다() {
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
+
+        prescription.delete(false, TODAY.atTime(9, 0));
+
+        assertThat(prescription.isDeleted()).isTrue();
     }
 
     private Prescription endedWithEndDate(LocalDate endDate) {

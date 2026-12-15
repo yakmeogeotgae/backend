@@ -81,11 +81,12 @@ public abstract class PrescriptionControllerDocs {
 
     @Operation(summary = "처방 삭제", description = """
         요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 반려동물(`petId`)에게 잘못 건 처방(`prescriptionId`)을 삭제한다. 가족의 구성원이면 가족장이 아니어도 한다.
-        처방의 복용 시각도 함께 삭제한다. 삭제한 뒤에는 같은 약을 같은 반려동물에게 다시 걸 수 있다. 응답의 `data`는 `null`이다.
+        처방의 복용 시각과 복용도 함께 삭제한다. 삭제한 뒤에는 같은 약을 같은 반려동물에게 다시 걸 수 있다. 응답의 `data`는 `null`이다.
 
         - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
         - 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이거나 별로 보낸 반려동물이면 DEFAULT_NOT_FOUND(404)다.
         - 처방이 없거나 이미 삭제했거나 경로의 반려동물의 처방이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 처방에 먹임이나 건너뛰기 기록이 있으면 PRESCRIPTION_HAS_RECORDS(409)이고, 처방은 삭제되지 않는다. 취소한 기록은 세지 않는다. 놓친 복용만 있으면 삭제한다.
         - 가족 id, 반려동물 id, 처방 id가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
