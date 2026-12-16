@@ -80,8 +80,9 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
     );
 
     @Query("""
-        SELECT dose FROM Dose dose
+        SELECT dose AS dose, pet AS pet, medicine AS medicine FROM Dose dose
         JOIN Prescription prescription ON prescription.id = dose.prescriptionId
+        JOIN Medicine medicine ON medicine.id = prescription.medicineId
         JOIN Pet pet ON pet.id = prescription.petId
         JOIN Family family ON family.id = pet.familyId
         WHERE dose.scheduledAt IN :scheduledAts
@@ -97,7 +98,7 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
           )
         ORDER BY dose.scheduledAt, dose.id
         """)
-    List<Dose> findUnrecordedScheduledAt(
+    List<DoseWithPetAndMedicine> findUnrecordedScheduledAt(
         List<LocalDateTime> scheduledAts,
         PrescriptionProgressStatus progressStatus,
         EntityStatus status

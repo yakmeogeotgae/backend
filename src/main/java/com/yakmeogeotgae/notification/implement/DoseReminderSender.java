@@ -4,7 +4,6 @@ import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.domain.DoseProgressStatus;
 import com.yakmeogeotgae.medication.dto.result.DoseToRemind;
-import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.notification.domain.Notification;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +24,7 @@ public class DoseReminderSender {
     @Async
     public void send(Long familyId, List<DoseToRemind> doses) {
         Family family = familyReader.find(familyId);
-        List<Long> receiverIds = familyReader.findMembers(family.getId())
-            .stream()
-            .map(Member::getId)
-            .toList();
+        List<Long> receiverIds = familyReader.findMemberIds(family.getId());
         Notification notification = createNotification(family, doses);
 
         notificationSender.send(receiverIds, notification);

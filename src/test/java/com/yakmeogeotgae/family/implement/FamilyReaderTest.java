@@ -119,6 +119,24 @@ class FamilyReaderTest {
             .containsExactly(leaderId);
     }
 
+    @Test
+    void 구성원의_id를_찾으면_그_가족의_구성원인_회원만_있고_내보낸_회원과_탈퇴한_회원과_다른_가족의_회원은_없다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var family = saveFamily(leaderId);
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
+        saveRemovedMember(family.getId(), MemberFixture.saveMember(memberRepository).getId());
+        var withdrawn = MemberFixture.saveMember(memberRepository);
+        FamilyMemberRows.insert(jdbcTemplate, family.getId(), withdrawn.getId());
+        withdrawn.withdraw(LocalDateTime.now());
+        memberRepository.saveAndFlush(withdrawn);
+        saveFamily(MemberFixture.saveMember(memberRepository).getId());
+
+        var memberIds = familyReader.findMemberIds(family.getId());
+
+        assertThat(memberIds).containsExactlyInAnyOrder(leaderId, memberId);
+    }
+
     @Covers({"60:AC-6", "R-FAMILY-8", "108:AC-6", "109:AC-5", "130:AC-4"})
     @Test
     void 가족장이_아닌_구성원이_관리할_가족을_찾으면_권한이_없다고_거절한다() {
