@@ -51,6 +51,13 @@ class MdcFilterTest {
         assertThat(MDC.get("traceId")).isNull();
     }
 
+    @Test
+    void 요청을_처리하며_넣고_지우지_않은_값도_스레드에_남지_않는다() {
+        mvcTester.get().uri("/v1/samples/mdc").exchange();
+
+        assertThat(MDC.get("leftover")).isNull();
+    }
+
     private static List<String> traceIdsIn(CapturedOutput output) {
         return SAMPLE_LOG.matcher(output.getOut())
             .results()
@@ -66,6 +73,13 @@ class MdcFilterTest {
         ApiResponse<Void> writeLogs() {
             log.info("[SampleController] 시작");
             log.info("[SampleController] 끝");
+
+            return ApiResponse.success();
+        }
+
+        @GetMapping("/samples/mdc")
+        ApiResponse<Void> leaveMdc() {
+            MDC.put("leftover", "value");
 
             return ApiResponse.success();
         }

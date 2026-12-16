@@ -14,7 +14,7 @@
 ## 구조
 | 패키지 | 클래스 | 하는 일 |
 |---|---|---|
-| `shared/logging` | `MdcFilter` | 가장 먼저 실행하는 필터. 요청마다 `traceId`를 만들어 MDC에 넣고, 끝나면 지운다 |
+| `shared/logging` | `MdcFilter` | 가장 먼저 실행하는 필터. 요청마다 `traceId`를 만들어 MDC에 넣고, 끝나면 MDC를 모두 비운다 |
 | `shared/logging` | `MdcTaskDecorator` | 맡긴 스레드의 MDC를 작업을 실행하는 스레드에 넣고, 끝나면 앞의 것으로 되돌린다 |
 | `shared/error` | `AsyncExceptionHandler` | `AsyncUncaughtExceptionHandler`. `CustomException`은 `ErrorCode`의 로그 수준, 그 밖은 `ERROR`다 |
 | `shared/config` | `AsyncConfig` | `AsyncConfigurer`. 실행기와 예외 핸들러를 등록한다 |

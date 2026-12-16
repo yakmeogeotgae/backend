@@ -31,7 +31,8 @@ class MdcFilter extends OncePerRequestFilter {
         try {
             filterChain.doFilter(request, response);
         } finally {
-            MDC.remove(TRACE_ID);
+            // 요청을 처리하며 넣은 다른 값도 남지 않게 모두 비운다.
+            MDC.clear();
         }
     }
 
