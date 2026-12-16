@@ -6,9 +6,12 @@ import com.yakmeogeotgae.medication.dto.result.DoseToNudge;
 import com.yakmeogeotgae.medication.implement.DoseReader;
 import com.yakmeogeotgae.notification.domain.Nudge;
 import com.yakmeogeotgae.notification.dto.command.NewNudge;
+import com.yakmeogeotgae.notification.dto.result.ReceiverToNudge;
 import com.yakmeogeotgae.notification.implement.NudgeManager;
 import com.yakmeogeotgae.notification.implement.NudgeNotifier;
+import com.yakmeogeotgae.notification.implement.NudgeReader;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,7 @@ public class NudgeService {
 
     private final FamilyReader familyReader;
     private final DoseReader doseReader;
+    private final NudgeReader nudgeReader;
     private final NudgeManager nudgeManager;
     private final NudgeNotifier nudgeNotifier;
 
@@ -33,6 +37,15 @@ public class NudgeService {
         nudgeNotifier.notifyNudge(dose, memberId, newNudge);
 
         log.info("[NudgeService] 잔소리 보내기 - nudgeId={}, doseId={}, memberId={}", nudge.getId(), doseId, memberId);
+    }
+
+    public List<ReceiverToNudge> findReceivers(Long memberId, Long familyId) {
+        LocalDateTime now = LocalDateTime.now();
+
+        Family family = familyReader.findAsMember(familyId, memberId);
+        List<ReceiverToNudge> receivers = nudgeReader.findReceivers(family.getId(), memberId, now);
+
+        return receivers;
     }
 
 }

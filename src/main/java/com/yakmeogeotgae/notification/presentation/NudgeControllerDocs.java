@@ -1,10 +1,12 @@
 package com.yakmeogeotgae.notification.presentation;
 
 import com.yakmeogeotgae.notification.dto.request.NudgeSendRequest;
+import com.yakmeogeotgae.notification.dto.result.ReceiverToNudge;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 
 @Tag(name = "Nudge", description = "잔소리")
 public abstract class NudgeControllerDocs {
@@ -35,6 +37,21 @@ public abstract class NudgeControllerDocs {
         @Parameter(description = "가족 id", example = "1") Long familyId,
         @Parameter(description = "복용 id", example = "41") Long doseId,
         NudgeSendRequest request
+    );
+
+    @Operation(summary = "잔소리 받을 사람 목록", description = """
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)에서 잔소리를 받을 구성원을 본다. 가족의 구성원이면 가족장이 아니어도 한다.
+        구성원마다 회원 id, 닉네임, 프로필 아이콘을 알려 준다. 요청한 회원은 목록에 없다. 다른 구성원이 없으면 빈 목록이다. 목록의 순서는 보장하지 않는다.
+        이 가족에서 잔소리를 받은 지 10분이 지나지 않은 구성원에게는 다시 보낼 수 있는 시각(`availableAt`)이 있다. 없으면 지금 보낼 수 있다. 다른 가족에서 받은 잔소리는 세지 않는다.
+        잔소리를 보낼 수 있는 복용인지는 확인하지 않는다. 목록을 본 뒤 다른 구성원이 먼저 보냈으면, 보낼 때 NUDGE_RECEIVER_WAITING(429)이다.
+
+        - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
+        - 가족 id가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
+        - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<List<ReceiverToNudge>> findReceivers(
+        Long memberId,
+        @Parameter(description = "가족 id", example = "1") Long familyId
     );
 
 }

@@ -3,6 +3,7 @@ package com.yakmeogeotgae.notification.presentation;
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
 import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -12,6 +13,7 @@ import com.yakmeogeotgae.notification.application.NudgeService;
 import com.yakmeogeotgae.notification.domain.NudgePhrase;
 import com.yakmeogeotgae.notification.dto.command.NewNudge;
 import com.yakmeogeotgae.notification.dto.request.NudgeSendRequest;
+import com.yakmeogeotgae.notification.dto.result.ReceiverToNudge;
 import com.yakmeogeotgae.notification.dto.result.WaitingReceiver;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
@@ -90,6 +92,30 @@ class NudgeControllerTest {
             .hasPathSatisfying("$.error.data[0].memberId", v -> v.assertThat().isEqualTo(5))
             .hasPathSatisfying("$.error.data[0].nickname", v -> v.assertThat().isEqualTo("아빠"))
             .hasPathSatisfying("$.error.data[0].availableAt", v -> v.assertThat().isEqualTo("2026-12-17T08:15:00"));
+    }
+
+    @Covers({"197:AC-1", "197:AC-2"})
+    @Test
+    void 받을_구성원을_보면_경로의_가족을_넘기고_대기_중인_구성원에게만_다시_보낼_수_있는_시각을_알려_준다() {
+        var sister = new ReceiverToNudge(4L, "누나", "ICON_1", null);
+        var father = new ReceiverToNudge(5L, "아빠", "ICON_3", LocalDateTime.of(2026, 12, 17, 8, 15));
+        given(nudgeService.findReceivers(7L, 1L)).willReturn(List.of(sister, father));
+
+        assertThat(
+            mvcTester.get()
+                .uri("/v1/families/1/nudge-receivers")
+                .with(accessTokenOf(tokenIssuer, 7L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
+            .hasPathSatisfying("$.data[0].memberId", v -> v.assertThat().isEqualTo(4))
+            .hasPathSatisfying("$.data[0].nickname", v -> v.assertThat().isEqualTo("누나"))
+            .hasPathSatisfying("$.data[0].profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .doesNotHavePath("$.data[0].availableAt")
+            .hasPathSatisfying("$.data[1].memberId", v -> v.assertThat().isEqualTo(5))
+            .hasPathSatisfying("$.data[1].availableAt", v -> v.assertThat().isEqualTo("2026-12-17T08:15:00"));
     }
 
     private MvcTestResult sendNudge(String body) {
