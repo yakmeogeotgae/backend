@@ -3,10 +3,12 @@ package com.yakmeogeotgae.notification;
 import com.yakmeogeotgae.notification.implement.PushClient;
 import com.yakmeogeotgae.shared.AsyncTasks;
 import java.util.List;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.task.TaskDecorator;
 import org.springframework.test.context.ContextConfigurationAttributes;
 import org.springframework.test.context.ContextCustomizer;
 import org.springframework.test.context.ContextCustomizerFactory;
@@ -50,7 +52,25 @@ class FakePushClientContextCustomizerFactory implements ContextCustomizerFactory
                 registry.removeBeanDefinition(name);
             }
             beanFactory.registerSingleton("fakePushClient", new FakePushClient());
-            beanFactory.registerSingleton("asyncTasks", new AsyncTasks());
+            AsyncTasks asyncTasks = new AsyncTasks();
+            beanFactory.registerSingleton("asyncTasks", asyncTasks);
+            beanFactory.addBeanPostProcessor(countTasks(asyncTasks));
+        }
+
+        /** 실행기가 쓰는 데코레이터를 감싸, 실행기에 맡긴 일을 모두 센다. */
+        private static BeanPostProcessor countTasks(AsyncTasks asyncTasks) {
+            return new BeanPostProcessor() {
+
+                @Override
+                public Object postProcessAfterInitialization(Object bean, String beanName) {
+                    if (bean instanceof TaskDecorator decorator) {
+                        return (TaskDecorator) task -> asyncTasks.decorate(decorator.decorate(task));
+                    }
+
+                    return bean;
+                }
+
+            };
         }
 
     }

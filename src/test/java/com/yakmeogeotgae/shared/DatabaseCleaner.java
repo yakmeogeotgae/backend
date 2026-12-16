@@ -16,6 +16,11 @@ public class DatabaseCleaner implements BeforeEachCallback {
     public void beforeEach(ExtensionContext context) throws SQLException {
         DataSource dataSource = SpringExtension.getApplicationContext(context)
             .getBean(DataSource.class);
+        clean(dataSource);
+    }
+
+    /** JUnit 확장이 닿지 않는, 테스트가 직접 띄운 앱의 DB를 비울 때 쓴다. */
+    public static void clean(DataSource dataSource) throws SQLException {
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
         // Flyway의 이력은 스키마의 일부라 남긴다.
         List<String> tables = jdbcTemplate.queryForList(

@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.notification.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
@@ -31,11 +32,15 @@ import com.yakmeogeotgae.shared.IntegrationTest;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.slf4j.MDC;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @IntegrationTest
@@ -48,6 +53,7 @@ class DoseGivenNotifierTest {
     private final FamilyReader familyReader;
     private final FakePushClient pushClient;
     private final AsyncTasks asyncTasks;
+    private final ThreadPoolTaskExecutor notificationExecutor;
     private final DoseRepository doseRepository;
     private final DoseRecordRepository doseRecordRepository;
     private final PrescriptionRepository prescriptionRepository;
@@ -120,7 +126,7 @@ class DoseGivenNotifierTest {
             .satisfies(push -> assertThat(push.fcmTokens()).containsExactly("mother-phone"));
     }
 
-    @Covers("194:AC-10")
+    @Covers({"194:AC-10", "202:AC-6"})
     @Test
     void 알림을_보내지_못해도_기록은_남고_로그를_남긴다(CapturedOutput output) {
         var sisterId = signUp("누나", "sister-phone");
@@ -133,7 +139,60 @@ class DoseGivenNotifierTest {
 
         asyncTasks.awaitAll();
         assertThat(doseRecordRepository.count()).isOne();
-        assertThat(output).contains("[DoseGivenNotifier] 완료 알림 실패 - doseId=" + doseId);
+        assertThat(output.getOut().lines())
+            .filteredOn(line -> line.contains("비동기 작업 실패"))
+            .singleElement(STRING)
+            .contains("ERROR", "DoseGivenNotifier", "doseId=" + doseId);
+    }
+
+    @Covers("202:AC-9")
+    @Test
+    void 완료_알림의_로그에_먹임을_기록한_요청의_추적_id가_보인다(CapturedOutput output) {
+        var sisterId = signUp("누나", "sister-phone");
+        var familyId = createFamily(sisterId, "우리 가족");
+        familyManager.join(familyId, signUp("엄마", "mother-phone"));
+        var doseId = saveDose(familyId, "콩이", "넥스가드");
+        pushClient.fail();
+
+        try (var ignored = MDC.putCloseable("traceId", "trace-of-request")) {
+            recordGiven(sisterId, familyId, doseId);
+        }
+
+        asyncTasks.awaitAll();
+        assertThat(output.getOut().lines())
+            .filteredOn(line -> line.contains("비동기 작업 실패"))
+            .singleElement(STRING)
+            .contains("[trace-of-request]");
+    }
+
+    @Covers("202:AC-2")
+    @Test
+    void 대기열이_가득_차면_기록은_남고_알림은_버려지고_로그를_남긴다(CapturedOutput output) throws Exception {
+        var sisterId = signUp("누나", "sister-phone");
+        var familyId = createFamily(sisterId, "우리 가족");
+        familyManager.join(familyId, signUp("엄마", "mother-phone"));
+        var doseId = saveDose(familyId, "콩이", "넥스가드");
+        var release = new CountDownLatch(1);
+        var running = new CountDownLatch(10);
+        for (int i = 0; i < 10; i++) {
+            notificationExecutor.submit(() -> {
+                running.countDown();
+                return release.await(10, TimeUnit.SECONDS);
+            });
+        }
+        running.await(10, TimeUnit.SECONDS);
+        for (int i = 0; i < 100; i++) {
+            notificationExecutor.submit(() -> release.await(10, TimeUnit.SECONDS));
+        }
+
+        recordGiven(sisterId, familyId, doseId);
+
+        asyncTasks.forgetDiscarded();
+        release.countDown();
+        asyncTasks.awaitAll();
+        assertThat(doseRecordRepository.count()).isOne();
+        assertThat(pushClient.pushes()).isEmpty();
+        assertThat(output).containsOnlyOnce("알림 작업 버림");
     }
 
     @Covers("194:AC-11")
