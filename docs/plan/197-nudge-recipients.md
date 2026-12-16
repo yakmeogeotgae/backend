@@ -16,6 +16,7 @@
 | 표현 | `NudgeController.findReceivers(memberId, familyId)`, `NudgeControllerDocs`의 같은 메서드 |
 | 응용 | `NudgeService.findReceivers(memberId, familyId)` |
 | 구현 | `NudgeReader.findReceivers(familyId, senderId, now)` |
+| 도메인 | `Member.isSameAs(memberId)` |
 | DTO | 결과 `ReceiverToNudge(memberId, nickname, profileIcon, availableAt)`. 대기 중이 아니면 `availableAt`이 `null`이다. 응답과 필드가 같아 그대로 응답한다 |
 
 `NudgeService.findReceivers`의 순서:
@@ -24,7 +25,7 @@
 3. `NudgeReader.findReceivers`로 받을 구성원을 찾는다
 
 `NudgeReader.findReceivers`의 순서:
-1. `FamilyReader.findMembers`로 구성원을 찾고, 보내는 회원을 뺀다
+1. `FamilyReader.findMembers`로 구성원을 찾고, `Member.isSameAs`로 보내는 회원을 뺀다
 2. 같은 클래스의 `findWaitingReceivers`로 그중 대기 중인 구성원을 찾는다
 3. 구성원마다 `ReceiverToNudge`를 만든다
 

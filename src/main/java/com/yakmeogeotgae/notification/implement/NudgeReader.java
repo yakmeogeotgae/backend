@@ -27,7 +27,7 @@ public class NudgeReader {
     public List<ReceiverToNudge> findReceivers(Long familyId, Long senderId, LocalDateTime now) {
         List<Member> members = familyReader.findMembers(familyId)
             .stream()
-            .filter(member -> !member.getId().equals(senderId))
+            .filter(member -> !member.isSameAs(senderId))
             .toList();
         List<Long> memberIds = members.stream()
             .map(Member::getId)

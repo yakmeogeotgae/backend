@@ -37,6 +37,10 @@ public class Member extends BaseEntity {
         return member;
     }
 
+    public boolean isSameAs(Long memberId) {
+        return getId().equals(memberId);
+    }
+
     public void changeNickname(Nickname nickname) {
         this.nickname = requireNonNull(nickname, "nickname");
     }

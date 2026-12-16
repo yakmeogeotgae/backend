@@ -57,6 +57,16 @@ class MemberTest {
         assertThat(member.getDeletedAt()).isEqualTo(now);
     }
 
+    @Test
+    void 회원_id가_자기_것일_때만_같은_회원이다() {
+        Member member = MemberFixture.member()
+            .id(7L)
+            .create();
+
+        assertThat(member.isSameAs(7L)).isTrue();
+        assertThat(member.isSameAs(8L)).isFalse();
+    }
+
     private Member member() {
         return MemberFixture.member()
             .nickname("콩이 누나")
