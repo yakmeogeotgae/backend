@@ -2,6 +2,7 @@ package com.yakmeogeotgae.notification.application;
 
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
@@ -21,6 +22,7 @@ import com.yakmeogeotgae.notification.FakePushClient;
 import com.yakmeogeotgae.notification.domain.DeviceToken;
 import com.yakmeogeotgae.notification.domain.NudgePhrase;
 import com.yakmeogeotgae.notification.dto.command.NewNudge;
+import com.yakmeogeotgae.notification.dto.result.ReceiverToNudge;
 import com.yakmeogeotgae.notification.infrastructure.DeviceTokenRepository;
 import com.yakmeogeotgae.notification.infrastructure.NudgeRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
@@ -171,6 +173,32 @@ class NudgeServiceTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    @Covers({"197:AC-1", "197:AC-2"})
+    @Test
+    void 잔소리를_보낸_뒤_다른_구성원이_받을_구성원을_보면_자신은_없고_받은_구성원에게만_다시_보낼_수_있는_시각이_있다() {
+        var sisterId = signUp("sister-phone");
+        var motherId = signUp("mother-phone");
+        var fatherId = signUp("father-phone");
+        var familyId = createFamily(sisterId, motherId, fatherId);
+        var doseId = saveDose(familyId);
+        nudgeService.sendNudge(sisterId, familyId, doseId, nudgeTo(fatherId));
+        var sentAt = nudgeRepository.findAll().getFirst().getSentAt();
+
+        var receivers = nudgeService.findReceivers(motherId, familyId);
+
+        assertThat(receivers).extracting(ReceiverToNudge::memberId, ReceiverToNudge::availableAt)
+            .containsExactlyInAnyOrder(tuple(sisterId, null), tuple(fatherId, sentAt.plusMinutes(10)));
+    }
+
+    @Covers("197:AC-6")
+    @Test
+    void 구성원이_아닌_회원이_받을_구성원을_보면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = createFamily(signUp("sister-phone"));
+        var strangerId = signUp("stranger-phone");
+
+        assertRejected(() -> nudgeService.findReceivers(strangerId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     private static NewNudge nudgeTo(Long... receiverIds) {
