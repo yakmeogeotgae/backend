@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseGiven;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Prescription;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,7 @@ public class DoseManager {
     private final DoseRecordRepository doseRecordRepository;
     private final PrescriptionReader prescriptionReader;
     private final DoseReader doseReader;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void scheduleToday() {
@@ -74,6 +77,9 @@ public class DoseManager {
         }
 
         DoseRecord saved = doseRecordRepository.save(doseRecord);
+        if (saved.isGiven()) {
+            eventPublisher.publishEvent(new DoseGiven(saved.getDoseId(), saved.getRecorderId()));
+        }
 
         return saved;
     }

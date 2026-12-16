@@ -7,12 +7,14 @@ import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
+import com.yakmeogeotgae.medication.dto.result.GivenDose;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberReader;
 import com.yakmeogeotgae.pet.domain.Pet;
+import com.yakmeogeotgae.pet.implement.PetReader;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -35,6 +37,7 @@ public class DoseReader {
     private final DoseRecordRepository doseRecordRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final MedicineReader medicineReader;
+    private final PetReader petReader;
     private final MemberReader memberReader;
 
     /** 종료한 처방의 복용은 찾고 삭제한 처방의 복용은 찾지 않는다. */
@@ -68,6 +71,16 @@ public class DoseReader {
     public Dose findToChangeRecord(Long familyId, Long doseId) {
         return doseRepository.findForUpdateInFamily(doseId, familyId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
+    /** 알림에 쓸 값을 찾는다. 기록을 취소했거나 처방을 삭제했어도 찾는다. */
+    public GivenDose findGiven(Long doseId) {
+        Dose dose = doseRepository.findById(doseId).orElseThrow();
+        Prescription prescription = prescriptionRepository.findById(dose.getPrescriptionId()).orElseThrow();
+        Pet pet = petReader.findPrescribed(prescription.getPetId());
+        Medicine medicine = medicineReader.findPrescribed(prescription.getMedicineId());
+
+        return GivenDose.of(pet, medicine);
     }
 
     public boolean existsRecordOfPrescriptions(List<Long> prescriptionIds) {

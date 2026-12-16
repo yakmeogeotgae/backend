@@ -56,6 +56,10 @@ public class DoseRecord extends BaseEntity {
         return doseRecord;
     }
 
+    public boolean isGiven() {
+        return type == DoseRecordType.GIVEN;
+    }
+
     void cancel(Long memberId, LocalDateTime now) {
         if (!recorderId.equals(memberId)) {
             throw new CustomException(ErrorCode.DEFAULT_FORBIDDEN);

@@ -1,0 +1,117 @@
+package com.yakmeogeotgae.notification.external;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.google.firebase.FirebaseApp;
+import com.yakmeogeotgae.notification.FakeFcmServer;
+import com.yakmeogeotgae.notification.domain.Notification;
+import com.yakmeogeotgae.shared.Covers;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.test.json.JsonContent;
+
+@ExtendWith(OutputCaptureExtension.class)
+class FirebaseClientTest {
+
+    private static final Notification NOTIFICATION = Notification.doseGiven(3L, "우리 가족", "누나", "콩이", "넥스가드");
+
+    private FakeFcmServer fcm;
+
+    @BeforeEach
+    void startFcm() {
+        fcm = new FakeFcmServer();
+    }
+
+    /** SDK는 앱을 이름마다 하나만 만들게 해, 만든 앱을 지워야 다음 테스트가 만든다. */
+    @AfterEach
+    void stopFcm() {
+        FirebaseApp.getInstance().delete();
+        fcm.close();
+    }
+
+    @Covers("194:AC-1")
+    @Test
+    void 알림을_보내면_FCM이_제목과_본문과_종류와_가족_id를_받는다() {
+        var unusable = client(Duration.ofSeconds(3)).send(NOTIFICATION, List.of("mother-phone"));
+
+        assertThat(unusable).isEmpty();
+        assertThat(fcm.requests()).singleElement().satisfies(request -> {
+            assertThat(request.authorization()).startsWith("Bearer ");
+            assertThat(new JsonContent(request.body())).extractingPath("$.message")
+                .isEqualTo(
+                    Map.of(
+                        "token",
+                        "mother-phone",
+                        "notification",
+                        Map.of("title", "우리 가족", "body", "누나님께서 콩이의 약을 먹였어요 (넥스가드)"),
+                        "data",
+                        Map.of("type", "DOSE_GIVEN", "familyId", "3")
+                    )
+                );
+        });
+    }
+
+    @Covers({"194:AC-12", "R-NOTI-11"})
+    @Test
+    void FCM이_더는_쓸_수_없다고_답한_기기_토큰만_돌려주고_다른_기기에는_보낸다(CapturedOutput output) {
+        fcm.reject("old-phone", 404, "NOT_FOUND", "UNREGISTERED");
+
+        var unusable = client(Duration.ofSeconds(3)).send(NOTIFICATION, List.of("old-phone", "mother-phone"));
+
+        assertThat(unusable).containsExactly("old-phone");
+        assertThat(fcm.requests()).hasSize(2);
+        assertThat(output).contains("UNREGISTERED=1").doesNotContain("old-phone");
+    }
+
+    @Covers({"194:AC-10", "194:AC-13"})
+    @ParameterizedTest
+    @CsvSource({
+        "400, INVALID_ARGUMENT, INVALID_ARGUMENT",
+        "500, INTERNAL, INTERNAL",
+    })
+    void FCM이_다른_오류로_답한_기기_토큰은_돌려주지_않고_오류_코드와_수만_로그에_남긴다(
+        int status,
+        String code,
+        String fcmErrorCode,
+        CapturedOutput output
+    ) {
+        fcm.reject("phone-1", status, code, fcmErrorCode);
+        fcm.reject("phone-2", status, code, fcmErrorCode);
+
+        var unusable = client(Duration.ofSeconds(3)).send(NOTIFICATION, List.of("phone-1", "phone-2"));
+
+        assertThat(unusable).isEmpty();
+        assertThat(output).contains("[FirebaseClient] 알림 발송 실패 - ")
+            .contains(fcmErrorCode + "=2")
+            .doesNotContain("phone-1", "phone-2");
+    }
+
+    @Covers({"194:AC-10", "194:AC-13"})
+    @Test
+    void FCM이_제한_시간_안에_답하지_않으면_기다리지_않고_로그를_남긴다(CapturedOutput output) {
+        fcm.hang("mother-phone");
+
+        var unusable = client(Duration.ofMillis(300)).send(NOTIFICATION, List.of("mother-phone"));
+
+        assertThat(unusable).isEmpty();
+        assertThat(output).contains("[FirebaseClient] 알림 발송 실패 - ").doesNotContain("mother-phone");
+    }
+
+    private FirebaseClient client(Duration timeout) {
+        var options = FirebaseClient.optionsOf(new FirebaseProperties(fcm.credentials(), timeout))
+            .setHttpTransport(fcm.transport())
+            .build();
+
+        return new FirebaseClient(options);
+    }
+
+}

@@ -30,6 +30,9 @@ apple:
   team-id: ${APPLE_TEAM_ID:}
   key-id: ${APPLE_KEY_ID:}
   private-key: ${APPLE_PRIVATE_KEY:}
+# 푸시를 보내는 Firebase 서비스 계정 키 JSON 파일의 내용. 환경 변수 FIREBASE_CREDENTIALS로만 받고, 없거나 읽지 못하면 앱이 시작하지 못한다.
+firebase:
+  credentials: ${FIREBASE_CREDENTIALS:}
 # API 문서는 기본으로 닫는다. 볼 곳에서만 API_DOCS_ENABLED=true로 켠다.
 springdoc:
   api-docs:

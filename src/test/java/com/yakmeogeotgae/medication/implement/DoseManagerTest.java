@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.medication.implement;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -8,6 +9,7 @@ import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.DoseGiven;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.DoseTime;
@@ -45,8 +47,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 
 @IntegrationTest
+@RecordApplicationEvents
 @RequiredArgsConstructor
 class DoseManagerTest {
 
@@ -357,6 +362,62 @@ class DoseManagerTest {
                     )
                 );
             });
+    }
+
+    @Covers({"194:AC-1", "194:AC-4"})
+    @ParameterizedTest
+    @CsvSource({
+        "2026-12-14T07:55",
+        "2026-12-14T10:00",
+    })
+    void 먹임을_기록하면_놓친_복용이어도_먹였다고_한_번_알린다(LocalDateTime now, ApplicationEvents events) {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+
+        doseManager.record(dose, recorderId, DoseRecordType.GIVEN, null, now);
+
+        assertThat(events.stream(DoseGiven.class)).containsExactly(new DoseGiven(dose.getId(), recorderId));
+    }
+
+    @Covers("194:AC-6")
+    @Test
+    void 건너뛰기를_기록하면_먹였다고_알리지_않는다(ApplicationEvents events) {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+
+        doseManager.record(dose, recorderId, DoseRecordType.SKIPPED, null, LocalDateTime.of(2026, 12, 14, 8, 0));
+
+        assertThat(events.stream(DoseGiven.class)).isEmpty();
+    }
+
+    @Covers("194:AC-6")
+    @Test
+    void 먹임_기록을_취소하면_먹였다고_알리지_않는다(ApplicationEvents events) {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        DoseFixture.saveRecord(doseRecordRepository, dose, recorderId);
+        var familyId = familyRepository.findAll()
+            .getFirst()
+            .getId();
+
+        doseManager.cancelRecord(familyId, dose.getId(), recorderId, LocalDateTime.of(2026, 12, 14, 8, 5));
+
+        assertThat(events.stream(DoseGiven.class)).isEmpty();
+    }
+
+    @Covers("194:AC-7")
+    @Test
+    void 이미_기록이_있는_복용에_먹임을_기록해_거절하면_먹였다고_알리지_않는다(ApplicationEvents events) {
+        var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        DoseFixture.saveRecord(doseRecordRepository, dose, recorderId);
+        var now = LocalDateTime.of(2026, 12, 14, 8, 5);
+
+        assertRejected(
+            () -> doseManager.record(dose, recorderId, DoseRecordType.GIVEN, null, now),
+            ErrorCode.DOSE_ALREADY_RECORDED
+        );
+        assertThat(events.stream(DoseGiven.class)).isEmpty();
     }
 
     @Covers("162:AC-3")

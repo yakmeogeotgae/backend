@@ -8,6 +8,7 @@ import com.yakmeogeotgae.notification.domain.DeviceToken;
 import com.yakmeogeotgae.notification.infrastructure.DeviceTokenRepository;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -36,6 +37,11 @@ public class DeviceTokenManager {
     @Transactional
     public void deleteOfRefreshToken(RefreshTokenEnded refreshTokenEnded) {
         deviceTokenRepository.deleteByRefreshTokenId(refreshTokenEnded.refreshTokenId());
+    }
+
+    @Transactional
+    public void deleteUnusable(List<String> fcmTokens) {
+        deviceTokenRepository.deleteAllByFcmTokens(fcmTokens);
     }
 
 }
