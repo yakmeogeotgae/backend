@@ -50,3 +50,5 @@
 - R-NOTI-2: 먹였거나 건너뛴 복용의 미복용 알림은 보내지 않는다 (`policy/notification.md` NOTI-2 미복용 알림)
 - R-NOTI-7: 미복용 알림은 가족과 시각이 같은 것끼리만 묶는다 (`policy/notification.md` NOTI-13 미복용 알림 묶기)
 - R-NOTI-8: 새 구성원 알림은 가족장에게만 간다 (`policy/notification.md` NOTI-5 새 구성원 알림)
+- R-NOTI-12: 종료한 처방의 복용에는 미복용 알림을 보내지 않는다 (티켓 담당자의 결정, #195)
+- R-NOTI-13: 놓침이 되는 때에 이미 기록할 수 없는 복용에는 놓침의 미복용 알림을 보내지 않는다 (`policy/notification.md` NOTI-2 미복용 알림, 티켓 담당자의 결정, #195)
