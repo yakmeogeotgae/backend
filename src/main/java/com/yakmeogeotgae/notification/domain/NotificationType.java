@@ -4,5 +4,6 @@ package com.yakmeogeotgae.notification.domain;
 public enum NotificationType {
     DOSE_GIVEN,
     DOSE_DUE,
-    DOSE_MISSED
+    DOSE_MISSED,
+    NUDGE
 }

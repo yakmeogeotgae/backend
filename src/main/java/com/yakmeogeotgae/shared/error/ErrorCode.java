@@ -46,6 +46,11 @@ public enum ErrorCode {
     DOSE_RECORD_CLOSED             (HttpStatus.CONFLICT, "기록할 수 있는 시간이 지난 복용입니다.", LogLevel.INFO),
     DOSE_ALREADY_RECORDED          (HttpStatus.CONFLICT, "이미 기록한 복용입니다.", LogLevel.INFO),
 
+    NUDGE_PRESCRIPTION_ENDED       (HttpStatus.CONFLICT, "종료한 처방의 복용에는 잔소리를 보낼 수 없습니다.", LogLevel.INFO),
+    NUDGE_NOT_OPEN                 (HttpStatus.CONFLICT, "아직 잔소리를 보낼 수 없는 복용입니다. 예정 시각부터 보낼 수 있습니다.", LogLevel.INFO),
+    NUDGE_CLOSED                   (HttpStatus.CONFLICT, "잔소리를 보낼 수 있는 시간이 지난 복용입니다.", LogLevel.INFO),
+    NUDGE_RECEIVER_WAITING         (HttpStatus.TOO_MANY_REQUESTS, "잔소리를 받은 지 10분이 지나지 않은 구성원이 있습니다.", LogLevel.INFO),
+
     // @formatter:on
     ;
 
