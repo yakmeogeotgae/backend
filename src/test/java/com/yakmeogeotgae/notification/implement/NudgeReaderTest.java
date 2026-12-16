@@ -76,6 +76,21 @@ class NudgeReaderTest {
         assertThat(waiting).isEmpty();
     }
 
+    @Covers("R-NOTI-5")
+    @Test
+    void 대기가_끝나기_직전에_찾는_사이_잔소리를_다시_받은_구성원은_나중_잔소리의_다시_보낼_수_있는_시각으로_한_번만_있다() {
+        var familyId = saveFamily();
+        var sisterId = saveMember("누나");
+        var fatherId = saveMember("아빠");
+        saveNudge(familyId, sisterId, fatherId, SENT_AT);
+        saveNudge(familyId, sisterId, fatherId, SENT_AT.plusMinutes(10));
+
+        var waiting = nudgeReader
+            .findWaitingReceivers(familyId, List.of(fatherId), SENT_AT.plusMinutes(10).minusSeconds(1));
+
+        assertThat(waiting).containsExactly(new WaitingReceiver(fatherId, "아빠", SENT_AT.plusMinutes(20)));
+    }
+
     @Covers({"196:AC-21", "197:AC-4", "R-NOTI-5"})
     @Test
     void 다른_가족에서_잔소리를_받은_구성원은_이_가족에서_대기_중이_아니다() {
