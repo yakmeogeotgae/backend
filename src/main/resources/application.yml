@@ -39,3 +39,7 @@ springdoc:
     enabled: ${API_DOCS_ENABLED:false}
   swagger-ui:
     enabled: ${API_DOCS_ENABLED:false}
+# 요청의 추적 id를 로그마다 보인다. 요청이 아닌 곳(시작, 스케줄 작업)의 로그에는 SYSTEM이 보인다.
+logging:
+  pattern:
+    correlation: "[%X{traceId:-SYSTEM}] "
