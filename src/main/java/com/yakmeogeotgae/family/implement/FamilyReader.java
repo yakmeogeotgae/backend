@@ -60,6 +60,12 @@ public class FamilyReader {
         return members;
     }
 
+    public List<Long> findMemberIds(Long familyId) {
+        List<Long> memberIds = familyMemberRepository.findMemberIds(familyId, EntityStatus.ACTIVE);
+
+        return memberIds;
+    }
+
     public List<Member> findBannedMembers(Long familyId) {
         List<Member> members = familyMemberRepository.findMembersByBanned(familyId, true, EntityStatus.ACTIVE);
 

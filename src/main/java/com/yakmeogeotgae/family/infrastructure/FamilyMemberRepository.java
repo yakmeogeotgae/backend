@@ -38,6 +38,15 @@ public interface FamilyMemberRepository extends JpaRepository<FamilyMember, Long
         """)
     List<Member> findMembers(Long familyId, EntityStatus status);
 
+    @Query("""
+        SELECT member.id FROM Member member
+        JOIN FamilyMember familyMember ON familyMember.memberId = member.id
+        WHERE familyMember.familyId = :familyId
+          AND familyMember.status = :status
+          AND member.status = :status
+        """)
+    List<Long> findMemberIds(Long familyId, EntityStatus status);
+
     /** 내보낸 구성원의 기록은 삭제 상태로 남아 회원의 상태만 본다. */
     @Query("""
         SELECT member FROM Member member

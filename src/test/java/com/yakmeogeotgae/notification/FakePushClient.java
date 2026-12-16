@@ -17,6 +17,7 @@ public final class FakePushClient implements PushClient {
 
     private final List<Push> pushes = new CopyOnWriteArrayList<>();
     private final Set<String> unusableTokens = ConcurrentHashMap.newKeySet();
+    private final Set<String> failingTokens = ConcurrentHashMap.newKeySet();
     private volatile CountDownLatch response = new CountDownLatch(0);
     private volatile boolean failing;
 
@@ -27,6 +28,11 @@ public final class FakePushClient implements PushClient {
 
     public void fail() {
         this.failing = true;
+    }
+
+    /** 이 기기가 있는 발송만 실패하게 한다. */
+    public void failFor(String fcmToken) {
+        failingTokens.add(fcmToken);
     }
 
     /** {@link #respond()}를 부를 때까지 답하지 않는다. */
@@ -47,13 +53,14 @@ public final class FakePushClient implements PushClient {
         respond();
         pushes.clear();
         unusableTokens.clear();
+        failingTokens.clear();
         failing = false;
     }
 
     @Override
     public List<String> send(Notification notification, List<String> fcmTokens) {
         waitForResponse();
-        if (failing) {
+        if (failing || fcmTokens.stream().anyMatch(failingTokens::contains)) {
             throw new IllegalStateException("FCM을 쓸 수 없다");
         }
         pushes.add(new Push(notification, List.copyOf(fcmTokens)));

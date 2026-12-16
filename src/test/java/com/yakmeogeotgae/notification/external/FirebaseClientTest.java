@@ -6,7 +6,9 @@ import com.google.firebase.FirebaseApp;
 import com.yakmeogeotgae.notification.FakeFcmServer;
 import com.yakmeogeotgae.notification.domain.Notification;
 import com.yakmeogeotgae.shared.Covers;
+import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -23,6 +25,8 @@ import org.springframework.test.json.JsonContent;
 class FirebaseClientTest {
 
     private static final Notification NOTIFICATION = Notification.doseGiven(3L, "우리 가족", "누나", "콩이", "넥스가드");
+
+    private static final LocalDateTime SCHEDULED_AT = LocalDateTime.of(2026, 12, 17, 8, 0);
 
     private FakeFcmServer fcm;
 
@@ -58,6 +62,46 @@ class FirebaseClientTest {
                     )
                 );
         });
+    }
+
+    @Covers("195:AC-1")
+    @Test
+    void 먹일_복용이_하나인_알림을_보내면_FCM이_예정_시각과_복용_id도_문자열로_받는다() {
+        var notification = Notification
+            .doseDue(3L, "우리 가족", SCHEDULED_AT, 41L, "콩이", "넥스가드", BigDecimal.ONE, "정");
+
+        client(Duration.ofSeconds(3)).send(notification, List.of("mother-phone"));
+
+        assertThat(fcm.requests()).singleElement()
+            .satisfies(
+                request -> assertThat(new JsonContent(request.body())).extractingPath("$.message.data")
+                    .isEqualTo(
+                        Map.of(
+                            "type",
+                            "DOSE_DUE",
+                            "familyId",
+                            "3",
+                            "scheduledAt",
+                            "2026-12-17T08:00:00",
+                            "doseId",
+                            "41"
+                        )
+                    )
+            );
+    }
+
+    @Covers({"195:AC-2", "195:AC-5"})
+    @Test
+    void 복용_여럿을_묶은_알림을_보내면_FCM이_받는_데이터에_복용_id가_없다() {
+        var notification = Notification.dosesMissed(3L, "우리 가족", SCHEDULED_AT, 3);
+
+        client(Duration.ofSeconds(3)).send(notification, List.of("mother-phone"));
+
+        assertThat(fcm.requests()).singleElement()
+            .satisfies(
+                request -> assertThat(new JsonContent(request.body())).extractingPath("$.message.data")
+                    .isEqualTo(Map.of("type", "DOSE_MISSED", "familyId", "3", "scheduledAt", "2026-12-17T08:00:00"))
+            );
     }
 
     @Covers({"194:AC-12", "R-NOTI-11"})

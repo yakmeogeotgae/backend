@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.medication.infrastructure;
 
 import com.yakmeogeotgae.medication.domain.Dose;
+import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
@@ -75,6 +76,31 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
     List<Dose> findUnrecordedScheduledFrom(
         List<Long> prescriptionIds,
         LocalDateTime from,
+        EntityStatus status
+    );
+
+    @Query("""
+        SELECT dose AS dose, pet AS pet, medicine AS medicine FROM Dose dose
+        JOIN Prescription prescription ON prescription.id = dose.prescriptionId
+        JOIN Medicine medicine ON medicine.id = prescription.medicineId
+        JOIN Pet pet ON pet.id = prescription.petId
+        JOIN Family family ON family.id = pet.familyId
+        WHERE dose.scheduledAt IN :scheduledAts
+          AND prescription.progressStatus = :progressStatus
+          AND dose.status = :status
+          AND prescription.status = :status
+          AND pet.status = :status
+          AND family.status = :status
+          AND NOT EXISTS (
+              SELECT doseRecord.id FROM DoseRecord doseRecord
+              WHERE doseRecord.doseId = dose.id
+                AND doseRecord.status = :status
+          )
+        ORDER BY dose.scheduledAt, dose.id
+        """)
+    List<DoseWithPetAndMedicine> findUnrecordedScheduledAt(
+        List<LocalDateTime> scheduledAts,
+        PrescriptionProgressStatus progressStatus,
         EntityStatus status
     );
 

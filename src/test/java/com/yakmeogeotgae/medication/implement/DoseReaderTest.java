@@ -9,9 +9,11 @@ import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseProgressStatus;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
+import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary.Recorder;
+import com.yakmeogeotgae.medication.dto.result.DoseToRemind;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -23,18 +25,22 @@ import com.yakmeogeotgae.member.domain.Nickname;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.pet.domain.PetSentToStar;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -45,6 +51,7 @@ class DoseReaderTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 14);
 
     private final DoseReader doseReader;
+    private final PrescriptionManager prescriptionManager;
     private final DoseRepository doseRepository;
     private final DoseRecordRepository doseRecordRepository;
     private final TransactionTemplate transactionTemplate;
@@ -400,6 +407,180 @@ class DoseReaderTest {
         var exists = doseReader.existsRecordOfPrescriptions(List.of(bori));
 
         assertThat(exists).isFalse();
+    }
+
+    @Covers({"195:AC-1", "195:AC-5", "195:AC-7"})
+    @Test
+    void 알릴_복용을_찾으면_지금이_예정_시각인_복용과_놓침이_되는_복용이_알림에_쓸_값과_함께_있다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var otherFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var nexgard = medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(familyId)
+                .name("넥스가드")
+                .unit(DoseUnit.TABLET)
+                .create()
+        ).getId();
+        var syrup = medicineRepository.saveAndFlush(
+            MedicineFixture.medicine()
+                .familyId(otherFamilyId)
+                .name("기침약")
+                .unit(DoseUnit.ML)
+                .create()
+        ).getId();
+        var kongi = savePrescription(familyId, nexgard, "콩이");
+        var nabi = savePrescription(otherFamilyId, syrup, "나비");
+        var missed = DoseFixture.saveDose(doseRepository, kongi, DATE.atTime(8, 0)).getId();
+        var due = doseRepository.saveAndFlush(
+            DoseFixture.dose()
+                .prescriptionId(nabi)
+                .scheduledAt(DATE.atTime(9, 1))
+                .amount(new BigDecimal("0.5"))
+                .create()
+        ).getId();
+        DoseFixture.saveDose(doseRepository, kongi, DATE.atTime(8, 1));
+        DoseFixture.saveDose(doseRepository, kongi, DATE.atTime(9, 0));
+
+        var doses = doseReader.findToRemind(DATE.atTime(9, 1, 20));
+
+        assertThat(doses)
+            .extracting(
+                DoseToRemind::doseId,
+                DoseToRemind::familyId,
+                DoseToRemind::scheduledAt,
+                DoseToRemind::progressStatus,
+                DoseToRemind::petName,
+                DoseToRemind::medicineName,
+                DoseToRemind::amount,
+                DoseToRemind::unit
+            )
+            .containsExactly(
+                tuple(
+                    missed,
+                    familyId,
+                    DATE.atTime(8, 0),
+                    DoseProgressStatus.MISSED,
+                    "콩이",
+                    "넥스가드",
+                    new BigDecimal("1.0"),
+                    "정"
+                ),
+                tuple(
+                    due,
+                    otherFamilyId,
+                    DATE.atTime(9, 1),
+                    DoseProgressStatus.PENDING,
+                    "나비",
+                    "기침약",
+                    new BigDecimal("0.5"),
+                    "ml"
+                )
+            );
+    }
+
+    @Covers({"195:AC-3", "195:AC-8", "195:AC-9", "R-NOTI-2"})
+    @ParameterizedTest
+    @EnumSource(DoseRecordType.class)
+    void 먹였거나_건너뛴_복용은_예정_시각과_놓침이_되는_때에_알릴_복용에_없고_기록이_없거나_취소한_복용만_있다(DoseRecordType type) {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var recorderId = MemberFixture.saveMember(memberRepository).getId();
+        var recorded = DoseFixture.saveDose(
+            doseRepository,
+            savePrescription(familyId, medicineId, "보리"),
+            DATE.atTime(8, 0)
+        );
+        var canceled = DoseFixture.saveDose(
+            doseRepository,
+            savePrescription(familyId, medicineId, "나비"),
+            DATE.atTime(8, 0)
+        );
+        var notRecorded = DoseFixture.saveDose(
+            doseRepository,
+            savePrescription(familyId, medicineId, "콩이"),
+            DATE.atTime(8, 0)
+        );
+        doseRecordRepository.saveAndFlush(recorded.record(recorderId, type, null, DATE.atTime(7, 30)));
+        var canceledRecord = canceled.record(recorderId, type, null, DATE.atTime(7, 30));
+        canceled.cancelRecord(canceledRecord, recorderId, DATE.atTime(7, 40));
+        doseRecordRepository.saveAndFlush(canceledRecord);
+
+        var due = doseReader.findToRemind(DATE.atTime(8, 0));
+        var missed = doseReader.findToRemind(DATE.atTime(9, 1));
+
+        assertThat(due).extracting(DoseToRemind::doseId)
+            .containsExactly(canceled.getId(), notRecorded.getId());
+        assertThat(missed).extracting(DoseToRemind::doseId)
+            .containsExactly(canceled.getId(), notRecorded.getId());
+    }
+
+    @Covers({"195:AC-10", "195:AC-11", "R-NOTI-12"})
+    @Test
+    void 종료한_처방의_복용은_알릴_복용에_없다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescription = PrescriptionFixture.prescription()
+            .petId(PetFixture.savePet(petRepository, familyId, "보리").getId())
+            .medicineId(medicineId)
+            .create();
+        prescription.end(DATE.atTime(8, 30));
+        var prescriptionId = prescriptionRepository.saveAndFlush(prescription).getId();
+        DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(8, 0));
+
+        var doses = doseReader.findToRemind(DATE.atTime(9, 1));
+
+        assertThat(doses).isEmpty();
+    }
+
+    @Covers("195:AC-12")
+    @ParameterizedTest
+    @CsvSource({"07:30, 08:00", "08:30, 09:01"})
+    void 예정_시각이_되기_전이나_놓침이_되기_전에_별로_보낸_반려동물의_복용은_알릴_복용에_없다(LocalTime sentToStarAt, LocalTime now) {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리");
+        var boris = PrescriptionFixture.savePrescription(prescriptionRepository, bori.getId(), medicineId).getId();
+        var nabis = savePrescription(familyId, medicineId, "나비");
+        DoseFixture.saveDose(doseRepository, boris, DATE.atTime(8, 0));
+        var nabisDose = DoseFixture.saveDose(doseRepository, nabis, DATE.atTime(8, 0)).getId();
+
+        prescriptionManager.endAllOfPet(new PetSentToStar(bori.getId(), DATE.atTime(sentToStarAt)));
+
+        var doses = doseReader.findToRemind(DATE.atTime(now));
+        assertThat(doses).extracting(DoseToRemind::doseId)
+            .containsExactly(nabisDose);
+    }
+
+    @Test
+    void 삭제한_복용이나_삭제한_처방이나_삭제한_가족의_복용은_알릴_복용에_없다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var deletedDose = DoseFixture.dose()
+            .prescriptionId(savePrescription(familyId, medicineId, "보리"))
+            .scheduledAt(DATE.atTime(8, 0))
+            .create();
+        deletedDose.delete(DATE.atTime(7, 0));
+        doseRepository.saveAndFlush(deletedDose);
+        var deletedPrescription = PrescriptionFixture.prescription()
+            .petId(PetFixture.savePet(petRepository, familyId, "나비").getId())
+            .medicineId(medicineId)
+            .create();
+        deletedPrescription.delete(DATE.atTime(7, 0));
+        var deletedPrescriptionId = prescriptionRepository.saveAndFlush(deletedPrescription).getId();
+        DoseFixture.saveDose(doseRepository, deletedPrescriptionId, DATE.atTime(8, 0));
+        var deletedFamily = FamilyFixture.saveFamily(memberRepository, familyRepository);
+        var othersMedicineId = MedicineFixture.saveMedicine(medicineRepository, deletedFamily.getId()).getId();
+        DoseFixture.saveDose(
+            doseRepository,
+            savePrescription(deletedFamily.getId(), othersMedicineId, "초코"),
+            DATE.atTime(8, 0)
+        );
+        deletedFamily.delete(DATE.atTime(7, 0));
+        familyRepository.saveAndFlush(deletedFamily);
+
+        var doses = doseReader.findToRemind(DATE.atTime(8, 0));
+
+        assertThat(doses).isEmpty();
     }
 
     /** 복용은 저장한 처방을 가리켜야 한다. CI의 PostgreSQL에는 복용에서 처방으로 가는 외래 키가 있다. */
