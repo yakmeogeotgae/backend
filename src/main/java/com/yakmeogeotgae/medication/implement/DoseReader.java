@@ -8,14 +8,17 @@ import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
+import com.yakmeogeotgae.medication.dto.result.DoseToNudge;
 import com.yakmeogeotgae.medication.dto.result.DoseToRemind;
 import com.yakmeogeotgae.medication.dto.result.GivenDose;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
+import com.yakmeogeotgae.medication.infrastructure.DoseWithPetAndPrescription;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.implement.MemberReader;
 import com.yakmeogeotgae.pet.domain.Pet;
+import com.yakmeogeotgae.pet.domain.PetLifeStatus;
 import com.yakmeogeotgae.pet.implement.PetReader;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
@@ -95,6 +98,18 @@ public class DoseReader {
             .toList();
 
         return doses;
+    }
+
+    /** 별로 보낸 반려동물의 복용은 찾지 않는다. 기록이 있거나 처방을 종료한 복용은 찾는다. */
+    public DoseToNudge findToNudge(Long familyId, Long doseId) {
+        DoseWithPetAndPrescription found = doseRepository
+            .findInFamilyByPetLifeStatus(doseId, familyId, PetLifeStatus.WITH_FAMILY, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+        DoseRecordSummary record = findPreviousRecord(doseId)
+            .map(this::findRecordSummary)
+            .orElse(null);
+
+        return DoseToNudge.of(found.getDose(), found.getPet(), found.getPrescription(), record);
     }
 
     public boolean existsRecordOfPrescriptions(List<Long> prescriptionIds) {
