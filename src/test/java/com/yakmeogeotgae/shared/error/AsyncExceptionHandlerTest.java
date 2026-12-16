@@ -35,7 +35,7 @@ class AsyncExceptionHandlerTest {
     @Covers("202:AC-4")
     @ParameterizedTest
     @CsvSource({"DEFAULT_NOT_FOUND, INFO", "DEFAULT_FORBIDDEN, WARN", "DEFAULT_INTERNAL_ERROR, ERROR"})
-    void 작업이_공통_예외로_실패하면_작업과_인자와_예외가_오류_코드의_로그_수준으로_한_번_남는다(
+    void 작업이_공통_예외로_실패하면_작업과_오류_코드와_인자와_예외가_오류_코드의_로그_수준으로_한_번_남는다(
         ErrorCode errorCode,
         String level
     ) throws Exception {
@@ -43,7 +43,7 @@ class AsyncExceptionHandlerTest {
 
         assertThat(handlerLogs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.toLevel(level));
-            assertThat(event.getFormattedMessage()).contains("SampleTasks.send", "[7, 콩이]");
+            assertThat(event.getFormattedMessage()).contains("SampleTasks.send", "code=" + errorCode.name(), "[7, 콩이]");
             assertThat(event.getThrowableProxy().getMessage()).isEqualTo(errorCode.getMessage());
         });
     }

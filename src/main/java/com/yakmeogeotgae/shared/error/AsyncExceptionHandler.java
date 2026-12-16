@@ -16,22 +16,23 @@ public class AsyncExceptionHandler implements AsyncUncaughtExceptionHandler {
 
     @Override
     public void handleUncaughtException(@NonNull Throwable ex, @NonNull Method method, @Nullable Object... params) {
-        log.atLevel(levelOf(ex))
-            .setCause(ex)
-            .log(
-                "[AsyncExceptionHandler] 비동기 작업 실패 - task={}.{}, args={}",
-                method.getDeclaringClass().getSimpleName(),
-                method.getName(),
-                Arrays.toString(params)
-            );
-    }
+        String task = method.getDeclaringClass().getSimpleName() + "." + method.getName();
+        String args = Arrays.toString(params);
 
-    private static Level levelOf(Throwable ex) {
         if (ex instanceof CustomException customException) {
-            return Level.valueOf(customException.getErrorCode().getLogLevel().name());
+            ErrorCode errorCode = customException.getErrorCode();
+            log.atLevel(Level.valueOf(errorCode.getLogLevel().name()))
+                .setCause(ex)
+                .log(
+                    "[AsyncExceptionHandler] 비동기 작업 실패 - task={}, code={}, args={}",
+                    task,
+                    errorCode.name(),
+                    args
+                );
+            return;
         }
 
-        return Level.ERROR;
+        log.error("[AsyncExceptionHandler] 비동기 작업 실패 - task={}, args={}", task, args, ex);
     }
 
 }
