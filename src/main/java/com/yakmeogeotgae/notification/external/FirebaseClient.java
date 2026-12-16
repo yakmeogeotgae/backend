@@ -10,6 +10,8 @@ import com.google.firebase.messaging.MulticastMessage;
 import com.google.firebase.messaging.SendResponse;
 import com.yakmeogeotgae.notification.domain.Notification;
 import com.yakmeogeotgae.notification.implement.PushClient;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -55,8 +57,7 @@ public class FirebaseClient implements PushClient {
                     .setBody(notification.body())
                     .build()
             )
-            .putData("type", notification.type().name())
-            .putData("familyId", notification.familyId().toString())
+            .putAllData(dataOf(notification))
             .addAllTokens(fcmTokens)
             .build();
 
@@ -68,6 +69,21 @@ public class FirebaseClient implements PushClient {
             .filter(index -> isUnregistered(responses.get(index)))
             .mapToObj(fcmTokens::get)
             .toList();
+    }
+
+    private static Map<String, String> dataOf(Notification notification) {
+        Map<String, String> data = new HashMap<>();
+        data.put("type", notification.type().name());
+        data.put("familyId", notification.familyId().toString());
+        if (notification.scheduledAt() != null) {
+            // toString()은 0초를 빼고 쓴다.
+            data.put("scheduledAt", notification.scheduledAt().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+        }
+        if (notification.doseId() != null) {
+            data.put("doseId", notification.doseId().toString());
+        }
+
+        return data;
     }
 
     /** 기기마다의 실패는 예외가 아니라 응답으로 온다. */

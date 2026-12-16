@@ -5,8 +5,10 @@ import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Medicine;
 import com.yakmeogeotgae.medication.domain.Prescription;
+import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.medication.dto.result.DoseDetail;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
+import com.yakmeogeotgae.medication.dto.result.DoseToRemind;
 import com.yakmeogeotgae.medication.dto.result.GivenDose;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
@@ -81,6 +83,33 @@ public class DoseReader {
         Medicine medicine = medicineReader.findPrescribed(prescription.getMedicineId());
 
         return GivenDose.of(pet, medicine);
+    }
+
+    /** 지금이 예정 시각이거나 놓침이 되는 때인 복용을 모든 가족에서 찾는다. 기록이 있거나 처방을 종료한 복용은 찾지 않는다. */
+    public List<DoseToRemind> findToRemind(LocalDateTime now) {
+        List<LocalDateTime> scheduledAts = Dose.scheduledAtsToRemind(now);
+        List<Dose> doses = doseRepository.findUnrecordedScheduledAt(
+            scheduledAts,
+            PrescriptionProgressStatus.ACTIVE,
+            EntityStatus.ACTIVE
+        );
+        List<Long> prescriptionIds = doses.stream()
+            .map(Dose::getPrescriptionId)
+            .distinct()
+            .toList();
+        List<Prescription> prescriptions = prescriptionRepository.findAllById(prescriptionIds);
+        List<Long> petIds = prescriptions.stream()
+            .map(Prescription::getPetId)
+            .distinct()
+            .toList();
+        List<Pet> pets = petReader.findPrescribed(petIds);
+        List<Long> medicineIds = prescriptions.stream()
+            .map(Prescription::getMedicineId)
+            .distinct()
+            .toList();
+        List<Medicine> medicines = medicineReader.findPrescribed(medicineIds);
+
+        return DoseToRemind.of(doses, prescriptions, pets, medicines, now);
     }
 
     public boolean existsRecordOfPrescriptions(List<Long> prescriptionIds) {

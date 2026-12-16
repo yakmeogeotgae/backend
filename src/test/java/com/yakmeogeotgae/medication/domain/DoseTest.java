@@ -253,6 +253,33 @@ class DoseTest {
         assertThat(scheduledAfter).isEqualTo(expected);
     }
 
+    @Covers({"195:AC-4", "195:AC-5", "195:AC-6", "R-MED-16", "R-NOTI-13"})
+    @ParameterizedTest
+    @CsvSource(textBlock = """
+        2026-12-14T08:00, 2026-12-14T07:59:59, false
+        2026-12-14T08:00, 2026-12-14T08:00:00, true
+        2026-12-14T08:00, 2026-12-14T08:00:59, true
+        2026-12-14T08:00, 2026-12-14T08:01:00, false
+        2026-12-14T08:00, 2026-12-14T09:00:59, false
+        2026-12-14T08:00, 2026-12-14T09:01:00, true
+        2026-12-14T08:00, 2026-12-14T09:01:59, true
+        2026-12-14T08:00, 2026-12-14T09:02:00, false
+        2026-12-14T22:58, 2026-12-14T23:59:00, true
+        2026-12-14T22:59, 2026-12-14T22:59:00, true
+        2026-12-14T22:59, 2026-12-15T00:00:00, false
+        2026-12-14T23:00, 2026-12-15T00:01:00, false
+        2026-12-15T00:00, 2026-12-15T00:00:20, true
+        """)
+    void 예정_시각의_1분과_기록을_마감하기_전에_놓침이_되는_1분에만_그_예정_시각의_복용을_알린다(
+        LocalDateTime scheduledAt,
+        LocalDateTime now,
+        boolean expected
+    ) {
+        var scheduledAts = Dose.scheduledAtsToRemind(now);
+
+        assertThat(scheduledAts.contains(scheduledAt)).isEqualTo(expected);
+    }
+
     /** 길이는 글자 수로 센다. 이모지 200개는 UTF-16으로 400자다. */
     private static Stream<String> reasonsWithinLimit() {
         return Stream.of("병원에서 저녁 약은 먹이지 말라고 함", "가".repeat(200), "😀".repeat(200));

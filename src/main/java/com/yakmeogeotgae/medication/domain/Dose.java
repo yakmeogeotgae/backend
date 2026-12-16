@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -49,6 +50,20 @@ public class Dose extends BaseEntity {
         dose.amount = doseTime.amount();
 
         return dose;
+    }
+
+    /** 지금이 예정 시각이거나 놓침이 되는 때인 복용의 예정 시각. 놓침이 되는 때에 이미 기록을 마감한 복용은 뺀다. */
+    public static List<LocalDateTime> scheduledAtsToRemind(LocalDateTime now) {
+        requireNonNull(now, "now");
+
+        LocalDateTime due = now.truncatedTo(ChronoUnit.MINUTES);
+        LocalDateTime missed = due.minus(MISSED_AFTER);
+
+        if (isClosedAt(missed, now)) {
+            return List.of(due);
+        }
+
+        return List.of(due, missed);
     }
 
     public boolean isScheduledAfter(LocalDateTime time) {
@@ -111,13 +126,17 @@ public class Dose extends BaseEntity {
     }
 
     private void validateNotClosed(LocalDateTime now) {
+        if (isClosedAt(scheduledAt, now)) {
+            throw new CustomException(ErrorCode.DOSE_RECORD_CLOSED);
+        }
+    }
+
+    private static boolean isClosedAt(LocalDateTime scheduledAt, LocalDateTime now) {
         LocalDateTime nextDayStart = scheduledAt.toLocalDate()
             .plusDays(1)
             .atStartOfDay();
 
-        if (!now.isBefore(nextDayStart)) {
-            throw new CustomException(ErrorCode.DOSE_RECORD_CLOSED);
-        }
+        return !now.isBefore(nextDayStart);
     }
 
     /** 먹임은 예정 시각 1시간 전이 앞날이어도 예정한 날의 0시부터 연다. */

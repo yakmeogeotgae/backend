@@ -57,6 +57,11 @@ public class PetReader {
         return petRepository.findById(petId).orElseThrow();
     }
 
+    /** 별로 보냈거나 삭제한 반려동물도 있다. */
+    public List<Pet> findPrescribed(List<Long> petIds) {
+        return petRepository.findAllById(petIds);
+    }
+
     public List<Pet> findInStarByFamily(Long familyId) {
         return petRepository
             .findAllByFamilyIdAndStatusAndLifeStatus(familyId, EntityStatus.ACTIVE, PetLifeStatus.IN_STAR);
