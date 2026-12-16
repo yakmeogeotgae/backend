@@ -78,4 +78,16 @@ class NotificationTest {
         );
     }
 
+    @Covers({"196:AC-1", "196:AC-3"})
+    @Test
+    void 잔소리의_제목은_가족_이름과_보낸_회원의_닉네임이고_본문은_고른_문구이고_예정_시각과_복용_id가_있다() {
+        var scheduledAt = DATE.atTime(8, 0);
+
+        var notification = Notification.nudge(3L, "우리 가족", "누나", NudgePhrase.TAKE_CARE, "콩이", scheduledAt, 41L);
+
+        assertThat(notification).isEqualTo(
+            new Notification("우리 가족 · 누나", "콩이 약 챙겨 주세요", NotificationType.NUDGE, 3L, scheduledAt, 41L)
+        );
+    }
+
 }

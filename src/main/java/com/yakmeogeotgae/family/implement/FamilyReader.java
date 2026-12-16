@@ -34,6 +34,12 @@ public class FamilyReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
+    /** 같은 가족에서 겹친 요청이 차례로 처리되어 뒤의 요청이 앞의 결과를 보도록 행을 쓰기 잠금으로 읽는다. 트랜잭션 안에서 부른다. */
+    public Family findInTurn(Long familyId) {
+        return familyRepository.findForUpdateByIdAndStatus(familyId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
     public boolean existsMember(Long familyId, Long memberId) {
         return familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE);
     }
