@@ -1,6 +1,8 @@
 package com.yakmeogeotgae.medication.dto.query;
 
+import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Builder;
 
@@ -16,6 +18,10 @@ public record FindDoseMark(
             .petId(petId)
             .month(month)
             .build();
+    }
+
+    public YearMonth monthOrThisMonth(LocalDateTime now) {
+        return Objects.requireNonNullElse(month, YearMonth.from(now));
     }
 
 }
