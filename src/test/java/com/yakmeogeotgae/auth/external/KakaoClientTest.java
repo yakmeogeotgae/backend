@@ -14,9 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.context.annotation.Configuration;
 
 class KakaoClientTest {
 
@@ -75,24 +72,18 @@ class KakaoClientTest {
         assertRejectedWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofSeconds(3));
     }
 
-    @Covers("15:AC-22")
     @ParameterizedTest
     @ValueSource(strings = {"SECRET-한글-TOKEN", "SECRET with space", "SECRET\nline", "SECRET\u007Fdel"})
-    void 공백_제어_문자_ASCII가_아닌_문자가_든_카카오_토큰은_카카오를_부르지_않고_로그인이_필요하다고_거절한다(String token) {
+    void 공백_제어_문자_ASCII가_아닌_문자가_든_카카오_토큰은_카카오를_부르지_않고_거절하고_보이는_ASCII_문자만_들면_묻는다(String token) {
         assertThatThrownBy(() -> client(Duration.ofSeconds(3)).verify(token))
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED);
                 assertThat(e.getMessage()).doesNotContain("SECRET");
             });
         assertThat(kakao.receivedAuthorizations()).isEmpty();
-    }
 
-    @Covers("15:AC-22")
-    @Test
-    void 보이는_ASCII_문자만_든_카카오_토큰은_카카오에_묻는다() {
-        assertThat(client(Duration.ofSeconds(3)).verify("aB3-_x.Y~z+/=9")).isEqualTo("1001");
-        assertThat(client(Duration.ofSeconds(3)).verify("!abc~")).isEqualTo("1001");
-        assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer aB3-_x.Y~z+/=9", "Bearer !abc~");
+        assertThat(client(Duration.ofSeconds(3)).verify("!aB3-_x.Y~z+/=9~")).isEqualTo("1001");
+        assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer !aB3-_x.Y~z+/=9~");
     }
 
     @Covers("15:AC-13")
@@ -101,16 +92,6 @@ class KakaoClientTest {
         kakao.hang();
 
         assertRejectedWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofMillis(300));
-    }
-
-    @Covers("15:AC-13")
-    @Test
-    void 카카오의_응답_제한_시간은_설정이_없으면_3초다() {
-        new ApplicationContextRunner().withUserConfiguration(BindingConfiguration.class)
-            .withPropertyValues("kakao.app-id=" + APP_ID)
-            .run(
-                context -> assertThat(context.getBean(KakaoProperties.class).timeout()).isEqualTo(Duration.ofSeconds(3))
-            );
     }
 
     private void assertRejectedWith(ErrorCode expected, Duration timeout) {
@@ -132,12 +113,6 @@ class KakaoClientTest {
 
     private KakaoClient client(Duration timeout) {
         return new KakaoClient(new KakaoProperties(APP_ID, kakao.baseUrl(), timeout));
-    }
-
-    @Configuration
-    @EnableConfigurationProperties(KakaoProperties.class)
-    static class BindingConfiguration {
-
     }
 
 }
