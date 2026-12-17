@@ -10,7 +10,6 @@ import com.yakmeogeotgae.auth.dto.request.AuthLoginRequest;
 import com.yakmeogeotgae.auth.dto.request.AuthLogoutRequest;
 import com.yakmeogeotgae.auth.dto.request.AuthReissueRequest;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
-import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest;
 import com.yakmeogeotgae.member.dto.response.SignUpResponse;
@@ -19,9 +18,7 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ERequests;
 import com.yakmeogeotgae.shared.E2ETest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneId;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +49,7 @@ class SecretLeakE2ETest {
     private static final String GARBAGE_TOKEN = "garbage.SECRET-TOKEN.0003";
 
     private final FakeSocialTokenClients providers;
-    private final JwtProperties jwtProperties;
+    private final TokenIssuer tokenIssuer;
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
 
@@ -71,7 +68,7 @@ class SecretLeakE2ETest {
         providers.appleAuthorization().confirm(OTHER_APPLE_TOKEN, "001234.apple-member.0002", CLIENT_ID);
     }
 
-    @Covers({"96:AC-8", "15:AC-19", "16:AC-2", "16:AC-4", "16:AC-5", "16:AC-6", "16:AC-9", "17:AC-14", "19:AC-7",
+    @Covers({"96:AC-8", "15:AC-19", "16:AC-2", "16:AC-4", "212:AC-2", "16:AC-6", "16:AC-9", "17:AC-14", "19:AC-7",
         "21:AC-10", "68:AC-8", "193:AC-7", "193:AC-10"})
     @Test
     void 성공하거나_실패한_요청의_비밀_값은_로그와_DB에_남지_않고_인증_거절의_응답은_모두_같다(CapturedOutput output) {
@@ -161,7 +158,7 @@ class SecretLeakE2ETest {
         assertThat(output.getAll()).contains("[MemberService] 가입 - memberId=")
             .contains("[AuthService] 로그인 - memberId=")
             .contains("[AuthService] 토큰 재발급 - memberId=")
-            .contains("[RefreshTokenManager] 로그아웃 - memberId=")
+            .contains("[TokenManager] 로그아웃 - memberId=")
             .contains("[DeviceTokenService] 기기 토큰 등록 - memberId=")
             .contains("[MemberService] 탈퇴 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 - memberId=")
@@ -219,9 +216,7 @@ class SecretLeakE2ETest {
     }
 
     private String expiredAccessToken() {
-        var past = Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneId.of("Asia/Seoul"));
-
-        return new TokenIssuer(jwtProperties, past).issueAccessToken(1L, 1L);
+        return tokenIssuer.issueAccessToken(1L, LocalDateTime.now().minusHours(2));
     }
 
     private void assertNotStored(List<String> values) {

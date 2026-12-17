@@ -150,7 +150,7 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 서비스의 책임과 트랜잭션을 여는 곳은 `docs/architecture.md`의 "계층의 책임"과 "트랜잭션"에 있다.
 
 - 의존을 생성자로 주입하는 클래스는 테스트 클래스를 포함해 `@RequiredArgsConstructor`를 **반드시** 써야 한다. 아래 줄의 클래스는 예외다. 로그는 `@Slf4j`로 남긴다.
-- 주입받은 값을 바꿔 필드에 두는 클래스는 `@RequiredArgsConstructor` 대신 생성자를 직접 **쓸 수 있다**. 예: `KakaoClient`, `TokenIssuer`, `ProviderTokenVerifier`, 포트를 받는 E2E 테스트.
+- 주입받은 값을 바꿔 필드에 두는 클래스는 `@RequiredArgsConstructor` 대신 생성자를 직접 **쓸 수 있다**. 예: `KakaoClient`, `TokenIssuer`, `SocialTokenVerifier`, 포트를 받는 E2E 테스트.
 - 작업하는 사람은 응용 계층의 클래스 이름에 `UseCase`나 `Command` 접미사를 **절대** 붙여서는 안 된다.
 - 작업하는 사람은 입력 DTO와 결과 DTO를 record로 **반드시** 써야 한다.
 - 작업하는 사람은 입력 DTO와 결과 DTO에 `@Builder(access = AccessLevel.PRIVATE)`를 **반드시** 붙여야 한다. 정적 팩토리 메서드가 안에서 빌더를 쓴다.

@@ -11,16 +11,12 @@ import com.yakmeogeotgae.auth.application.AuthService;
 import com.yakmeogeotgae.auth.dto.request.AuthLogoutRequest;
 import com.yakmeogeotgae.auth.dto.request.AuthReissueRequest;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
-import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.web.AuthMember;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,7 +45,6 @@ class SecurityTest {
     private final MockMvcTester mvcTester;
     private final ObjectMapper objectMapper;
     private final TokenIssuer tokenIssuer;
-    private final JwtProperties jwtProperties;
 
     @MockitoBean
     private AuthService authService;
@@ -165,9 +160,7 @@ class SecurityTest {
     }
 
     private RequestPostProcessor expiredAccessToken() {
-        var twoHoursAgo = Clock.fixed(Instant.now().minus(Duration.ofHours(2)), ZoneId.of("Asia/Seoul"));
-
-        return bearer(new TokenIssuer(jwtProperties, twoHoursAgo).issueAccessToken(7L, 11L));
+        return bearer(tokenIssuer.issueAccessToken(7L, LocalDateTime.now().minusHours(2)));
     }
 
     @RestController

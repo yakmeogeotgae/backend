@@ -8,11 +8,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SocialAccountRepository extends JpaRepository<SocialAccount, Long> {
 
-    boolean existsByProviderAndProviderMemberId(SocialProvider provider, String providerMemberId);
+    boolean existsByProviderAndSocialId(SocialProvider provider, String socialId);
 
-    Optional<SocialAccount> findByProviderAndProviderMemberIdAndStatus(
+    Optional<SocialAccount> findByProviderAndSocialIdAndStatus(
         SocialProvider provider,
-        String providerMemberId,
+        String socialId,
         EntityStatus status
     );
 

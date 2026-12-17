@@ -1,8 +1,8 @@
 package com.yakmeogeotgae.member.implement;
 
 import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
-import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.SocialAccountManager;
+import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.implement.InviteCodeManager;
 import java.util.Map;
@@ -17,7 +17,7 @@ public class WithdrawalManager {
     private final MemberManager memberManager;
     private final FamilyManager familyManager;
     private final InviteCodeManager inviteCodeManager;
-    private final RefreshTokenManager refreshTokenManager;
+    private final TokenManager tokenManager;
     private final SocialAccountManager socialAccountManager;
 
     /**
@@ -29,7 +29,7 @@ public class WithdrawalManager {
         memberManager.withdraw(memberId);
         familyManager.leaveAll(memberId, nextLeaderIds)
             .forEach(inviteCodeManager::delete);
-        refreshTokenManager.revokeAll(memberId);
+        tokenManager.revokeAll(memberId);
 
         return socialAccountManager.unlink(memberId);
     }

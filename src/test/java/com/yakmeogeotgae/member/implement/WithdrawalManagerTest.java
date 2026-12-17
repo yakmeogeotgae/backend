@@ -8,7 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
-import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
+import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.family.domain.Family;
@@ -53,7 +53,7 @@ class WithdrawalManagerTest {
     private final InviteCodeRepository inviteCodeRepository;
 
     @MockitoSpyBean
-    private RefreshTokenManager refreshTokenManager;
+    private TokenManager tokenManager;
 
     @Covers("20:AC-1")
     @Test
@@ -61,7 +61,7 @@ class WithdrawalManagerTest {
         Member newMember = memberManager
             .newMember(NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1), NewSignUpConsent.of(true, true, true));
         signUpManager.signUp(newMember, new SocialIdentity(SocialProvider.KAKAO, "1001"));
-        doThrow(new IllegalStateException("해지 실패")).when(refreshTokenManager).revokeAll(any());
+        doThrow(new IllegalStateException("해지 실패")).when(tokenManager).revokeAll(any());
 
         assertThatThrownBy(() -> withdrawalManager.withdraw(newMember.getId(), Map.of()))
             .isInstanceOf(IllegalStateException.class);

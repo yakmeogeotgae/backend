@@ -10,7 +10,7 @@ import com.yakmeogeotgae.auth.domain.SocialAccount;
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
-import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
+import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.domain.Member;
@@ -47,7 +47,7 @@ class MemberServiceWithdrawalConcurrencyTest {
     private final AuthService authService;
     private final WithdrawalManager withdrawalManager;
     private final MemberManager memberManager;
-    private final RefreshTokenManager refreshTokenManager;
+    private final TokenManager tokenManager;
     private final MemberRepository memberRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final SocialAccountRepository socialAccountRepository;
@@ -96,7 +96,7 @@ class MemberServiceWithdrawalConcurrencyTest {
     @Test
     void 탈퇴가_로그인을_읽고_저장하기_전에_온_재발급은_거절된다() {
         Long memberId = saveMember();
-        TokenResponse login = refreshTokenManager.issue(memberId);
+        TokenResponse login = tokenManager.issue(memberId);
 
         Future<?> reissue = sendBeforeCommit(
             () -> withdrawalManager.withdraw(memberId, Map.of()),
@@ -113,11 +113,11 @@ class MemberServiceWithdrawalConcurrencyTest {
     @Test
     void 재발급이_로그인을_읽고_저장하기_전에_온_탈퇴는_재발급이_끝난_뒤_로그인을_해지한다() throws Exception {
         Long memberId = saveMember();
-        TokenResponse login = refreshTokenManager.issue(memberId);
+        TokenResponse login = tokenManager.issue(memberId);
         AtomicReference<TokenResponse> reissued = new AtomicReference<>();
 
         Future<?> withdrawal = sendBeforeCommit(
-            () -> reissued.set(refreshTokenManager.reissue(login.refreshToken())),
+            () -> reissued.set(tokenManager.reissue(login.refreshToken())),
             () -> {
                 memberService.withdraw(memberId, ChooseNextLeaders.from(Map.of()), RevokeAppleToken.of(null, null));
                 return null;

@@ -185,8 +185,8 @@ class FamilyJourneyE2ETest {
             .isEmpty();
     }
 
-    private SignUpResponse signUp(String providerToken, String providerMemberId, String nickname) {
-        providers.kakao().confirm(providerToken, providerMemberId);
+    private SignUpResponse signUp(String providerToken, String socialId, String nickname) {
+        providers.kakao().confirm(providerToken, socialId);
         var request = signUpRequest()
             .providerToken(providerToken)
             .nickname(nickname)

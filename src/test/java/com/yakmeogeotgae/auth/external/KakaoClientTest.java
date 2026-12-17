@@ -36,12 +36,12 @@ class KakaoClientTest {
 
     @Covers("15:AC-1")
     @Test
-    void 유효한_카카오_토큰이면_카카오_회원_ID를_돌려주고_토큰은_헤더로만_보낸다() {
+    void 유효한_카카오_토큰이면_소셜_식별자를_돌려주고_토큰은_헤더로만_보낸다() {
         kakao.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
 
-        String providerMemberId = client(Duration.ofSeconds(3)).verify("kakao-token-1");
+        String socialId = client(Duration.ofSeconds(3)).verify("kakao-token-1");
 
-        assertThat(providerMemberId).isEqualTo("98765");
+        assertThat(socialId).isEqualTo("98765");
         assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer kakao-token-1");
     }
 

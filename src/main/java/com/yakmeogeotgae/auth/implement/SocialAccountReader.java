@@ -16,9 +16,9 @@ public class SocialAccountReader {
     private final SocialAccountRepository socialAccountRepository;
 
     public Long findMemberId(SocialIdentity identity) {
-        return socialAccountRepository.findByProviderAndProviderMemberIdAndStatus(
+        return socialAccountRepository.findByProviderAndSocialIdAndStatus(
             identity.provider(),
-            identity.providerMemberId(),
+            identity.socialId(),
             EntityStatus.ACTIVE
         )
             .map(SocialAccount::getMemberId)

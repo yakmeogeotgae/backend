@@ -9,12 +9,12 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class ProviderTokenVerifierTest {
+class SocialTokenVerifierTest {
 
     @Test
-    void 제공자의_클라이언트가_확인한_회원_ID로_소셜_계정을_돌려준다() {
+    void 제공자의_클라이언트가_확인한_소셜_식별자로_소셜_계정을_돌려준다() {
         List<FakeClient> clients = clientsForAllProviders();
-        ProviderTokenVerifier verifier = new ProviderTokenVerifier(List.copyOf(clients));
+        SocialTokenVerifier verifier = new SocialTokenVerifier(List.copyOf(clients));
 
         for (FakeClient client : clients) {
             SocialIdentity identity = verifier.verify(client.provider(), "token-" + client.provider());

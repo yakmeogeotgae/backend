@@ -8,11 +8,12 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
-public class ProviderTokenVerifier {
+public class SocialTokenVerifier {
 
     private final Map<SocialProvider, SocialTokenClient> clients;
 
-    public ProviderTokenVerifier(List<SocialTokenClient> clients) {
+    /** 클라이언트가 겹치거나 빠진 제공자가 있으면, 그 제공자의 로그인 요청이 올 때가 아니라 앱이 시작할 때 실패하게 한다. */
+    public SocialTokenVerifier(List<SocialTokenClient> clients) {
         Map<SocialProvider, SocialTokenClient> byProvider = new EnumMap<>(SocialProvider.class);
         for (SocialTokenClient client : clients) {
             if (byProvider.putIfAbsent(client.provider(), client) != null) {
@@ -28,9 +29,9 @@ public class ProviderTokenVerifier {
     }
 
     public SocialIdentity verify(SocialProvider provider, String providerToken) {
-        String providerMemberId = clients.get(provider).verify(providerToken);
+        String socialId = clients.get(provider).verify(providerToken);
 
-        return SocialIdentity.of(provider, providerMemberId);
+        return SocialIdentity.of(provider, socialId);
     }
 
 }

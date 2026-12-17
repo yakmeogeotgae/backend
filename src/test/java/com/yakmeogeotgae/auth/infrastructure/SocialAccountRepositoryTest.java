@@ -30,9 +30,9 @@ class SocialAccountRepositoryTest {
         ).isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    @Covers({"15:AC-21", "R-AUTH-1"})
+    @Covers({"15:AC-21", "212:AC-6", "R-AUTH-1"})
     @Test
-    void 같은_제공자_회원_ID의_소셜_계정을_다른_회원에게_저장하면_거절한다() {
+    void 같은_제공자와_소셜_식별자의_소셜_계정을_다른_회원에게_저장하면_거절한다() {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
         Long otherMemberId = MemberFixture.saveMember(memberRepository).getId();
         socialAccountRepository.saveAndFlush(SocialAccount.link(memberId, SocialProvider.KAKAO, "1001"));

@@ -17,19 +17,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RefreshTokenManager {
+public class TokenManager {
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final TokenIssuer tokenIssuer;
     private final ApplicationEventPublisher eventPublisher;
 
-    /** 액세스 토큰이 리프레시 토큰의 ID를 담아서, 리프레시 토큰의 해시를 먼저 저장한다. */
     public TokenResponse issue(Long memberId) {
-        String refreshToken = tokenIssuer.issueRefreshToken(memberId);
-        RefreshToken saved = refreshTokenRepository.save(
-            RefreshToken.issue(memberId, TokenHasher.hash(refreshToken))
-        );
-        String accessToken = tokenIssuer.issueAccessToken(memberId, saved.getId());
+        LocalDateTime now = LocalDateTime.now();
+        String accessToken = tokenIssuer.issueAccessToken(memberId, now);
+        String refreshToken = tokenIssuer.issueRefreshToken(memberId, now);
+
+        refreshTokenRepository.save(RefreshToken.issue(memberId, TokenHasher.hash(refreshToken)));
 
         return TokenResponse.of(accessToken, refreshToken);
     }
@@ -39,9 +38,11 @@ public class RefreshTokenManager {
     public TokenResponse reissue(String refreshToken) {
         RefreshToken saved = refreshTokenRepository.findForUpdateByRefreshTokenHash(TokenHasher.hash(refreshToken))
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED));
-        String newRefreshToken = tokenIssuer.issueRefreshToken(saved.getMemberId());
+        LocalDateTime now = LocalDateTime.now();
+        String accessToken = tokenIssuer.issueAccessToken(saved.getMemberId(), now);
+        String newRefreshToken = tokenIssuer.issueRefreshToken(saved.getMemberId(), now);
+
         saved.reissue(TokenHasher.hash(newRefreshToken));
-        String accessToken = tokenIssuer.issueAccessToken(saved.getMemberId(), saved.getId());
 
         return TokenResponse.of(accessToken, newRefreshToken);
     }
@@ -61,15 +62,13 @@ public class RefreshTokenManager {
     /** 만료된 토큰으로도 끝내도록 서명과 만료는 확인하지 않는다. 행은 재발급과 같이 쓰기 잠금으로 읽는다. */
     @Transactional
     public void logout(String refreshToken) {
-        String hash = TokenHasher.hash(refreshToken);
-
-        refreshTokenRepository.findForUpdateByRefreshTokenHashOrPreviousRefreshTokenHash(hash, hash)
+        refreshTokenRepository.findForUpdateByCurrentOrPreviousHash(TokenHasher.hash(refreshToken))
             .filter(RefreshToken::isActive)
             .ifPresent(saved -> {
                 saved.logout(LocalDateTime.now());
                 eventPublisher.publishEvent(new RefreshTokenEnded(saved.getId()));
                 log.info(
-                    "[RefreshTokenManager] 로그아웃 - memberId={}, refreshTokenId={}",
+                    "[TokenManager] 로그아웃 - memberId={}, refreshTokenId={}",
                     saved.getMemberId(),
                     saved.getId()
                 );

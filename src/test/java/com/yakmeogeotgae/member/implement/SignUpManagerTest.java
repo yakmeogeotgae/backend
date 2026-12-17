@@ -7,7 +7,7 @@ import static org.mockito.Mockito.doThrow;
 
 import com.yakmeogeotgae.auth.domain.SocialProvider;
 import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
-import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
+import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.domain.Member;
@@ -33,7 +33,7 @@ class SignUpManagerTest {
     private final RefreshTokenRepository refreshTokenRepository;
 
     @MockitoSpyBean
-    private RefreshTokenManager refreshTokenManager;
+    private TokenManager tokenManager;
 
     @Covers("15:AC-1")
     @Test
@@ -41,7 +41,7 @@ class SignUpManagerTest {
         Member newMember = memberManager
             .newMember(NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1), NewSignUpConsent.of(true, true, true));
         SocialIdentity identity = new SocialIdentity(SocialProvider.KAKAO, "1001");
-        doThrow(new IllegalStateException("저장 실패")).when(refreshTokenManager).issue(any());
+        doThrow(new IllegalStateException("저장 실패")).when(tokenManager).issue(any());
 
         assertThatThrownBy(() -> signUpManager.signUp(newMember, identity)).isInstanceOf(IllegalStateException.class);
 

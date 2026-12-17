@@ -17,9 +17,9 @@ public class SocialAccountManager {
     private final SocialAccountRepository socialAccountRepository;
 
     public void rejectSignedUp(SocialIdentity identity) {
-        if (socialAccountRepository.existsByProviderAndProviderMemberId(
+        if (socialAccountRepository.existsByProviderAndSocialId(
             identity.provider(),
-            identity.providerMemberId()
+            identity.socialId()
         )) {
             throw new CustomException(ErrorCode.MEMBER_ALREADY_SIGNED_UP);
         }
@@ -29,7 +29,7 @@ public class SocialAccountManager {
     public SocialAccount append(Long memberId, SocialIdentity identity) {
         try {
             return socialAccountRepository.saveAndFlush(
-                SocialAccount.link(memberId, identity.provider(), identity.providerMemberId())
+                SocialAccount.link(memberId, identity.provider(), identity.socialId())
             );
         } catch (DataIntegrityViolationException e) {
             throw new CustomException(ErrorCode.MEMBER_ALREADY_SIGNED_UP);
@@ -42,7 +42,7 @@ public class SocialAccountManager {
         SocialAccount socialAccount = socialAccountRepository.findByMemberId(memberId).orElseThrow();
         socialAccountRepository.delete(socialAccount);
 
-        return SocialIdentity.of(socialAccount.getProvider(), socialAccount.getProviderMemberId());
+        return SocialIdentity.of(socialAccount.getProvider(), socialAccount.getSocialId());
     }
 
 }
