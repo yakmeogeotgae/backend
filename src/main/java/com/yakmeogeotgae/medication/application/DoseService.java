@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.medication.application;
 
-import com.yakmeogeotgae.family.domain.Family;
-import com.yakmeogeotgae.family.implement.FamilyReader;
+import com.yakmeogeotgae.family.implement.FamilyValidator;
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
@@ -31,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DoseService {
 
-    private final FamilyReader familyReader;
+    private final FamilyValidator familyValidator;
     private final PetReader petReader;
     private final DoseReader doseReader;
     private final DoseManager doseManager;
@@ -40,8 +39,9 @@ public class DoseService {
         LocalDateTime now = LocalDateTime.now();
         LocalDate date = Objects.requireNonNullElse(findDose.date(), now.toLocalDate());
 
-        Family family = familyReader.findAsMember(familyId, memberId);
-        List<Pet> pets = petReader.findForRecords(family.getId(), findDose.petId());
+        familyValidator.validateMember(familyId, memberId);
+
+        List<Pet> pets = petReader.findForRecords(familyId, findDose.petId());
 
         return doseReader.findDetailsOn(pets, date, now);
     }
@@ -50,8 +50,9 @@ public class DoseService {
         LocalDateTime now = LocalDateTime.now();
         YearMonth month = Objects.requireNonNullElse(findDoseMark.month(), YearMonth.from(now));
 
-        Family family = familyReader.findAsMember(familyId, memberId);
-        List<Pet> pets = petReader.findForRecords(family.getId(), findDoseMark.petId());
+        familyValidator.validateMember(familyId, memberId);
+
+        List<Pet> pets = petReader.findForRecords(familyId, findDoseMark.petId());
         List<Dose> doses = doseReader.findScheduledIn(pets, month);
         Map<Long, DoseRecordType> recordTypes = doseReader.findRecordTypes(doses);
 
@@ -63,8 +64,9 @@ public class DoseService {
     public DoseRecordSummary recordDose(Long memberId, Long familyId, Long doseId, NewDoseRecord newDoseRecord) {
         LocalDateTime now = LocalDateTime.now();
 
-        Family family = familyReader.findAsMember(familyId, memberId);
-        Dose dose = doseReader.findToChangeRecord(family.getId(), doseId);
+        familyValidator.validateMember(familyId, memberId);
+
+        Dose dose = doseReader.findToChangeRecord(familyId, doseId);
         DoseRecord doseRecord = doseManager.record(dose, memberId, newDoseRecord.type(), newDoseRecord.reason(), now);
         DoseRecordSummary record = doseReader.findRecordSummary(doseRecord);
 
@@ -81,8 +83,9 @@ public class DoseService {
     public void cancelDoseRecord(Long memberId, Long familyId, Long doseId) {
         LocalDateTime now = LocalDateTime.now();
 
-        Family family = familyReader.findAsMember(familyId, memberId);
-        doseManager.cancelRecord(family.getId(), doseId, memberId, now);
+        familyValidator.validateMember(familyId, memberId);
+
+        doseManager.cancelRecord(familyId, doseId, memberId, now);
 
         log.info("[DoseService] 복용 기록 취소 - doseId={}, memberId={}", doseId, memberId);
     }

@@ -38,6 +38,12 @@ public class Family extends BaseEntity {
         return leaderId.equals(memberId);
     }
 
+    public void validateLeader(Long memberId) {
+        if (!isLeader(memberId)) {
+            throw new CustomException(ErrorCode.DEFAULT_FORBIDDEN);
+        }
+    }
+
     public void rename(FamilyName name) {
         this.name = requireNonNull(name, "name");
     }

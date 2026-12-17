@@ -109,9 +109,10 @@ class FamilyManagerTest {
     @Covers("64:AC-1")
     @Test
     void 가족_이름을_바꾸면_정리한_새_이름이_남는다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
 
-        familyManager.rename(familyId, "  콩이네   본가  ");
+        familyManager.rename(familyId, leaderId, "  콩이네   본가  ");
 
         assertThat(familyRepository.findById(familyId))
             .hasValueSatisfying(family -> assertThat(family.getName().value()).isEqualTo("콩이네 본가"));
@@ -120,10 +121,10 @@ class FamilyManagerTest {
     @Covers("64:AC-5")
     @Test
     void 구성원이_가족장뿐인_가족을_삭제하면_가족과_구성원_기록이_삭제한_것으로_남는다() {
-        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
-            .getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
 
-        familyManager.delete(familyId);
+        familyManager.delete(familyId, leaderId);
 
         assertThat(familyRepository.findById(familyId))
             .hasValueSatisfying(family -> assertThat(family.isDeleted()).isTrue());
@@ -134,26 +135,29 @@ class FamilyManagerTest {
     @Covers({"62:AC-1", "R-FAMILY-3"})
     @Test
     void 구성원을_내보내면_구성원_기록이_차단된_삭제_상태로_남는다() {
-        var family = findFamily(FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
-        familyManager.remove(family, memberId);
+        familyManager.remove(familyId, leaderId, memberId);
 
-        assertThat(familyMemberRepository.findAll()).singleElement().satisfies(saved -> {
-            assertThat(saved.isDeleted()).isTrue();
-            assertThat(saved.isBanned()).isTrue();
-            assertThat(saved.isRemovalNoticePending()).isTrue();
-        });
+        assertThat(familyMemberRepository.findAll()).filteredOn(saved -> saved.getMemberId().equals(memberId))
+            .singleElement()
+            .satisfies(saved -> {
+                assertThat(saved.isDeleted()).isTrue();
+                assertThat(saved.isBanned()).isTrue();
+                assertThat(saved.isRemovalNoticePending()).isTrue();
+            });
     }
 
     @Covers({"62:AC-2", "R-FAMILY-1"})
     @Test
     void 가족장을_내보내면_충돌로_거절하고_가족장은_차단되지_않은_구성원으로_남는다() {
-        var family = findFamily(FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), family.getLeaderId());
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
 
-        assertThatThrownBy(() -> familyManager.remove(family, family.getLeaderId()))
+        assertThatThrownBy(() -> familyManager.remove(familyId, leaderId, leaderId))
             .isInstanceOfSatisfying(
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_CONFLICT)
@@ -167,7 +171,8 @@ class FamilyManagerTest {
     @Covers("62:AC-3")
     @Test
     void 그_가족의_구성원이_아닌_회원을_내보내면_찾을_수_없다고_거절한다() {
-        var family = findFamily(FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var strangerId = MemberFixture.saveMember(memberRepository).getId();
         var otherFamilyMemberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows
@@ -177,12 +182,15 @@ class FamilyManagerTest {
                 otherFamilyMemberId
             );
         var removedId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), removedId);
-        familyManager.remove(family, removedId);
+        FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
+        familyManager.remove(familyId, leaderId, removedId);
 
-        assertRejected(() -> familyManager.remove(family, strangerId), ErrorCode.DEFAULT_NOT_FOUND);
-        assertRejected(() -> familyManager.remove(family, otherFamilyMemberId), ErrorCode.DEFAULT_NOT_FOUND);
-        assertRejected(() -> familyManager.remove(family, removedId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyManager.remove(familyId, leaderId, strangerId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(
+            () -> familyManager.remove(familyId, leaderId, otherFamilyMemberId),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+        assertRejected(() -> familyManager.remove(familyId, leaderId, removedId), ErrorCode.DEFAULT_NOT_FOUND);
         assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isBanned)
             .extracting(FamilyMember::getMemberId)
             .containsExactly(removedId);
@@ -191,15 +199,17 @@ class FamilyManagerTest {
     @Covers("62:AC-7")
     @Test
     void 한_가족에서_차단된_회원도_다른_가족에_참여하면_그_가족의_구성원이_된다() {
-        var family = findFamily(FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
-        familyManager.remove(family, memberId);
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        familyManager.remove(familyId, leaderId, memberId);
         var otherFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
 
         familyManager.join(otherFamilyId, memberId);
 
-        assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isActive)
+        assertThat(familyMemberRepository.findAll()).filteredOn(saved -> saved.getMemberId().equals(memberId))
+            .filteredOn(FamilyMember::isActive)
             .extracting(FamilyMember::getFamilyId)
             .containsExactly(otherFamilyId);
     }
@@ -222,57 +232,65 @@ class FamilyManagerTest {
     @Covers("62:AC-9")
     @Test
     void 차단을_풀면_구성원이_아닌_채로_차단만_없어진다() {
-        var family = findFamily(FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
-        familyManager.remove(family, memberId);
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        familyManager.remove(familyId, leaderId, memberId);
 
-        familyManager.unban(family.getId(), memberId);
+        familyManager.unban(familyId, leaderId, memberId);
 
-        assertThat(familyMemberRepository.findAll()).singleElement().satisfies(saved -> {
-            assertThat(saved.isBanned()).isFalse();
-            assertThat(saved.isDeleted()).isTrue();
-        });
+        assertThat(familyMemberRepository.findAll()).filteredOn(saved -> saved.getMemberId().equals(memberId))
+            .singleElement()
+            .satisfies(saved -> {
+                assertThat(saved.isBanned()).isFalse();
+                assertThat(saved.isDeleted()).isTrue();
+            });
     }
 
     @Covers("62:AC-10")
     @Test
     void 그_가족에서_차단되지_않은_회원의_차단을_풀면_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
         var unbannedId = MemberFixture.saveMember(memberRepository).getId();
         saveUnbannedMember(familyId, unbannedId);
         var strangerId = MemberFixture.saveMember(memberRepository).getId();
 
-        assertRejected(() -> familyManager.unban(familyId, memberId), ErrorCode.DEFAULT_NOT_FOUND);
-        assertRejected(() -> familyManager.unban(familyId, unbannedId), ErrorCode.DEFAULT_NOT_FOUND);
-        assertRejected(() -> familyManager.unban(familyId, strangerId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyManager.unban(familyId, leaderId, memberId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyManager.unban(familyId, leaderId, unbannedId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyManager.unban(familyId, leaderId, strangerId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers({"62:AC-15", "R-FAMILY-10"})
     @Test
     void 내보내짐_안내를_확인하면_안내가_없어지고_차단은_남는다() {
-        var family = findFamily(FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
-        familyManager.remove(family, memberId);
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        familyManager.remove(familyId, leaderId, memberId);
 
-        familyManager.confirmRemovalNotice(family.getId(), memberId);
+        familyManager.confirmRemovalNotice(familyId, memberId);
 
-        assertThat(familyMemberRepository.findAll()).singleElement().satisfies(saved -> {
-            assertThat(saved.isRemovalNoticePending()).isFalse();
-            assertThat(saved.isBanned()).isTrue();
-        });
+        assertThat(familyMemberRepository.findAll()).filteredOn(saved -> saved.getMemberId().equals(memberId))
+            .singleElement()
+            .satisfies(saved -> {
+                assertThat(saved.isRemovalNoticePending()).isFalse();
+                assertThat(saved.isBanned()).isTrue();
+            });
     }
 
     @Covers("62:AC-16")
     @Test
     void 자기에게_안내가_없는_가족의_안내를_확인하면_찾을_수_없다고_거절하고_다른_회원의_안내는_남는다() {
-        var family = findFamily(FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var removedId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), removedId);
-        familyManager.remove(family, removedId);
+        FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
+        familyManager.remove(familyId, leaderId, removedId);
         var neverRemovedFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, neverRemovedFamilyId, memberId);
@@ -288,7 +306,7 @@ class FamilyManagerTest {
             () -> familyManager.confirmRemovalNotice(confirmedFamilyId, memberId),
             ErrorCode.DEFAULT_NOT_FOUND
         );
-        assertRejected(() -> familyManager.confirmRemovalNotice(family.getId(), memberId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyManager.confirmRemovalNotice(familyId, memberId), ErrorCode.DEFAULT_NOT_FOUND);
         assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isRemovalNoticePending)
             .extracting(FamilyMember::getMemberId)
             .containsExactly(removedId);
@@ -334,7 +352,7 @@ class FamilyManagerTest {
         var familyId = FamilyFixture.createFamily(familyManager, memberId).getId();
         var removedId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
-        familyManager.remove(findFamily(familyId), removedId);
+        familyManager.remove(familyId, memberId, removedId);
 
         var deletedFamilyIds = familyManager.leaveAll(memberId, Map.of());
 
@@ -352,7 +370,7 @@ class FamilyManagerTest {
         FamilyMemberRows.insert(jdbcTemplate, familyId, MemberFixture.saveMember(memberRepository).getId());
         var removedId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
-        familyManager.remove(findFamily(familyId), removedId);
+        familyManager.remove(familyId, memberId, removedId);
 
         assertThatThrownBy(() -> familyManager.leaveAll(memberId, Map.of(familyId, removedId)))
             .isInstanceOfSatisfying(

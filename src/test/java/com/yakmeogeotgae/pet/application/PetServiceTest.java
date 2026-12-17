@@ -63,7 +63,7 @@ class PetServiceTest {
     void 삭제한_가족의_가족장이_반려동물_목록을_요청하면_리소스를_찾을_수_없다고_거절한다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        familyManager.delete(familyId);
+        familyManager.delete(familyId, leaderId);
 
         assertRejected(() -> petService.findPets(leaderId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
     }

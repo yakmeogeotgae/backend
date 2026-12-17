@@ -54,7 +54,7 @@ class FamilyReaderTest {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
 
-        var found = familyReader.findAsMember(family.getId(), memberId);
+        var found = familyReader.findByMember(family.getId(), memberId);
 
         assertThat(found.getId()).isEqualTo(family.getId());
     }
@@ -65,7 +65,7 @@ class FamilyReaderTest {
         var family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
         var strangerId = MemberFixture.saveMember(memberRepository).getId();
 
-        assertRejected(() -> familyReader.findAsMember(family.getId(), strangerId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyReader.findByMember(family.getId(), strangerId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Test
@@ -74,7 +74,7 @@ class FamilyReaderTest {
         var removedId = MemberFixture.saveMember(memberRepository).getId();
         saveRemovedMember(family.getId(), removedId);
 
-        assertRejected(() -> familyReader.findAsMember(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyReader.findByMember(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Test
@@ -84,7 +84,7 @@ class FamilyReaderTest {
         family.delete(LocalDateTime.now());
         familyRepository.saveAndFlush(family);
 
-        assertRejected(() -> familyReader.findAsMember(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyReader.findByMember(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers({"59:AC-1", "59:AC-2", "187:AC-2"})
@@ -144,7 +144,7 @@ class FamilyReaderTest {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
 
-        assertRejected(() -> familyReader.findForLeader(family.getId(), memberId), ErrorCode.DEFAULT_FORBIDDEN);
+        assertRejected(() -> familyReader.findByLeader(family.getId(), memberId), ErrorCode.DEFAULT_FORBIDDEN);
     }
 
     @Covers({"60:AC-7", "64:AC-4", "108:AC-8", "109:AC-9", "130:AC-5"})
@@ -153,7 +153,7 @@ class FamilyReaderTest {
         Family family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
         Long strangerId = MemberFixture.saveMember(memberRepository).getId();
 
-        assertRejected(() -> familyReader.findForLeader(family.getId(), strangerId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyReader.findByLeader(family.getId(), strangerId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers("62:AC-5")
@@ -163,7 +163,7 @@ class FamilyReaderTest {
         Long removedId = MemberFixture.saveMember(memberRepository).getId();
         saveRemovedMember(family.getId(), removedId);
 
-        assertRejected(() -> familyReader.findForLeader(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyReader.findByLeader(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers({"62:AC-5", "64:AC-4", "108:AC-8", "109:AC-9", "130:AC-5"})
@@ -174,7 +174,7 @@ class FamilyReaderTest {
         family.delete(LocalDateTime.now());
         familyRepository.saveAndFlush(family);
 
-        assertRejected(() -> familyReader.findForLeader(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyReader.findByLeader(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers("61:AC-2")
@@ -206,7 +206,8 @@ class FamilyReaderTest {
     @Covers({"62:AC-8", "187:AC-3"})
     @Test
     void 차단된_회원을_찾으면_그_가족에서_차단된_회원만_있고_탈퇴했거나_차단이_풀렸거나_다른_가족에서_차단된_회원은_없다() {
-        Family family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
+        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
+        Family family = saveFamily(leaderId);
         Long bannedId = MemberFixture.saveMember(memberRepository).getId();
         saveRemovedMember(family.getId(), bannedId);
         Member withdrawn = MemberFixture.saveMember(memberRepository);
@@ -222,7 +223,7 @@ class FamilyReaderTest {
             MemberFixture.saveMember(memberRepository).getId()
         );
 
-        List<Member> members = familyReader.findBannedMembers(family.getId());
+        List<Member> members = familyReader.findBannedMembers(family.getId(), leaderId);
 
         assertThat(members).extracting(Member::getId)
             .containsExactly(bannedId);

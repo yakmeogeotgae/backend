@@ -130,6 +130,7 @@ class NudgeServiceTest {
             () -> nudgeService.sendNudge(strangerId, familyId, doseId, nudgeTo(sisterId)),
             ErrorCode.DEFAULT_NOT_FOUND
         );
+        assertThat(nudgeRepository.count()).isZero();
     }
 
     @Covers({"196:AC-22", "R-NOTI-5"})

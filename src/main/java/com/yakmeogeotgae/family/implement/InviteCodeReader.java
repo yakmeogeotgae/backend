@@ -13,8 +13,11 @@ import org.springframework.stereotype.Component;
 public class InviteCodeReader {
 
     private final InviteCodeRepository inviteCodeRepository;
+    private final FamilyValidator familyValidator;
 
-    public Optional<InviteCode> findUsable(Long familyId) {
+    public Optional<InviteCode> findUsable(Long familyId, Long memberId) {
+        familyValidator.validateLeader(familyId, memberId);
+
         return onlyUsable(
             inviteCodeRepository.findByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE)
         );
