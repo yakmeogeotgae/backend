@@ -156,8 +156,8 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 - 작업하는 사람은 입력 DTO와 결과 DTO에 `@Builder(access = AccessLevel.PRIVATE)`를 **반드시** 붙여야 한다. 정적 팩토리 메서드가 안에서 빌더를 쓴다.
 - 작업하는 사람은 컨트롤러와 서비스를 유스케이스마다 나누지 않고 도메인(컨텍스트)마다 하나씩 쓰는 것을 **권장한다**. 예: `AuthController`, `AuthService`.
 - 작업하는 사람은 구현 계층의 `Manager`와 `Reader`를 유스케이스마다 만들지 않고 애그리거트마다 하나씩 쓰는 것을 **권장한다**.
-- 작업하는 사람은 컨트롤러, `XxxControllerDocs`, 서비스, 구현 계층의 클래스마다 공개 메서드를 7개(담당자 결정, #211) 이하로 두는 것을 **권장한다**. 위의 두 권장보다 앞선다.
-- 공개 메서드가 7개를 넘으면, 작업하는 사람은 클래스를 역할로 나누는 것을 **권장한다**. 예: `FamilyMemberService`, `FamilyMemberReader`, 검증을 맡는 `FamilyValidator`.
+- 작업하는 사람은 컨트롤러, `XxxControllerDocs`, 서비스, 구현 계층의 클래스마다 공개 메서드를 7개(담당자 결정, #211) 이하로 두는 것을 **권장한다**. 이 권장은 위의 두 권장보다 앞선다.
+- 공개 메서드가 7개를 넘으면, 작업하는 사람은 클래스를 역할로 나누는 것을 **권장한다**. 애그리거트가 같은 `Manager`와 `Reader`도 나누는 대상이다. 예: `FamilyMemberService`, `FamilyMemberReader`, `FamilyMemberManager`, 검증을 맡는 `FamilyValidator`.
 - 작업하는 사람은 구현 계층의 메서드 이름을 업무의 말로 **반드시** 지어야 한다.
 - 작업하는 사람은 인프라 용어(`ForUpdate`, `WithLock`, `FetchJoin`)를 구현 계층의 메서드 이름에 **절대** 써서는 안 된다.
 
