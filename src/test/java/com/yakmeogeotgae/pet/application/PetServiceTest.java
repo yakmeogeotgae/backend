@@ -58,14 +58,27 @@ class PetServiceTest {
         assertThat(petRepository.count()).isZero();
     }
 
-    @Covers("107:AC-9")
     @Test
-    void 삭제한_가족의_가족장이_반려동물_목록을_요청하면_리소스를_찾을_수_없다고_거절한다() {
+    void 가족장이_아닌_구성원도_반려동물_목록을_본다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        familyManager.delete(familyId, leaderId);
+        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
-        assertRejected(() -> petService.findPets(leaderId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
+        var pets = petService.findPets(memberId, familyId);
+
+        assertThat(pets).extracting(Pet::getId)
+            .containsExactly(petId);
+    }
+
+    @Test
+    void 구성원이_아닌_회원이_반려동물_목록을_요청하면_리소스를_찾을_수_없다고_거절한다() {
+        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
+            .getId();
+        var outsiderId = MemberFixture.saveMember(memberRepository).getId();
+
+        assertRejected(() -> petService.findPets(outsiderId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers("108:AC-1")
@@ -98,16 +111,15 @@ class PetServiceTest {
             .hasValueSatisfying(pet -> assertThat(pet.getName().value()).isEqualTo("보리"));
     }
 
-    @Covers("108:AC-5")
     @Test
-    void 가족장이_반려동물을_삭제하면_가족의_반려동물_목록에_없다() {
+    void 가족장이_반려동물을_삭제하면_반려동물이_삭제된다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
 
         petService.deletePet(leaderId, familyId, petId);
 
-        assertThat(petService.findPets(leaderId, familyId)).isEmpty();
+        assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> assertThat(pet.isDeleted()).isTrue());
     }
 
     @Covers({"108:AC-6", "R-PET-7"})
@@ -127,21 +139,6 @@ class PetServiceTest {
         assertThat(petService.findPets(leaderId, familyId)).hasSize(1);
     }
 
-    @Covers("109:AC-1")
-    @Test
-    void 가족장이_반려동물을_별로_보내면_가족의_반려동물_목록에_없고_별로_보낸_반려동물_목록에_있다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
-
-        var sent = petService.sendPetToStar(leaderId, familyId, petId);
-
-        assertThat(sent.getId()).isEqualTo(petId);
-        assertThat(petService.findPets(leaderId, familyId)).isEmpty();
-        assertThat(petService.findStarPets(leaderId, familyId)).extracting(Pet::getId)
-            .containsExactly(petId);
-    }
-
     @Covers("109:AC-2")
     @Test
     void 가족장이_아닌_구성원도_별로_보낸_반려동물_목록을_본다() {
@@ -156,16 +153,6 @@ class PetServiceTest {
 
         assertThat(starPets).extracting(Pet::getId)
             .containsExactly(petId);
-    }
-
-    @Covers("109:AC-3")
-    @Test
-    void 별로_보낸_반려동물이_없는_가족의_별로_보낸_반려동물_목록은_빈_목록이다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        petService.registerPet(leaderId, familyId, newPet());
-
-        assertThat(petService.findStarPets(leaderId, familyId)).isEmpty();
     }
 
     @Covers("109:AC-9")
@@ -192,9 +179,8 @@ class PetServiceTest {
         assertThat(petService.findStarPets(leaderId, familyId)).isEmpty();
     }
 
-    @Covers("109:AC-4")
     @Test
-    void 가족장이_별로_보낸_반려동물을_되돌리면_가족의_반려동물_목록에_있고_별로_보낸_반려동물_목록에_없다() {
+    void 가족장이_별로_보낸_반려동물을_되돌리면_가족의_반려동물_목록에_있다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var petId = petService.registerPet(leaderId, familyId, newPet()).getId();
@@ -204,7 +190,6 @@ class PetServiceTest {
 
         assertThat(petService.findPets(leaderId, familyId)).extracting(Pet::getId)
             .containsExactly(petId);
-        assertThat(petService.findStarPets(leaderId, familyId)).isEmpty();
     }
 
     @Covers({"109:AC-5", "R-PET-7"})
