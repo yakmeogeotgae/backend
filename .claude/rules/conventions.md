@@ -56,7 +56,7 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 - 서버는 오류 응답에 스택 트레이스와 내부 예외의 메시지를 **절대** 담아서는 안 된다.
 
 ## 이 프로젝트
-언어, 프레임워크, 구조에 따른 규칙을 적는다. 규칙은 `.claude/rules/doc-style.md`의 키워드로 적는다.
+언어, 프레임워크, 구조에 따른 규칙을 적는다. 문체는 `.claude/rules/doc-style.md`를 따른다.
 
 첫 기능 티켓의 코드는 이후의 기준 코드다. 참고 저장소는 https://github.com/Team-KTP/sample/tree/ttadak 이고, 커밋은 `66318f1`이다. 규칙의 설명은 https://github.com/Team-KTP/sample/blob/66318f1/docs/ttadak-apply-guide.md 에 있다.
 
