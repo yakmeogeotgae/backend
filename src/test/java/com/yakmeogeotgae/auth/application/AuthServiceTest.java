@@ -125,9 +125,9 @@ class AuthServiceTest {
         return signedUpMember(SocialProvider.KAKAO, KAKAO_MEMBER_ID);
     }
 
-    private Long signedUpMember(SocialProvider provider, String providerMemberId) {
+    private Long signedUpMember(SocialProvider provider, String socialId) {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
-        socialAccountRepository.saveAndFlush(SocialAccount.link(memberId, provider, providerMemberId));
+        socialAccountRepository.saveAndFlush(SocialAccount.link(memberId, provider, socialId));
 
         return memberId;
     }

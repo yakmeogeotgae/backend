@@ -69,7 +69,7 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
 
     @Override
     public String verify(String idToken) {
-        return identify(idToken).appleMemberId();
+        return identify(idToken).socialId();
     }
 
     @Override

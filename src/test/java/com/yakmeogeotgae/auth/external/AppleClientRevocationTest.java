@@ -39,14 +39,14 @@ class AppleClientRevocationTest {
 
     @Covers("68:AC-1")
     @Test
-    void ID_토큰의_Apple_회원_ID와_그_토큰을_받은_앱_ID를_돌려준다() {
+    void ID_토큰의_소셜_식별자와_그_토큰을_받은_앱_ID를_돌려준다() {
         String clientId = "com.yakmeogeotgae.android";
         String idToken = apple
             .idToken(builder -> builder.subject("001234.apple-member.0001").audience().single(clientId));
 
         AppleIdentity identity = client(Duration.ofSeconds(3)).identify(idToken);
 
-        assertThat(identity.appleMemberId()).isEqualTo("001234.apple-member.0001");
+        assertThat(identity.socialId()).isEqualTo("001234.apple-member.0001");
         assertThat(identity.clientId()).isEqualTo(clientId);
     }
 

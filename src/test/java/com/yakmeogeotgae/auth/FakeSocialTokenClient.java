@@ -12,7 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class FakeSocialTokenClient implements SocialTokenClient {
 
     private final SocialProvider provider;
-    private final Map<String, String> providerMemberIds = new ConcurrentHashMap<>();
+    private final Map<String, String> socialIds = new ConcurrentHashMap<>();
     private final List<String> receivedTokens = new CopyOnWriteArrayList<>();
     private volatile ErrorCode failure;
 
@@ -20,8 +20,8 @@ public final class FakeSocialTokenClient implements SocialTokenClient {
         this.provider = provider;
     }
 
-    public void confirm(String providerToken, String providerMemberId) {
-        providerMemberIds.put(providerToken, providerMemberId);
+    public void confirm(String providerToken, String socialId) {
+        socialIds.put(providerToken, socialId);
     }
 
     public void fail(ErrorCode errorCode) {
@@ -33,7 +33,7 @@ public final class FakeSocialTokenClient implements SocialTokenClient {
     }
 
     void reset() {
-        providerMemberIds.clear();
+        socialIds.clear();
         receivedTokens.clear();
         failure = null;
     }
@@ -50,12 +50,12 @@ public final class FakeSocialTokenClient implements SocialTokenClient {
         if (currentFailure != null) {
             throw new CustomException(currentFailure);
         }
-        String providerMemberId = providerMemberIds.get(providerToken);
-        if (providerMemberId == null) {
+        String socialId = socialIds.get(providerToken);
+        if (socialId == null) {
             throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
         }
 
-        return providerMemberId;
+        return socialId;
     }
 
 }

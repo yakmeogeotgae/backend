@@ -17,8 +17,8 @@ public final class FakeAppleAuthorizationClient implements AppleAuthorizationCli
     private volatile ErrorCode identifyFailure;
     private volatile ErrorCode revokeFailure;
 
-    public void confirm(String identityToken, String appleMemberId, String clientId) {
-        identities.put(identityToken, new AppleIdentity(appleMemberId, clientId));
+    public void confirm(String identityToken, String socialId, String clientId) {
+        identities.put(identityToken, new AppleIdentity(socialId, clientId));
     }
 
     public void failIdentify(ErrorCode errorCode) {

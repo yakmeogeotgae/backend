@@ -61,7 +61,7 @@ class MemberServiceTest {
         assertThat(memberRepository.count()).isEqualTo(2);
         assertThat(saved(kakao.member().getId()).getNickname().value()).isEqualTo("콩이 누나");
         assertThat(socialAccountRepository.findAll())
-            .extracting(SocialAccount::getMemberId, SocialAccount::getProvider, SocialAccount::getProviderMemberId)
+            .extracting(SocialAccount::getMemberId, SocialAccount::getProvider, SocialAccount::getSocialId)
             .containsExactlyInAnyOrder(
                 tuple(kakao.member().getId(), SocialProvider.KAKAO, "1001"),
                 tuple(apple.member().getId(), SocialProvider.APPLE, APPLE_MEMBER_ID)
@@ -82,7 +82,7 @@ class MemberServiceTest {
         SocialAccount socialAccount = socialAccountRepository.findAll().getFirst();
         assertThat(socialAccountRepository.count()).isEqualTo(1);
         assertThat(socialAccount.getMemberId()).isEqualTo(member.getId());
-        assertThat(socialAccount.getProviderMemberId()).isEqualTo("98765");
+        assertThat(socialAccount.getSocialId()).isEqualTo("98765");
         assertThat(refreshTokenRepository.count()).isEqualTo(1);
         assertThat(refreshTokenRepository.findAll().getFirst().getMemberId()).isEqualTo(member.getId());
         assertThat(result.member().getId()).isEqualTo(member.getId());

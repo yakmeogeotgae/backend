@@ -9,13 +9,13 @@ import lombok.Builder;
 @Builder(access = AccessLevel.PRIVATE)
 public record SocialIdentity(
     SocialProvider provider,
-    String providerMemberId
+    String socialId
 ) {
 
-    public static SocialIdentity of(SocialProvider provider, String providerMemberId) {
+    public static SocialIdentity of(SocialProvider provider, String socialId) {
         return SocialIdentity.builder()
             .provider(provider)
-            .providerMemberId(providerMemberId)
+            .socialId(socialId)
             .build();
     }
 

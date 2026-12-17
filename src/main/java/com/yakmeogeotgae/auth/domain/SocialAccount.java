@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"provider", "provider_member_id"}))
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"provider", "social_id"}))
 public class SocialAccount extends BaseEntity {
 
     @Column(nullable = false, unique = true)
@@ -27,14 +27,14 @@ public class SocialAccount extends BaseEntity {
     private SocialProvider provider;
 
     @Column(nullable = false, length = 255)
-    private String providerMemberId;
+    private String socialId;
 
-    public static SocialAccount link(Long memberId, SocialProvider provider, String providerMemberId) {
+    public static SocialAccount link(Long memberId, SocialProvider provider, String socialId) {
         SocialAccount socialAccount = new SocialAccount();
 
         socialAccount.memberId = requireNonNull(memberId, "memberId");
         socialAccount.provider = requireNonNull(provider, "provider");
-        socialAccount.providerMemberId = requireNonNull(providerMemberId, "providerMemberId");
+        socialAccount.socialId = requireNonNull(socialId, "socialId");
 
         return socialAccount;
     }

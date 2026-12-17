@@ -44,7 +44,7 @@ class AppleClientTest {
 
     @Covers("19:AC-1")
     @Test
-    void 앱_ID_목록_중_하나가_대상인_ID_토큰이면_Apple_회원_ID를_돌려준다() {
+    void 앱_ID_목록_중_하나가_대상인_ID_토큰이면_소셜_식별자를_돌려준다() {
         AppleClient client = new AppleClient(
             apple.clientProperties(List.of("com.yakmeogeotgae.ios", "com.yakmeogeotgae.android"), Duration.ofSeconds(3))
         );
