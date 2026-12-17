@@ -23,7 +23,6 @@ import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import java.time.LocalDate;
 import java.util.List;
@@ -45,34 +44,8 @@ class DoseDetailReaderTest {
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
 
-    @Covers("163:AC-2")
     @Test
-    void 그날의_복용을_찾으면_그날_0시부터_다음_날_0시_전까지의_복용만_있다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
-        var bori = PetFixture.savePet(petRepository, familyId, "보리");
-        var prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, bori.getId(), medicineId)
-            .getId();
-        var midnight = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atStartOfDay());
-        var lastMinute = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(23, 59));
-        DoseFixture.saveDose(doseRepository, prescriptionId, DATE.minusDays(1).atTime(23, 59));
-        DoseFixture.saveDose(doseRepository, prescriptionId, DATE.plusDays(1).atStartOfDay());
-        var deleted = DoseFixture.dose()
-            .prescriptionId(prescriptionId)
-            .scheduledAt(DATE.atTime(12, 0))
-            .create();
-        deleted.delete(DATE.atTime(9, 0));
-        doseRepository.saveAndFlush(deleted);
-
-        var details = doseDetailReader.findOn(List.of(bori), DATE, DATE.atTime(12, 0));
-
-        assertThat(details).extracting(detail -> detail.dose().getId())
-            .containsExactlyInAnyOrder(midnight.getId(), lastMinute.getId());
-    }
-
-    @Covers("163:AC-1")
-    @Test
-    void 반려동물_여럿의_그날_복용을_찾으면_각자의_반려동물과_처방과_약을_가지고_예정_시각이_이른_것부터_같은_시각은_먼저_만든_것부터_있다() {
+    void 반려동물들의_그날_복용을_찾으면_종료한_처방의_것까지_그날의_삭제하지_않은_복용만_각자의_반려동물과_처방과_약을_가지고_이른_것부터_있다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var apoquel = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var heart = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
@@ -80,12 +53,33 @@ class DoseDetailReaderTest {
         var nabi = PetFixture.savePet(petRepository, familyId, "나비");
         var choco = PetFixture.savePet(petRepository, familyId, "초코");
         var boris = PrescriptionFixture.savePrescription(prescriptionRepository, bori.getId(), apoquel).getId();
-        var nabis = PrescriptionFixture.savePrescription(prescriptionRepository, nabi.getId(), heart).getId();
+        var nabisEnded = prescriptionRepository.saveAndFlush(
+            PrescriptionFixture.prescription()
+                .petId(nabi.getId())
+                .medicineId(heart)
+                .ended()
+                .create()
+        ).getId();
         var chocos = PrescriptionFixture.savePrescription(prescriptionRepository, choco.getId(), apoquel).getId();
-        var evening = DoseFixture.saveDose(doseRepository, boris, DATE.atTime(20, 0)).getId();
-        var morning = DoseFixture.saveDose(doseRepository, nabis, DATE.atTime(8, 0)).getId();
-        var sameMorning = DoseFixture.saveDose(doseRepository, boris, DATE.atTime(8, 0)).getId();
+        var deletedPrescription = PrescriptionFixture.prescription()
+            .petId(bori.getId())
+            .medicineId(heart)
+            .create();
+        deletedPrescription.delete(DATE.atTime(9, 0));
+        var deletedPrescriptionId = prescriptionRepository.saveAndFlush(deletedPrescription).getId();
+        var lastMinute = DoseFixture.saveDose(doseRepository, boris, DATE.atTime(23, 59)).getId();
+        var nabisMidnight = DoseFixture.saveDose(doseRepository, nabisEnded, DATE.atStartOfDay()).getId();
+        var borisMidnight = DoseFixture.saveDose(doseRepository, boris, DATE.atStartOfDay()).getId();
+        DoseFixture.saveDose(doseRepository, boris, DATE.minusDays(1).atTime(23, 59));
+        DoseFixture.saveDose(doseRepository, boris, DATE.plusDays(1).atStartOfDay());
         DoseFixture.saveDose(doseRepository, chocos, DATE.atTime(7, 0));
+        DoseFixture.saveDose(doseRepository, deletedPrescriptionId, DATE.atTime(8, 0));
+        var deletedDose = DoseFixture.dose()
+            .prescriptionId(boris)
+            .scheduledAt(DATE.atTime(12, 0))
+            .create();
+        deletedDose.delete(DATE.atTime(9, 0));
+        doseRepository.saveAndFlush(deletedDose);
 
         var details = doseDetailReader.findOn(List.of(bori, nabi), DATE, DATE.atTime(12, 0));
 
@@ -98,56 +92,30 @@ class DoseDetailReaderTest {
                 DoseDetail::progressStatus
             )
             .containsExactly(
-                tuple(morning, nabi.getId(), nabis, heart, DoseProgressStatus.MISSED),
-                tuple(sameMorning, bori.getId(), boris, apoquel, DoseProgressStatus.MISSED),
-                tuple(evening, bori.getId(), boris, apoquel, DoseProgressStatus.PENDING)
+                tuple(nabisMidnight, nabi.getId(), nabisEnded, heart, DoseProgressStatus.MISSED),
+                tuple(borisMidnight, bori.getId(), boris, apoquel, DoseProgressStatus.MISSED),
+                tuple(lastMinute, bori.getId(), boris, apoquel, DoseProgressStatus.PENDING)
             );
     }
 
-    @Covers({"163:AC-9", "163:AC-10"})
     @Test
-    void 그날의_복용을_찾으면_종료한_처방의_복용은_있고_삭제한_처방의_복용은_없다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
-        var bori = PetFixture.savePet(petRepository, familyId, "보리");
-        var ended = prescriptionRepository.saveAndFlush(
-            PrescriptionFixture.prescription()
-                .petId(bori.getId())
-                .medicineId(medicineId)
-                .ended()
-                .create()
-        ).getId();
-        var deleted = PrescriptionFixture.prescription()
-            .petId(bori.getId())
-            .medicineId(medicineId)
-            .ended()
-            .create();
-        deleted.delete(DATE.atTime(9, 0));
-        var deletedId = prescriptionRepository.saveAndFlush(deleted).getId();
-        var endedDose = DoseFixture.saveDose(doseRepository, ended, DATE.atTime(8, 0)).getId();
-        DoseFixture.saveDose(doseRepository, deletedId, DATE.atTime(8, 0));
-
-        var details = doseDetailReader.findOn(List.of(bori), DATE, DATE.atTime(12, 0));
-
-        assertThat(details).extracting(detail -> detail.dose().getId())
-            .containsExactly(endedDose);
-    }
-
-    @Covers({"164:AC-9", "164:AC-10", "166:AC-9", "R-MEMBER-4"})
-    @Test
-    void 그날의_복용을_찾으면_기록이_있는_복용에만_기록이_있고_누른_사람의_회원_id와_지금_닉네임과_프로필_아이콘이나_id_없는_탈퇴한_회원이다() {
+    void 그날의_복용을_찾으면_취소하지_않은_기록만_상태에_반영돼_있고_누른_사람은_지금의_프로필이거나_id_없는_탈퇴한_회원이다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var bori = PetFixture.savePet(petRepository, familyId, "보리");
         var prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, bori.getId(), medicineId)
             .getId();
-        var morning = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(8, 0));
-        var evening = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(20, 0));
-        var night = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(23, 0));
+        var given = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(8, 0));
+        var skipped = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(12, 0));
+        var canceled = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(20, 0));
+        var notRecorded = DoseFixture.saveDose(doseRepository, prescriptionId, DATE.atTime(23, 0));
         var renamed = MemberFixture.saveMember(memberRepository);
         var withdrawn = MemberFixture.saveMember(memberRepository);
-        DoseFixture.saveRecord(doseRecordRepository, morning, renamed.getId());
-        DoseFixture.saveRecord(doseRecordRepository, evening, withdrawn.getId());
+        DoseFixture.saveRecord(doseRecordRepository, given, withdrawn.getId());
+        DoseFixture.saveSkip(doseRecordRepository, skipped, renamed.getId(), "병원에서 먹이지 말라고 함");
+        var canceledRecord = DoseFixture.saveRecord(doseRecordRepository, canceled, renamed.getId());
+        canceled.cancelRecord(canceledRecord, renamed.getId(), DATE.atTime(20, 5));
+        doseRecordRepository.saveAndFlush(canceledRecord);
         renamed.changeNickname(new Nickname("아빠"));
         renamed.changeProfileIcon(ProfileIcon.ICON_2);
         memberRepository.saveAndFlush(renamed);
@@ -157,27 +125,30 @@ class DoseDetailReaderTest {
         var details = doseDetailReader.findOn(List.of(bori), DATE, DATE.atTime(23, 30));
 
         assertThat(details)
-            .extracting(detail -> detail.dose().getId(), DoseDetail::record)
+            .extracting(detail -> detail.dose().getId(), DoseDetail::progressStatus, DoseDetail::record)
             .containsExactly(
                 tuple(
-                    morning.getId(),
+                    given.getId(),
+                    DoseProgressStatus.GIVEN,
                     new DoseRecordSummary(
                         DoseRecordType.GIVEN,
-                        new Recorder(renamed.getId(), "아빠", ProfileIcon.ICON_2),
+                        new Recorder(null, "탈퇴한 회원", null),
                         DATE.atTime(8, 0),
                         null
                     )
                 ),
                 tuple(
-                    evening.getId(),
+                    skipped.getId(),
+                    DoseProgressStatus.SKIPPED,
                     new DoseRecordSummary(
-                        DoseRecordType.GIVEN,
-                        new Recorder(null, "탈퇴한 회원", null),
-                        DATE.atTime(20, 0),
-                        null
+                        DoseRecordType.SKIPPED,
+                        new Recorder(renamed.getId(), "아빠", ProfileIcon.ICON_2),
+                        DATE.atTime(12, 0),
+                        "병원에서 먹이지 말라고 함"
                     )
                 ),
-                tuple(night.getId(), null)
+                tuple(canceled.getId(), DoseProgressStatus.MISSED, null),
+                tuple(notRecorded.getId(), DoseProgressStatus.PENDING, null)
             );
     }
 
