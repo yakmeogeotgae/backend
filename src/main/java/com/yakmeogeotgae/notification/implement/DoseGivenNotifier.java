@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.notification.implement;
 
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.implement.FamilyMemberReader;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.domain.DoseGiven;
 import com.yakmeogeotgae.medication.dto.result.GivenDose;
@@ -20,6 +21,7 @@ public class DoseGivenNotifier {
 
     private final DoseReader doseReader;
     private final FamilyReader familyReader;
+    private final FamilyMemberReader familyMemberReader;
     private final MemberReader memberReader;
     private final NotificationSender notificationSender;
 
@@ -30,7 +32,7 @@ public class DoseGivenNotifier {
         GivenDose dose = doseReader.findGiven(doseGiven.doseId());
         Family family = familyReader.find(dose.familyId());
         Member recorder = memberReader.find(doseGiven.recorderId());
-        List<Long> receiverIds = familyReader.findMembers(family.getId())
+        List<Long> receiverIds = familyMemberReader.findMembers(family.getId())
             .stream()
             .map(Member::getId)
             .filter(memberId -> !memberId.equals(recorder.getId()))

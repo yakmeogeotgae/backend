@@ -6,6 +6,7 @@ import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import com.yakmeogeotgae.medication.dto.result.DoseToNudge;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -29,6 +30,7 @@ class NudgeNotifierTest {
 
     private final NudgeNotifier nudgeNotifier;
     private final FamilyManager familyManager;
+    private final FamilyMemberManager familyMemberManager;
     private final FakePushClient pushClient;
     private final AsyncTasks asyncTasks;
     private final MemberRepository memberRepository;
@@ -41,8 +43,8 @@ class NudgeNotifierTest {
         var sisterId = signUp("누나", "sister-phone");
         var fatherId = signUp("아빠", "father-phone", "father-tablet");
         var familyId = familyManager.create(sisterId, "우리 가족").getId();
-        familyManager.join(familyId, fatherId);
-        familyManager.join(familyId, signUp("엄마", "mother-phone"));
+        familyMemberManager.join(familyId, fatherId);
+        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
         var scheduledAt = LocalDateTime.of(2026, 12, 17, 8, 0);
         var dose = new DoseToNudge(41L, familyId, scheduledAt, "콩이", false, null);
 

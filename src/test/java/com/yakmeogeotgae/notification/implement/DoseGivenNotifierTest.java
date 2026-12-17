@@ -7,6 +7,7 @@ import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import com.yakmeogeotgae.medication.application.DoseService;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
@@ -49,6 +50,7 @@ class DoseGivenNotifierTest {
 
     private final DoseService doseService;
     private final FamilyManager familyManager;
+    private final FamilyMemberManager familyMemberManager;
     private final FakePushClient pushClient;
     private final AsyncTasks asyncTasks;
     private final ThreadPoolTaskExecutor notificationExecutor;
@@ -67,8 +69,8 @@ class DoseGivenNotifierTest {
     void 먹임을_기록하면_기록한_회원의_기기를_뺀_구성원의_기기로_완료_알림이_간다() {
         var sisterId = signUp("누나", "sister-phone", "sister-tablet");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, signUp("엄마", "mother-phone"));
-        familyManager.join(familyId, signUp("아빠", "father-phone"));
+        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
+        familyMemberManager.join(familyId, signUp("아빠", "father-phone"));
         var doseId = saveDose(familyId, "콩이", "넥스가드");
 
         recordGiven(sisterId, familyId, doseId);
@@ -88,9 +90,9 @@ class DoseGivenNotifierTest {
         var motherId = signUp("엄마", "mother-phone");
         var grandmotherId = signUp("할머니", "grandmother-phone");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, motherId);
+        familyMemberManager.join(familyId, motherId);
         var otherFamilyId = createFamily(grandmotherId, "할머니네");
-        familyManager.join(otherFamilyId, motherId);
+        familyMemberManager.join(otherFamilyId, motherId);
         var doseId = saveDose(familyId, "콩이", "넥스가드");
 
         recordGiven(sisterId, familyId, doseId);
@@ -110,11 +112,11 @@ class DoseGivenNotifierTest {
         var leftId = signUp("나간 회원", "left-phone");
         var removedId = signUp("내보낸 회원", "removed-phone");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, motherId);
-        familyManager.join(familyId, leftId);
-        familyManager.join(familyId, removedId);
+        familyMemberManager.join(familyId, motherId);
+        familyMemberManager.join(familyId, leftId);
+        familyMemberManager.join(familyId, removedId);
         familyManager.leaveAll(leftId, Map.of());
-        familyManager.remove(familyId, sisterId, removedId);
+        familyMemberManager.remove(familyId, sisterId, removedId);
         var doseId = saveDose(familyId, "콩이", "넥스가드");
 
         recordGiven(sisterId, familyId, doseId);
@@ -129,7 +131,7 @@ class DoseGivenNotifierTest {
     void 알림을_보내지_못해도_기록은_남고_로그를_남긴다(CapturedOutput output) {
         var sisterId = signUp("누나", "sister-phone");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, signUp("엄마", "mother-phone"));
+        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
         var doseId = saveDose(familyId, "콩이", "넥스가드");
         pushClient.fail();
 
@@ -148,7 +150,7 @@ class DoseGivenNotifierTest {
     void 완료_알림의_로그에_먹임을_기록한_요청의_추적_id가_보인다(CapturedOutput output) {
         var sisterId = signUp("누나", "sister-phone");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, signUp("엄마", "mother-phone"));
+        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
         var doseId = saveDose(familyId, "콩이", "넥스가드");
         pushClient.fail();
 
@@ -168,7 +170,7 @@ class DoseGivenNotifierTest {
     void 대기열이_가득_차면_기록은_남고_알림은_버려지고_로그를_남긴다(CapturedOutput output) throws Exception {
         var sisterId = signUp("누나", "sister-phone");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, signUp("엄마", "mother-phone"));
+        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
         var doseId = saveDose(familyId, "콩이", "넥스가드");
         var release = new CountDownLatch(1);
         var running = new CountDownLatch(10);
@@ -198,7 +200,7 @@ class DoseGivenNotifierTest {
     void FCM의_응답이_오지_않아도_먹임의_기록은_기다리지_않고_끝난다() {
         var sisterId = signUp("누나", "sister-phone");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, signUp("엄마", "mother-phone"));
+        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
         var doseId = saveDose(familyId, "콩이", "넥스가드");
         pushClient.hang();
 
@@ -214,7 +216,7 @@ class DoseGivenNotifierTest {
     void 먹임의_기록이_저장되지_않으면_알림이_가지_않는다() {
         var sisterId = signUp("누나", "sister-phone");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, signUp("엄마", "mother-phone"));
+        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
         var doseId = saveDose(familyId, "콩이", "넥스가드");
 
         transactionTemplate.executeWithoutResult(transaction -> {

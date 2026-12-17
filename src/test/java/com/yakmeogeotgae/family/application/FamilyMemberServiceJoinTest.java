@@ -22,30 +22,14 @@ import org.junit.jupiter.api.Test;
 
 @IntegrationTest
 @RequiredArgsConstructor
-class FamilyServiceJoinTest {
+class FamilyMemberServiceJoinTest {
 
     private final FamilyManager familyManager;
-    private final FamilyService familyService;
+    private final FamilyMemberService familyMemberService;
+    private final InviteCodeService inviteCodeService;
     private final FamilyMemberRepository familyMemberRepository;
     private final MemberRepository memberRepository;
     private final InviteAttemptLimitManager inviteAttemptLimitManager;
-
-    @Covers("61:AC-1")
-    @Test
-    void 구성원이_아닌_회원이_코드를_확인하면_참여하지_않은_가족을_받고_구성원이_되지_않는다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var family = FamilyFixture.createFamily(familyManager, leaderId);
-        var familyId = family.getId();
-        var code = issueCode(leaderId, familyId);
-
-        var invited = familyService
-            .findInvitedFamily(MemberFixture.saveMember(memberRepository).getId(), CheckInviteCode.from(code));
-
-        assertThat(invited.family().getId()).isEqualTo(familyId);
-        assertThat(invited.family().getName()).isEqualTo(family.getName());
-        assertThat(invited.joined()).isFalse();
-        assertThat(findMemberIds()).containsExactly(leaderId);
-    }
 
     @Covers({"61:AC-5", "61:AC-6"})
     @Test
@@ -56,8 +40,8 @@ class FamilyServiceJoinTest {
         var first = MemberFixture.saveMember(memberRepository).getId();
         var second = MemberFixture.saveMember(memberRepository).getId();
 
-        var joined = familyService.joinFamily(first, JoinFamily.of(familyId, code));
-        familyService.joinFamily(second, JoinFamily.of(familyId, code));
+        var joined = familyMemberService.joinFamily(first, JoinFamily.of(familyId, code));
+        familyMemberService.joinFamily(second, JoinFamily.of(familyId, code));
 
         assertThat(joined.getId()).isEqualTo(familyId);
         assertThat(joined.isLeader(first)).isFalse();
@@ -74,28 +58,10 @@ class FamilyServiceJoinTest {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
 
         assertRejected(
-            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, otherCode)),
+            () -> familyMemberService.joinFamily(memberId, JoinFamily.of(familyId, otherCode)),
             ErrorCode.DEFAULT_NOT_FOUND
         );
         assertThat(findMemberIds()).containsExactlyInAnyOrder(leaderId, otherLeaderId);
-    }
-
-    @Covers({"63:AC-2", "63:AC-5"})
-    @Test
-    void 걸린_회원이_쓸_수_있는_코드를_확인하면_거절한다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var code = issueCode(leaderId, FamilyFixture.createFamily(familyManager, leaderId).getId());
-        var memberId = MemberFixture.saveMember(memberRepository).getId();
-        saveFailedAttempts(memberId, 4);
-
-        assertRejected(
-            () -> familyService.findInvitedFamily(memberId, CheckInviteCode.from(wrongCodeOf(code))),
-            ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
-        );
-        assertRejected(
-            () -> familyService.findInvitedFamily(memberId, CheckInviteCode.from(code)),
-            ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
-        );
     }
 
     @Covers({"63:AC-2", "63:AC-5"})
@@ -108,11 +74,11 @@ class FamilyServiceJoinTest {
         saveFailedAttempts(memberId, 4);
 
         assertRejected(
-            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, wrongCodeOf(code))),
+            () -> familyMemberService.joinFamily(memberId, JoinFamily.of(familyId, wrongCodeOf(code))),
             ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
         );
         assertRejected(
-            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, code)),
+            () -> familyMemberService.joinFamily(memberId, JoinFamily.of(familyId, code)),
             ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
         );
         assertThat(findMemberIds()).containsExactly(leaderId);
@@ -125,18 +91,18 @@ class FamilyServiceJoinTest {
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var code = issueCode(leaderId, familyId);
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        familyService.joinFamily(memberId, JoinFamily.of(familyId, code));
-        familyService.removeMember(leaderId, familyId, memberId);
+        familyMemberService.joinFamily(memberId, JoinFamily.of(familyId, code));
+        familyMemberService.removeMember(leaderId, familyId, memberId);
         var joinedFamilyId = FamilyFixture.createFamily(familyManager, memberId).getId();
         var joinedCode = issueCode(memberId, joinedFamilyId);
         saveFailedAttempts(memberId, 4);
 
         assertRejected(
-            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, code)),
+            () -> familyMemberService.joinFamily(memberId, JoinFamily.of(familyId, code)),
             ErrorCode.FAMILY_BANNED
         );
-        familyService.joinFamily(memberId, JoinFamily.of(joinedFamilyId, joinedCode));
-        var invited = familyService.findInvitedFamily(memberId, CheckInviteCode.from(joinedCode));
+        familyMemberService.joinFamily(memberId, JoinFamily.of(joinedFamilyId, joinedCode));
+        var invited = inviteCodeService.findInvitedFamily(memberId, CheckInviteCode.from(joinedCode));
 
         assertThat(invited.joined()).isTrue();
     }
@@ -156,7 +122,7 @@ class FamilyServiceJoinTest {
     }
 
     private String issueCode(Long leaderId, Long familyId) {
-        return familyService.issueInviteCode(leaderId, familyId).getCode();
+        return inviteCodeService.issueInviteCode(leaderId, familyId).getCode();
     }
 
     private List<Long> findMemberIds() {

@@ -2,19 +2,9 @@ package com.yakmeogeotgae.family.presentation;
 
 import com.yakmeogeotgae.family.application.FamilyService;
 import com.yakmeogeotgae.family.domain.Family;
-import com.yakmeogeotgae.family.domain.InviteCode;
 import com.yakmeogeotgae.family.dto.request.FamilyCreateRequest;
-import com.yakmeogeotgae.family.dto.request.FamilyJoinRequest;
 import com.yakmeogeotgae.family.dto.request.FamilyRenameRequest;
-import com.yakmeogeotgae.family.dto.request.InviteCodeCheckRequest;
-import com.yakmeogeotgae.family.dto.response.BannedMemberResponse;
-import com.yakmeogeotgae.family.dto.response.FamilyMemberResponse;
 import com.yakmeogeotgae.family.dto.response.FamilyResponse;
-import com.yakmeogeotgae.family.dto.response.InviteCodeResponse;
-import com.yakmeogeotgae.family.dto.response.InvitedFamilyResponse;
-import com.yakmeogeotgae.family.dto.response.RemovalNoticeResponse;
-import com.yakmeogeotgae.family.dto.result.FamilyWithMembers;
-import com.yakmeogeotgae.family.dto.result.InvitedFamily;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import jakarta.validation.Valid;
@@ -77,121 +67,6 @@ class FamilyController extends FamilyControllerDocs {
         familyService.deleteFamily(memberId, familyId);
 
         return ApiResponse.success();
-    }
-
-    @Override
-    @GetMapping("/families/{familyId}/members")
-    public ApiResponse<List<FamilyMemberResponse>> findMembers(
-        @AuthMember Long memberId,
-        @PathVariable Long familyId
-    ) {
-        FamilyWithMembers familyWithMembers = familyService.findMembers(memberId, familyId);
-        List<FamilyMemberResponse> members = familyWithMembers.members()
-            .stream()
-            .map(member -> FamilyMemberResponse.of(member, familyWithMembers.family()))
-            .toList();
-
-        return ApiResponse.success(members);
-    }
-
-    @Override
-    @DeleteMapping("/families/{familyId}/members/{memberId}")
-    public ApiResponse<Void> removeMember(
-        @AuthMember Long memberId,
-        @PathVariable Long familyId,
-        @PathVariable("memberId") Long targetMemberId
-    ) {
-        familyService.removeMember(memberId, familyId, targetMemberId);
-
-        return ApiResponse.success();
-    }
-
-    @Override
-    @GetMapping("/families/{familyId}/bans")
-    public ApiResponse<List<BannedMemberResponse>> findBannedMembers(
-        @AuthMember Long memberId,
-        @PathVariable Long familyId
-    ) {
-        List<BannedMemberResponse> bannedMembers = familyService.findBannedMembers(memberId, familyId)
-            .stream()
-            .map(BannedMemberResponse::from)
-            .toList();
-
-        return ApiResponse.success(bannedMembers);
-    }
-
-    @Override
-    @DeleteMapping("/families/{familyId}/bans/{memberId}")
-    public ApiResponse<Void> unbanMember(
-        @AuthMember Long memberId,
-        @PathVariable Long familyId,
-        @PathVariable("memberId") Long targetMemberId
-    ) {
-        familyService.unbanMember(memberId, familyId, targetMemberId);
-
-        return ApiResponse.success();
-    }
-
-    @Override
-    @GetMapping("/removal-notices")
-    public ApiResponse<List<RemovalNoticeResponse>> findRemovalNotices(@AuthMember Long memberId) {
-        List<RemovalNoticeResponse> removalNotices = familyService.findRemovalNotices(memberId)
-            .stream()
-            .map(RemovalNoticeResponse::from)
-            .toList();
-
-        return ApiResponse.success(removalNotices);
-    }
-
-    @Override
-    @DeleteMapping("/removal-notices/{familyId}")
-    public ApiResponse<Void> confirmRemovalNotice(@AuthMember Long memberId, @PathVariable Long familyId) {
-        familyService.confirmRemovalNotice(memberId, familyId);
-
-        return ApiResponse.success();
-    }
-
-    @Override
-    @PostMapping("/families/{familyId}/invite-code")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<InviteCodeResponse> issueInviteCode(@AuthMember Long memberId, @PathVariable Long familyId) {
-        InviteCode inviteCode = familyService.issueInviteCode(memberId, familyId);
-
-        return ApiResponse.success(InviteCodeResponse.from(inviteCode));
-    }
-
-    @Override
-    @GetMapping("/families/{familyId}/invite-code")
-    public ApiResponse<InviteCodeResponse> findInviteCode(@AuthMember Long memberId, @PathVariable Long familyId) {
-        InviteCodeResponse inviteCode = familyService.findInviteCode(memberId, familyId)
-            .map(InviteCodeResponse::from)
-            .orElse(null);
-
-        return ApiResponse.success(inviteCode);
-    }
-
-    @Override
-    @PostMapping("/invite-code-checks")
-    public ApiResponse<InvitedFamilyResponse> findInvitedFamily(
-        @AuthMember Long memberId,
-        @Valid @RequestBody InviteCodeCheckRequest request
-    ) {
-        InvitedFamily invitedFamily = familyService.findInvitedFamily(memberId, request.toCheckInviteCode());
-
-        return ApiResponse.success(InvitedFamilyResponse.from(invitedFamily));
-    }
-
-    @Override
-    @PostMapping("/families/{familyId}/members")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<FamilyResponse> joinFamily(
-        @AuthMember Long memberId,
-        @PathVariable Long familyId,
-        @Valid @RequestBody FamilyJoinRequest request
-    ) {
-        Family family = familyService.joinFamily(memberId, request.toJoinFamily(familyId));
-
-        return ApiResponse.success(FamilyResponse.of(family, memberId));
     }
 
 }

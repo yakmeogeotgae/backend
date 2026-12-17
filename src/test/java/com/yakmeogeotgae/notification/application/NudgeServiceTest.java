@@ -10,6 +10,7 @@ import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -53,6 +54,7 @@ class NudgeServiceTest {
 
     private final NudgeService nudgeService;
     private final FamilyManager familyManager;
+    private final FamilyMemberManager familyMemberManager;
     private final FakePushClient pushClient;
     private final AsyncTasks asyncTasks;
     private final NudgeRepository nudgeRepository;
@@ -218,7 +220,7 @@ class NudgeServiceTest {
     private Long createFamily(Long leaderId, Long... memberIds) {
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         for (Long memberId : memberIds) {
-            familyManager.join(familyId, memberId);
+            familyMemberManager.join(familyId, memberId);
         }
 
         return familyId;

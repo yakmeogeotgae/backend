@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary.Recorder;
@@ -45,6 +46,7 @@ class NudgeValidatorTest {
 
     private final NudgeValidator nudgeValidator;
     private final FamilyManager familyManager;
+    private final FamilyMemberManager familyMemberManager;
     private final NudgeRepository nudgeRepository;
     private final NudgeReceiverRepository nudgeReceiverRepository;
     private final DoseRepository doseRepository;
@@ -126,7 +128,7 @@ class NudgeValidatorTest {
     private Long createFamily(Long leaderId, Long... memberIds) {
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         for (Long memberId : memberIds) {
-            familyManager.join(familyId, memberId);
+            familyMemberManager.join(familyId, memberId);
         }
 
         return familyId;

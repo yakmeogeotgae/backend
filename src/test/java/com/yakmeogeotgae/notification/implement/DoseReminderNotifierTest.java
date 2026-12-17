@@ -8,6 +8,7 @@ import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
@@ -45,6 +46,7 @@ class DoseReminderNotifierTest {
 
     private final DoseReminderNotifier doseReminderNotifier;
     private final FamilyManager familyManager;
+    private final FamilyMemberManager familyMemberManager;
     private final FakePushClient pushClient;
     private final AsyncTasks asyncTasks;
     private final DoseRepository doseRepository;
@@ -60,8 +62,8 @@ class DoseReminderNotifierTest {
     void 예정_시각이_된_복용이_하나이면_가족_전원의_기기로_그_복용의_알림이_하나_간다() {
         var sisterId = signUp("누나", "sister-phone");
         var familyId = createFamily(sisterId, "우리 가족");
-        familyManager.join(familyId, signUp("엄마", "mother-phone"));
-        familyManager.join(familyId, signUp("아빠", "father-phone"));
+        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
+        familyMemberManager.join(familyId, signUp("아빠", "father-phone"));
         var eight = DATE.atTime(8, 0);
         var doseId = saveDose(savePet(familyId, "콩이"), saveMedicine(familyId, "넥스가드"), eight);
 
@@ -119,9 +121,9 @@ class DoseReminderNotifierTest {
     void 두_가족에_예정_시각이_같은_복용이_있으면_두_가족에_속한_회원에게만_가족마다_하나씩_두_알림이_간다() {
         var motherId = signUp("엄마", "mother-phone");
         var familyId = createFamily(signUp("누나", "sister-phone"), "우리 가족");
-        familyManager.join(familyId, motherId);
+        familyMemberManager.join(familyId, motherId);
         var otherFamilyId = createFamily(signUp("할머니", "grandmother-phone"), "할머니네");
-        familyManager.join(otherFamilyId, motherId);
+        familyMemberManager.join(otherFamilyId, motherId);
         var eight = DATE.atTime(8, 0);
         saveDose(savePet(familyId, "콩이"), saveMedicine(familyId, "넥스가드"), eight);
         saveDose(savePet(otherFamilyId, "나비"), saveMedicine(otherFamilyId, "아포퀠"), eight);
