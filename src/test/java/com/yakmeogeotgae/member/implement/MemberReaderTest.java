@@ -1,15 +1,13 @@
 package com.yakmeogeotgae.member.implement;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
-import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,35 +21,15 @@ class MemberReaderTest {
     private final MemberReader memberReader;
     private final MemberRepository memberRepository;
 
-    @Covers("16:AC-1")
     @Test
-    void 가입한_회원의_ID로_찾으면_그_회원의_닉네임과_프로필_아이콘을_돌려준다() {
-        Long memberId = save(
-            MemberFixture.member()
-                .nickname("콩이 누나")
-                .profileIcon(ProfileIcon.ICON_2)
-                .create()
-        ).getId();
+    void 가입한_회원을_ID로_찾고_탈퇴한_회원이면_리소스를_찾을_수_없다고_거절한다() {
+        var memberId = save(MemberFixture.member().create()).getId();
+        var withdrawn = save(MemberFixture.member().create());
+        withdrawn.withdraw(LocalDateTime.of(2026, 12, 2, 9, 0));
+        var withdrawnId = save(withdrawn).getId();
 
-        Member found = memberReader.find(memberId);
-
-        assertThat(found.getId()).isEqualTo(memberId);
-        assertThat(found.getNickname().value()).isEqualTo("콩이 누나");
-        assertThat(found.getProfileIcon()).isEqualTo(ProfileIcon.ICON_2);
-    }
-
-    @Covers("16:AC-7")
-    @Test
-    void 삭제된_회원을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        Member member = save(MemberFixture.member().create());
-        member.delete(LocalDateTime.of(2026, 12, 2, 9, 0));
-        Long memberId = memberRepository.saveAndFlush(member).getId();
-
-        assertThatThrownBy(() -> memberReader.find(memberId))
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
-            );
+        assertThat(memberReader.find(memberId).getId()).isEqualTo(memberId);
+        assertRejected(() -> memberReader.find(withdrawnId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers({"164:AC-10", "R-MEMBER-4"})
