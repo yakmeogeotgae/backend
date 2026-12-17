@@ -5,8 +5,9 @@
 검사: 문법, 필수 항목, 지적 수, 결정과 지적의 연결, 옮긴 코드가 실제 파일과 같은지,
 spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응답과 같은지, 적힌 테스트 이름이 테스트 파일에 있는지,
 모든 변경 파일이 커밋 계획의 커밋 하나에만 있는지.
-통과하면 커밋 계획의 변경 크기를 세어 같은 폴더의 review-stats.js에 쓴다. 변경 파일은 원격의 기본 브랜치(`docs/project.md`)에서
-갈라진 지점부터 HEAD까지 바뀐 파일이다.
+통과하면 커밋 계획의 변경 크기를 세어 같은 폴더의 review-stats.js에 쓴다. 변경 파일은 원격의 대상 브랜치에서
+갈라진 지점부터 HEAD까지 바뀐 파일이다. 대상 브랜치는 git 설정 `branch.<지금 브랜치>.gh-merge-base`의 값이고,
+설정이 없으면 기본 브랜치(`docs/project.md`)다.
 문서 티켓(.review/diff.patch가 바꾼 파일에 테스트 파일도 제품 코드(`src/main/`)도 없는 티켓)은 테스트 이름 대신
 `경로:줄`, `경로:시작-끝` 형식의 파일 위치를 근거로 쓸 수 있다. 문서 티켓이 아니어도 spec의 상황 칸이 `[문서]`로 시작하는 기준은
 파일 위치를 근거로 쓸 수 있다.
@@ -236,15 +237,25 @@ def git(root, *args):
     return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else None
 
 
+def target_branch(root):
+    """PR이 병합될 브랜치. 앞 티켓의 작업 브랜치를 기록했으면 그것이고, 아니면 기본 브랜치다. 읽지 못하면 None."""
+    branch = (git(root, "symbolic-ref", "--quiet", "--short", "HEAD") or "").strip()
+    recorded = (git(root, "config", f"branch.{branch}.gh-merge-base") or "").strip() if branch else ""
+    if recorded:
+        return recorded
+    project = root / "docs" / "project.md"
+    found = re.search(r"^- 기본 브랜치:[ \t]*(\S+)", project.read_text(encoding="utf-8"), re.M) if project.is_file() else None
+    return found.group(1) if found else None
+
+
 def changed_files(root):
     """({경로: (추가한 줄, 삭제한 줄)}, 문제 목록). 바이너리 파일의 줄 수는 0이다."""
-    project = root / "docs" / "project.md"
-    branch = re.search(r"^- 기본 브랜치:[ \t]*(\S+)", project.read_text(encoding="utf-8"), re.M) if project.is_file() else None
-    if not branch:
+    target = target_branch(root)
+    if target is None:
         return None, ["변경 크기를 세지 못함: docs/project.md에 '- 기본 브랜치: <이름>' 줄이 없음"]
-    base = git(root, "merge-base", f"origin/{branch.group(1)}", "HEAD")
+    base = git(root, "merge-base", f"origin/{target}", "HEAD")
     if base is None:
-        return None, [f"변경 크기를 세지 못함: origin/{branch.group(1)}에서 갈라진 지점을 읽지 못함"]
+        return None, [f"변경 크기를 세지 못함: origin/{target}에서 갈라진 지점을 읽지 못함"]
     # -z는 한글 경로를 따옴표로 감싸지 않게 한다.
     numstat = git(root, "diff", "--numstat", "--no-renames", "-z", base.strip(), "HEAD")
     if numstat is None:

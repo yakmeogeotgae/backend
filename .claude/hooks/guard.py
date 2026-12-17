@@ -72,6 +72,13 @@ def base_branch(top):
     return found.group(1) if found else None
 
 
+def target_branch(folder, top):
+    """PR이 병합될 브랜치. 앞 티켓의 작업 브랜치를 기록했으면 그것이고, 아니면 기본 브랜치다."""
+    branch = current_branch(folder)
+    recorded = git(folder, "config", f"branch.{branch}.gh-merge-base") if branch else None
+    return recorded or base_branch(top)
+
+
 def draft_spec(top, branch):
     """티켓 브랜치의 번호를 가진 spec 중 상태가 초안인 파일. 없으면 None이다."""
     ticket = TICKET_BRANCH.fullmatch(branch)
@@ -103,8 +110,8 @@ def saw_draft(data, folder):
 
 
 def has_source_change(folder, top):
-    """브랜치가 기본 브랜치에서 갈라진 뒤 src/에 변경이 있는지 확인한다. 커밋하지 않은 변경도 센다."""
-    fork = git(folder, "merge-base", f"origin/{base_branch(top)}", "HEAD")
+    """브랜치가 대상 브랜치에서 갈라진 뒤 src/에 변경이 있는지 확인한다. 커밋하지 않은 변경도 센다."""
+    fork = git(folder, "merge-base", f"origin/{target_branch(folder, top)}", "HEAD")
     if fork is None:
         return True
     # `diff --quiet`는 차이가 있으면 실패로 끝난다.
