@@ -1,6 +1,6 @@
 # 커밋 정리, 일지, PR
 
-**승인 ②를 받은 뒤에만** 한다. 문제가 없으면 중간에 더 묻지 않는다.
+**승인 ②를 받은 뒤에만** 한다. 문제가 없으면 중간에 더 묻지 않는다. 대상 브랜치는 `docs/guide/collaboration.md`의 "스택 PR"에 있는 방법으로 읽는다.
 
 ## 묶는 기준
 | 기준 | 내용 |
@@ -23,10 +23,10 @@
 ## 순서
 1. **확인:** 현재 브랜치가 작업 브랜치인가, 커밋하지 않은 변경이나 비밀 값이 없는가, 이 브랜치를 이미 push했거나 PR이 있지 않은가
 2. **커밋 정리** (아래). 커밋이 이미 계획과 같으면 건너뛴다.
-3. **최신 기본 브랜치 반영:** `git fetch` 뒤 `git rebase origin/<기본 브랜치>`. 바뀐 것이 있으면 테스트와 검사를 다시 실행한다. 이 티켓에 마이그레이션이 있으면 `docs/guide/collaboration.md`의 "병렬 작업"에 있는 같은 테이블 규칙을 확인한다. PR을 만든 뒤 기본 브랜치를 반영할 때도 같다. 규칙에 걸리면 파일 이름과 spec의 `데이터 변경`의 버전을 함께 바꾸고, 바뀐 부분을 보고해 승인 ②를 다시 받는다.
+3. **최신 대상 브랜치 반영:** `git fetch` 뒤 `git rebase origin/<대상 브랜치>`. 스택 브랜치의 앞 PR이 병합됐으면 rebase 대신 아래 "앞 PR이 병합되면"의 "첫 push 전"을 한다. 바뀐 것이 있으면 테스트와 검사를 다시 실행한다. 이 티켓에 마이그레이션이 있으면 `docs/guide/collaboration.md`의 "병렬 작업"에 있는 같은 테이블 규칙을 확인한다. PR을 만든 뒤 대상 브랜치를 반영할 때도 같다. 규칙에 걸리면 파일 이름과 spec의 `데이터 변경`의 버전을 함께 바꾸고, 바뀐 부분을 보고해 승인 ②를 다시 받는다.
 4. **일지:** `journal` 스킬로 쓰고 커밋한다.
 5. **push** 한다. `git push -u origin <작업 브랜치>`처럼 브랜치 이름을 적는다. 이름을 생략한 push는 차단한다.
-6. **PR 생성**
+6. **PR 생성.** `gh pr create`에 `--base <대상 브랜치>`를 적는다.
 7. **CI 확인**, PR 링크 보고
 
 ## 커밋 정리
@@ -34,14 +34,14 @@
 
 ```bash
 git branch backup/<번호>-<요약>                          # 로컬에만. push하지 않는다
-git merge-base origin/<기본 브랜치> HEAD                 # 갈라진 지점의 커밋 번호를 읽는다
+git merge-base origin/<대상 브랜치> HEAD                 # 갈라진 지점의 커밋 번호를 읽는다
 git reset --soft <갈라진 지점의 커밋 번호>
 git reset -q                                             # 올림을 풀고, 계획대로 경로를 지정해 커밋한다
 git diff --quiet backup/<번호>-<요약> HEAD               # 종료 코드 0이어야 한다
 ```
 
 - 명령은 하나씩 실행한다. 워크트리 세션은 `$(…)`가 든 git 명령을 거절하는 경우가 있다.
-- reset 대상은 **갈라진 지점**이다. `origin/<기본 브랜치>`로 바로 reset하면 남의 변경을 되돌리는 커밋이 생길 수 있다.
+- reset 대상은 **갈라진 지점**이다. `origin/<대상 브랜치>`로 바로 reset하면 남의 변경을 되돌리는 커밋이 생길 수 있다.
 - `git status`에 남은 변경이 없어야 한다.
 - 비교 결과가 다르면 `git diff --stat`으로 확인해 고친다. 같아지기 전에는 다음으로 가지 않는다.
 - 백업 브랜치는 병합될 때까지 남긴다.
@@ -56,6 +56,43 @@ git diff --quiet backup/<번호>-<요약> HEAD               # 종료 코드 0�
 - 라벨, 담당자, 리뷰어, Draft 여부는 `docs/project.md`를 따라 **PR을 만들 때 함께 지정한다.** 따로 묻지 않는다. GitHub면 `gh pr create`의 `--label`, `--assignee`를 쓴다(만든 계정은 `@me`).
 - 지정할 라벨이 저장소에 없으면 먼저 만든다. 없는 라벨을 지정하면 PR 생성이 실패한다.
 - PR을 만든 뒤 라벨과 담당자가 들어갔는지 확인한다.
+
+## 앞 PR이 병합되면
+스택 브랜치를 기본 브랜치에 맞추는 절차다. 앞 PR은 Squash로 병합되므로 기본 브랜치에 앞 티켓의 커밋이 그대로 있지 않다. 그래서 기본 브랜치를 바로 rebase나 merge하면 앞 티켓의 변경끼리 충돌한다. 명령은 하나씩 실행하고, 실패하면 멈추고 알린다. 충돌인 경우에는 아래 "문제가 생기면"을 따른다.
+
+앞 PR이 병합되지 않고 닫혔으면 맞추지 않고, 알리고 어떻게 할지 묻는다.
+
+맞춘 뒤 앞 티켓의 원격 작업 브랜치가 남았으면 그 이름을 알리고, `/next`의 "완료 처리"에서 지울 수 있다고 안내한다.
+
+### 첫 push 전
+```bash
+git fetch origin
+git merge-base origin/<앞 브랜치> HEAD                   # 갈라진 지점의 커밋 번호를 읽는다
+git rebase --onto origin/<기본 브랜치> <갈라진 지점의 커밋 번호>
+git config --unset branch.<작업 브랜치>.gh-merge-base
+```
+
+### PR을 만든 뒤
+history를 다시 쓰지 않는다.
+
+1. 기본 브랜치를 반영한다.
+   ```bash
+   git fetch origin
+   gh pr view <앞 PR> --json state,mergeCommit              # Squash 커밋의 번호를 읽는다
+   git merge origin/<앞 브랜치>
+   git diff --quiet origin/<앞 브랜치> <Squash 커밋>        # 종료 코드 0이어야 한다
+   git merge -s ours <Squash 커밋>
+   git merge origin/<기본 브랜치>
+   ```
+   `-s ours`는 Squash 커밋을 합친 것으로 기록만 하고 내용은 바꾸지 않는다. 앞 브랜치의 끝과 Squash 커밋의 내용이 다르면 그 차이를 잃으므로, 비교의 종료 코드가 0이 아니면 멈추고 알린다.
+2. 테스트와 검사를 다시 실행하고, 대상 브랜치 변경과 push를 담당자에게 확인받는다.
+3. 아래 순서로 한다. 대상만 바꾸면 CI가 돌지 않아서 push를 뒤에 한다.
+   ```bash
+   gh pr edit <PR> --base <기본 브랜치>
+   git push origin <작업 브랜치>
+   git config --unset branch.<작업 브랜치>.gh-merge-base
+   ```
+4. CI를 확인한다.
 
 ## 문제가 생기면
 | 상황 | 행동 |
