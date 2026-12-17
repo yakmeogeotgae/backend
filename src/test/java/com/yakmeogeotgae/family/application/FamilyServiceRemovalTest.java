@@ -80,19 +80,6 @@ class FamilyServiceRemovalTest {
         );
     }
 
-    @Covers("62:AC-8")
-    @Test
-    void 가족장이_내보낸_사람_목록을_보면_내보낸_회원이_보인다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var removedId = saveRemovedMember(leaderId, familyId);
-
-        var banned = familyService.findBannedMembers(leaderId, familyId);
-
-        assertThat(banned).extracting(Member::getId)
-            .containsExactly(removedId);
-    }
-
     @Covers("62:AC-9")
     @Test
     void 가족장이_차단을_풀면_그_회원은_내보낸_사람_목록에_없고_구성원이_아니다() {

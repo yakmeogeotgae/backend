@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.pet.application;
 
-import com.yakmeogeotgae.family.domain.Family;
-import com.yakmeogeotgae.family.implement.FamilyReader;
+import com.yakmeogeotgae.family.implement.FamilyValidator;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.dto.command.NewPet;
 import com.yakmeogeotgae.pet.dto.command.UpdatePet;
@@ -17,61 +16,66 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class PetService {
 
-    private final FamilyReader familyReader;
+    private final FamilyValidator familyValidator;
     private final PetManager petManager;
     private final PetReader petReader;
 
     public Pet registerPet(Long memberId, Long familyId, NewPet newPet) {
-        Family family = familyReader.findAsMember(familyId, memberId);
-        Pet pet = petManager.register(family.getId(), newPet);
+        familyValidator.validateMember(familyId, memberId);
 
-        log.info("[PetService] 반려동물 등록 - petId={}, familyId={}, memberId={}", pet.getId(), family.getId(), memberId);
+        Pet pet = petManager.register(familyId, newPet);
+
+        log.info("[PetService] 반려동물 등록 - petId={}, familyId={}, memberId={}", pet.getId(), familyId, memberId);
 
         return pet;
     }
 
     public List<Pet> findPets(Long memberId, Long familyId) {
-        Family family = familyReader.findAsMember(familyId, memberId);
+        familyValidator.validateMember(familyId, memberId);
 
-        return petReader.findByFamily(family.getId());
+        return petReader.findByFamily(familyId);
     }
 
     public Pet updatePet(Long memberId, Long familyId, UpdatePet updatePet) {
-        Family family = familyReader.findAsMember(familyId, memberId);
-        Pet pet = petManager.update(family.getId(), updatePet);
+        familyValidator.validateMember(familyId, memberId);
 
-        log.info("[PetService] 반려동물 정보 수정 - petId={}, familyId={}, memberId={}", pet.getId(), family.getId(), memberId);
+        Pet pet = petManager.update(familyId, updatePet);
+
+        log.info("[PetService] 반려동물 정보 수정 - petId={}, familyId={}, memberId={}", pet.getId(), familyId, memberId);
 
         return pet;
     }
 
     public void deletePet(Long memberId, Long familyId, Long petId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
-        petManager.delete(family.getId(), petId);
+        familyValidator.validateLeader(familyId, memberId);
 
-        log.info("[PetService] 반려동물 삭제 - petId={}, familyId={}, memberId={}", petId, family.getId(), memberId);
+        petManager.delete(familyId, petId);
+
+        log.info("[PetService] 반려동물 삭제 - petId={}, familyId={}, memberId={}", petId, familyId, memberId);
     }
 
     public Pet sendPetToStar(Long memberId, Long familyId, Long petId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
-        Pet pet = petManager.sendToStar(family.getId(), petId);
+        familyValidator.validateLeader(familyId, memberId);
 
-        log.info("[PetService] 반려동물 별로 보내기 - petId={}, familyId={}, memberId={}", petId, family.getId(), memberId);
+        Pet pet = petManager.sendToStar(familyId, petId);
+
+        log.info("[PetService] 반려동물 별로 보내기 - petId={}, familyId={}, memberId={}", petId, familyId, memberId);
 
         return pet;
     }
 
     public List<Pet> findStarPets(Long memberId, Long familyId) {
-        Family family = familyReader.findAsMember(familyId, memberId);
+        familyValidator.validateMember(familyId, memberId);
 
-        return petReader.findInStarByFamily(family.getId());
+        return petReader.findInStarByFamily(familyId);
     }
 
     public void bringPetBack(Long memberId, Long familyId, Long petId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
-        petManager.bringBack(family.getId(), petId);
+        familyValidator.validateLeader(familyId, memberId);
 
-        log.info("[PetService] 반려동물 되돌리기 - petId={}, familyId={}, memberId={}", petId, family.getId(), memberId);
+        petManager.bringBack(familyId, petId);
+
+        log.info("[PetService] 반려동물 되돌리기 - petId={}, familyId={}, memberId={}", petId, familyId, memberId);
     }
 
 }

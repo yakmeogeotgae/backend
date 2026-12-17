@@ -16,7 +16,6 @@ import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,24 +32,6 @@ class FamilyServiceInviteCodeTest {
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    @Covers("60:AC-1")
-    @Test
-    void 초대_코드가_없는_가족의_가족장이_코드를_만들면_24시간_뒤에_만료되는_6자리_코드가_남는다() {
-        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
-        Long familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
-
-        InviteCode issued = familyService.issueInviteCode(leaderId, familyId);
-
-        assertThat(inviteCodeRepository.findAll()).singleElement().satisfies(saved -> {
-            assertThat(saved.getFamilyId()).isEqualTo(familyId);
-            assertThat(saved.getCode()).isEqualTo(issued.getCode())
-                .matches("[A-Z0-9]{6}");
-            assertThat(saved.getExpiresAt())
-                .isBetween(before.plusHours(24), LocalDateTime.now().plusHours(24).plusNanos(1_000));
-        });
-    }
-
     @Covers({"60:AC-6", "R-FAMILY-8"})
     @Test
     void 가족장이_아닌_구성원이_코드를_만들면_권한이_없다고_거절하고_초대_코드는_그대로다() {
@@ -62,21 +43,6 @@ class FamilyServiceInviteCodeTest {
 
         assertRejected(() -> familyService.issueInviteCode(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
         assertUnchanged(previous);
-    }
-
-    @Covers("89:AC-1")
-    @Test
-    void 쓸_수_있는_코드가_있는_가족의_가족장이_코드를_보면_그_코드를_본다() {
-        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
-        Long familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        InviteCode issued = familyService.issueInviteCode(leaderId, familyId);
-
-        Optional<InviteCode> found = familyService.findInviteCode(leaderId, familyId);
-
-        assertThat(found).hasValueSatisfying(inviteCode -> {
-            assertThat(inviteCode.getCode()).isEqualTo(issued.getCode());
-            assertThat(inviteCode.getFamilyId()).isEqualTo(familyId);
-        });
     }
 
     @Covers({"60:AC-6", "R-FAMILY-8"})

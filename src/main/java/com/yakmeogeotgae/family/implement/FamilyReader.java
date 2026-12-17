@@ -40,10 +40,6 @@ public class FamilyReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
-    public boolean existsMember(Long familyId, Long memberId) {
-        return familyMemberRepository.existsByFamilyIdAndMemberIdAndStatus(familyId, memberId, EntityStatus.ACTIVE);
-    }
-
     public boolean existsMemberForInvite(Long familyId, Long memberId) {
         Optional<FamilyMember> familyMember = familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId);
 
@@ -53,9 +49,18 @@ public class FamilyReader {
             .isPresent();
     }
 
-    public Family findAsMember(Long familyId, Long memberId) {
+    public Family findByMember(Long familyId, Long memberId) {
         return familyRepository.findByIdAndMemberId(familyId, memberId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
+    /** 구성원이 아닌 회원에게는 가족이 있는지를 숨긴다. */
+    public Family findByLeader(Long familyId, Long memberId) {
+        Family family = findByMember(familyId, memberId);
+
+        family.validateLeader(memberId);
+
+        return family;
     }
 
     public List<Member> findMembers(Long familyId) {
@@ -66,21 +71,10 @@ public class FamilyReader {
         return familyMemberRepository.findMemberIds(familyId, EntityStatus.ACTIVE);
     }
 
-    public List<Member> findBannedMembers(Long familyId) {
+    public List<Member> findBannedMembers(Long familyId, Long memberId) {
+        findByLeader(familyId, memberId);
+
         return familyMemberRepository.findMembersByBanned(familyId, true, EntityStatus.ACTIVE);
-    }
-
-    /** 구성원이 아닌 회원에게는 가족이 있는지를 숨긴다. */
-    public Family findForLeader(Long familyId, Long memberId) {
-        Family family = find(familyId);
-
-        if (family.isLeader(memberId)) {
-            return family;
-        }
-        if (existsMember(familyId, memberId)) {
-            throw new CustomException(ErrorCode.DEFAULT_FORBIDDEN);
-        }
-        throw new CustomException(ErrorCode.DEFAULT_NOT_FOUND);
     }
 
 }

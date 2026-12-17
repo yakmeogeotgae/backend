@@ -203,7 +203,8 @@ class DoseManagerTest {
     @Covers({"161:AC-16", "R-MED-26"})
     @Test
     void 삭제한_가족의_처방은_복용이_생기지_않는다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId).getId();
@@ -212,7 +213,7 @@ class DoseManagerTest {
             prescriptionId,
             new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE)
         );
-        familyManager.delete(familyId);
+        familyManager.delete(familyId, leaderId);
 
         doseManager.scheduleToday();
 

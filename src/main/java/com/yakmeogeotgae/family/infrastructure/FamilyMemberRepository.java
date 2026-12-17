@@ -10,8 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface FamilyMemberRepository extends JpaRepository<FamilyMember, Long> {
 
-    boolean existsByFamilyIdAndMemberIdAndStatus(Long familyId, Long memberId, EntityStatus status);
-
     List<FamilyMember> findAllByFamilyIdAndStatus(Long familyId, EntityStatus status);
 
     List<FamilyMember> findAllByFamilyIdInAndStatus(List<Long> familyIds, EntityStatus status);

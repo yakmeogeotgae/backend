@@ -45,58 +45,49 @@ public class FamilyService {
     }
 
     public FamilyWithMembers findMembers(Long memberId, Long familyId) {
-        Family family = familyReader.findAsMember(familyId, memberId);
+        Family family = familyReader.findByMember(familyId, memberId);
         List<Member> members = familyReader.findMembers(family.getId());
 
         return FamilyWithMembers.of(family, members);
     }
 
     public Family renameFamily(Long memberId, RenameFamily renameFamily) {
-        Family family = familyReader.findForLeader(renameFamily.familyId(), memberId);
-        Family renamed = familyManager.rename(family.getId(), renameFamily.name());
+        Family family = familyManager.rename(renameFamily.familyId(), memberId, renameFamily.name());
 
         log.info("[FamilyService] 가족 이름 변경 - familyId={}, memberId={}", family.getId(), memberId);
 
-        return renamed;
+        return family;
     }
 
     @Transactional
     public void deleteFamily(Long memberId, Long familyId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
+        familyManager.delete(familyId, memberId);
+        inviteCodeManager.delete(familyId);
 
-        familyManager.delete(family.getId());
-        inviteCodeManager.delete(family.getId());
-
-        log.info("[FamilyService] 가족 삭제 - familyId={}, memberId={}", family.getId(), memberId);
+        log.info("[FamilyService] 가족 삭제 - familyId={}, memberId={}", familyId, memberId);
     }
 
     public void removeMember(Long memberId, Long familyId, Long targetMemberId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
-
-        familyManager.remove(family, targetMemberId);
+        familyManager.remove(familyId, memberId, targetMemberId);
 
         log.info(
             "[FamilyService] 구성원 내보내기 - familyId={}, memberId={}, targetMemberId={}",
-            family.getId(),
+            familyId,
             memberId,
             targetMemberId
         );
     }
 
     public List<Member> findBannedMembers(Long memberId, Long familyId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
-
-        return familyReader.findBannedMembers(family.getId());
+        return familyReader.findBannedMembers(familyId, memberId);
     }
 
     public void unbanMember(Long memberId, Long familyId, Long targetMemberId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
-
-        familyManager.unban(family.getId(), targetMemberId);
+        familyManager.unban(familyId, memberId, targetMemberId);
 
         log.info(
             "[FamilyService] 차단 해제 - familyId={}, memberId={}, targetMemberId={}",
-            family.getId(),
+            familyId,
             memberId,
             targetMemberId
         );
@@ -113,18 +104,15 @@ public class FamilyService {
     }
 
     public InviteCode issueInviteCode(Long memberId, Long familyId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
-        InviteCode inviteCode = inviteCodeManager.issue(family.getId());
+        InviteCode inviteCode = inviteCodeManager.issue(familyId, memberId);
 
-        log.info("[FamilyService] 초대 코드 발급 - familyId={}, memberId={}", family.getId(), memberId);
+        log.info("[FamilyService] 초대 코드 발급 - familyId={}, memberId={}", familyId, memberId);
 
         return inviteCode;
     }
 
     public Optional<InviteCode> findInviteCode(Long memberId, Long familyId) {
-        Family family = familyReader.findForLeader(familyId, memberId);
-
-        return inviteCodeReader.findUsable(family.getId());
+        return inviteCodeReader.findUsable(familyId, memberId);
     }
 
     public InvitedFamily findInvitedFamily(Long memberId, CheckInviteCode checkInviteCode) {
@@ -137,9 +125,7 @@ public class FamilyService {
 
     public Family joinFamily(Long memberId, JoinFamily joinFamily) {
         InviteCode inviteCode = inviteCodeVerifier.verifyForJoin(memberId, joinFamily.familyId(), joinFamily.code());
-        Family family = familyReader.find(inviteCode.getFamilyId());
-
-        familyManager.join(family.getId(), memberId);
+        Family family = familyManager.join(inviteCode.getFamilyId(), memberId);
 
         log.info("[FamilyService] 가족 참여 - familyId={}, memberId={}", family.getId(), memberId);
 

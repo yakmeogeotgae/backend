@@ -14,9 +14,12 @@ public class InviteCodeManager {
 
     private final InviteCodeRepository inviteCodeRepository;
     private final InviteCodeGenerator inviteCodeGenerator;
+    private final FamilyValidator familyValidator;
 
     @Transactional
-    public InviteCode issue(Long familyId) {
+    public InviteCode issue(Long familyId, Long memberId) {
+        familyValidator.validateLeader(familyId, memberId);
+
         String code = inviteCodeGenerator.generate();
         LocalDateTime now = LocalDateTime.now();
 

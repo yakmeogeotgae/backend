@@ -60,6 +60,18 @@ class FamilyTest {
             );
     }
 
+    @Covers({"210:AC-2", "R-FAMILY-8"})
+    @Test
+    void 가족장이_아닌_회원이면_가족장만_하는_일을_권한이_없다고_거절한다() {
+        var family = family();
+
+        assertThatThrownBy(() -> family.validateLeader(8L))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_FORBIDDEN)
+            );
+    }
+
     @Covers("65:AC-1")
     @Test
     void 가족장이_아닌_구성원이_빠지면_차단과_안내_없이_그_구성원만_삭제_상태가_된다() {

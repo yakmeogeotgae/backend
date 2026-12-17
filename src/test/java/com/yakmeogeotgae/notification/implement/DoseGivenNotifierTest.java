@@ -7,7 +7,6 @@ import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.family.implement.FamilyManager;
-import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.application.DoseService;
 import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
@@ -50,7 +49,6 @@ class DoseGivenNotifierTest {
 
     private final DoseService doseService;
     private final FamilyManager familyManager;
-    private final FamilyReader familyReader;
     private final FakePushClient pushClient;
     private final AsyncTasks asyncTasks;
     private final ThreadPoolTaskExecutor notificationExecutor;
@@ -116,7 +114,7 @@ class DoseGivenNotifierTest {
         familyManager.join(familyId, leftId);
         familyManager.join(familyId, removedId);
         familyManager.leaveAll(leftId, Map.of());
-        familyManager.remove(familyReader.find(familyId), removedId);
+        familyManager.remove(familyId, sisterId, removedId);
         var doseId = saveDose(familyId, "콩이", "넥스가드");
 
         recordGiven(sisterId, familyId, doseId);

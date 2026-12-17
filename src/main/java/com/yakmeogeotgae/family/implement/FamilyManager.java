@@ -23,6 +23,7 @@ public class FamilyManager {
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
     private final FamilyReader familyReader;
+    private final FamilyValidator familyValidator;
 
     @Transactional
     public Family create(Long memberId, String name) {
@@ -34,29 +35,37 @@ public class FamilyManager {
     }
 
     @Transactional
-    public void join(Long familyId, Long memberId) {
+    public Family join(Long familyId, Long memberId) {
+        Family family = familyReader.find(familyId);
+
         familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId)
             .ifPresentOrElse(
                 FamilyMember::rejoin,
                 () -> familyMemberRepository.save(FamilyMember.join(familyId, memberId))
             );
+
+        return family;
     }
 
     @Transactional
-    public void remove(Family family, Long memberId) {
-        family.validateRemovable(memberId);
+    public void remove(Long familyId, Long memberId, Long targetMemberId) {
+        Family family = familyReader.findByLeader(familyId, memberId);
+
+        family.validateRemovable(targetMemberId);
 
         FamilyMember familyMember = familyMemberRepository
-            .findByFamilyIdAndMemberIdAndStatus(family.getId(), memberId, EntityStatus.ACTIVE)
+            .findByFamilyIdAndMemberIdAndStatus(familyId, targetMemberId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
 
         familyMember.remove(LocalDateTime.now());
     }
 
     @Transactional
-    public void unban(Long familyId, Long memberId) {
+    public void unban(Long familyId, Long memberId, Long targetMemberId) {
+        familyValidator.validateLeader(familyId, memberId);
+
         FamilyMember familyMember = familyMemberRepository
-            .findByFamilyIdAndMemberIdAndBanned(familyId, memberId, true)
+            .findByFamilyIdAndMemberIdAndBanned(familyId, targetMemberId, true)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
 
         familyMember.unban();
@@ -72,8 +81,8 @@ public class FamilyManager {
     }
 
     @Transactional
-    public Family rename(Long familyId, String name) {
-        Family family = familyReader.find(familyId);
+    public Family rename(Long familyId, Long memberId, String name) {
+        Family family = familyReader.findByLeader(familyId, memberId);
 
         family.rename(new FamilyName(name));
 
@@ -113,8 +122,8 @@ public class FamilyManager {
     }
 
     @Transactional
-    public void delete(Long familyId) {
-        Family family = familyReader.find(familyId);
+    public void delete(Long familyId, Long memberId) {
+        Family family = familyReader.findByLeader(familyId, memberId);
         List<FamilyMember> members = familyMemberRepository.findAllByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE);
 
         family.delete(members, LocalDateTime.now());

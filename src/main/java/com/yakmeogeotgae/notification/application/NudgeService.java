@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.notification.application;
 
-import com.yakmeogeotgae.family.domain.Family;
-import com.yakmeogeotgae.family.implement.FamilyReader;
+import com.yakmeogeotgae.family.implement.FamilyValidator;
 import com.yakmeogeotgae.medication.dto.result.DoseToNudge;
 import com.yakmeogeotgae.medication.implement.DoseReader;
 import com.yakmeogeotgae.notification.domain.Nudge;
@@ -21,7 +20,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class NudgeService {
 
-    private final FamilyReader familyReader;
+    private final FamilyValidator familyValidator;
     private final DoseReader doseReader;
     private final NudgeReader nudgeReader;
     private final NudgeManager nudgeManager;
@@ -31,8 +30,9 @@ public class NudgeService {
     public void sendNudge(Long memberId, Long familyId, Long doseId, NewNudge newNudge) {
         LocalDateTime now = LocalDateTime.now();
 
-        Family family = familyReader.findAsMember(familyId, memberId);
-        DoseToNudge dose = doseReader.findToNudge(family.getId(), doseId);
+        familyValidator.validateMember(familyId, memberId);
+
+        DoseToNudge dose = doseReader.findToNudge(familyId, doseId);
         Nudge nudge = nudgeManager.send(dose, memberId, newNudge, now);
         nudgeNotifier.notifyNudge(dose, memberId, newNudge);
 
@@ -42,9 +42,9 @@ public class NudgeService {
     public List<ReceiverToNudge> findReceivers(Long memberId, Long familyId) {
         LocalDateTime now = LocalDateTime.now();
 
-        Family family = familyReader.findAsMember(familyId, memberId);
+        familyValidator.validateMember(familyId, memberId);
 
-        return nudgeReader.findReceivers(family.getId(), memberId, now);
+        return nudgeReader.findReceivers(familyId, memberId, now);
     }
 
 }

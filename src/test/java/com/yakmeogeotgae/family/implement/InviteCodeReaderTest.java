@@ -7,6 +7,7 @@ import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -24,6 +25,7 @@ class InviteCodeReaderTest {
     private final InviteCodeRepository inviteCodeRepository;
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
+    private final FamilyManager familyManager;
 
     @Covers("61:AC-3")
     @Test
@@ -90,13 +92,29 @@ class InviteCodeReaderTest {
         assertThat(inviteCodeReader.findForJoin(familyId, CODE)).isEmpty();
     }
 
+    @Covers("89:AC-1")
+    @Test
+    void 쓸_수_있는_코드가_있는_가족의_가족장이_코드를_보면_그_코드를_본다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var issued = saveInviteCode(familyId, LocalDateTime.now());
+
+        var found = inviteCodeReader.findUsable(familyId, leaderId);
+
+        assertThat(found).hasValueSatisfying(inviteCode -> {
+            assertThat(inviteCode.getCode()).isEqualTo(issued.getCode());
+            assertThat(inviteCode.getFamilyId()).isEqualTo(familyId);
+        });
+    }
+
     @Covers({"89:AC-2", "R-FAMILY-5"})
     @Test
     void 만료된_코드만_있는_가족에는_쓸_수_있는_코드가_없다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         saveInviteCode(familyId, LocalDateTime.now().minusHours(25));
 
-        assertThat(inviteCodeReader.findUsable(familyId)).isEmpty();
+        assertThat(inviteCodeReader.findUsable(familyId, leaderId)).isEmpty();
     }
 
     private InviteCode saveInviteCode(Long familyId, LocalDateTime issuedAt) {

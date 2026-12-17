@@ -77,7 +77,7 @@ class WithdrawalManagerTest {
     void 혼자인_가족_여럿의_가족장이_탈퇴하면_가족이_모두_삭제되고_초대_코드가_남지_않는다() {
         var memberId = signUp();
         var invitedFamilyId = familyManager.create(memberId, "우리 가족").getId();
-        inviteCodeManager.issue(invitedFamilyId);
+        inviteCodeManager.issue(invitedFamilyId, memberId);
         familyManager.create(memberId, "본가");
 
         withdrawalManager.withdraw(memberId, Map.of());
@@ -93,7 +93,7 @@ class WithdrawalManagerTest {
     void 다음_가족장을_고르지_않은_가족이_있으면_탈퇴를_거절하고_아무것도_바뀌지_않는다() {
         var memberId = signUp();
         var aloneId = familyManager.create(memberId, "본가").getId();
-        inviteCodeManager.issue(aloneId);
+        inviteCodeManager.issue(aloneId, memberId);
         var ledId = familyManager.create(memberId, "우리 가족").getId();
         familyManager.join(ledId, MemberFixture.saveMember(memberRepository).getId());
 
