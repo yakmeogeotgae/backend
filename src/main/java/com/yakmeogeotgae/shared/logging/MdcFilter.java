@@ -18,16 +18,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class MdcFilter extends OncePerRequestFilter {
 
-    /** {@code application.yml}의 로그 형식이 같은 이름으로 읽는다. */
-    private static final String TRACE_ID = "traceId";
-
     @Override
     protected void doFilterInternal(
         @NonNull HttpServletRequest request,
         @NonNull HttpServletResponse response,
         @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
-        MDC.put(TRACE_ID, generateTraceId());
+        // application.yml의 로그 형식이 같은 이름으로 읽는다.
+        MDC.put("traceId", generateTraceId());
         try {
             filterChain.doFilter(request, response);
         } finally {
@@ -38,12 +36,10 @@ class MdcFilter extends OncePerRequestFilter {
 
     /** 로그 한 줄이 길어지지 않게 UUID의 앞 16자만 쓴다. */
     private static String generateTraceId() {
-        String traceId = UUID.randomUUID()
+        return UUID.randomUUID()
             .toString()
             .replace("-", "")
             .substring(0, 16);
-
-        return traceId;
     }
 
 }

@@ -32,9 +32,8 @@ public class PetService {
 
     public List<Pet> findPets(Long memberId, Long familyId) {
         Family family = familyReader.findAsMember(familyId, memberId);
-        List<Pet> pets = petReader.findByFamily(family.getId());
 
-        return pets;
+        return petReader.findByFamily(family.getId());
     }
 
     public Pet updatePet(Long memberId, Long familyId, UpdatePet updatePet) {
@@ -64,9 +63,8 @@ public class PetService {
 
     public List<Pet> findStarPets(Long memberId, Long familyId) {
         Family family = familyReader.findAsMember(familyId, memberId);
-        List<Pet> pets = petReader.findInStarByFamily(family.getId());
 
-        return pets;
+        return petReader.findInStarByFamily(family.getId());
     }
 
     public void bringPetBack(Long memberId, Long familyId, Long petId) {

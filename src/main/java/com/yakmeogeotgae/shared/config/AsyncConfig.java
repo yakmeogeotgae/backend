@@ -58,9 +58,7 @@ class AsyncConfig implements AsyncConfigurer {
 
     @Override
     public Executor getAsyncExecutor() {
-        Executor executor = applicationTaskExecutor();
-
-        return executor;
+        return applicationTaskExecutor();
     }
 
     @Override

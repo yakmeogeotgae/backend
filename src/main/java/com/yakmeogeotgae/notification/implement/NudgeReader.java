@@ -37,11 +37,10 @@ public class NudgeReader {
 
         Map<Long, LocalDateTime> availableAts = findWaitingReceivers(familyId, memberIds, now).stream()
             .collect(Collectors.toMap(WaitingReceiver::memberId, WaitingReceiver::availableAt));
-        List<ReceiverToNudge> receivers = members.stream()
+
+        return members.stream()
             .map(member -> ReceiverToNudge.of(member, availableAts.get(member.getId())))
             .toList();
-
-        return receivers;
     }
 
     /**
@@ -60,12 +59,11 @@ public class NudgeReader {
                     LinkedHashMap::new
                 )
             );
-        List<WaitingReceiver> waitingReceivers = lastNudges.values()
+
+        return lastNudges.values()
             .stream()
             .map(found -> WaitingReceiver.of(found.getReceiver(), found.getNudge()))
             .toList();
-
-        return waitingReceivers;
     }
 
 }

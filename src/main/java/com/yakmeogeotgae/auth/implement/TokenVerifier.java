@@ -26,15 +26,11 @@ public class TokenVerifier {
     }
 
     public Long verifyAccessToken(String token) {
-        Long memberId = verify(token, TokenIssuer.ACCESS_TYPE);
-
-        return memberId;
+        return verify(token, TokenIssuer.ACCESS_TYPE);
     }
 
     public Long verifyRefreshToken(String token) {
-        Long memberId = verify(token, TokenIssuer.REFRESH_TYPE);
-
-        return memberId;
+        return verify(token, TokenIssuer.REFRESH_TYPE);
     }
 
     private Long verify(String token, String type) {

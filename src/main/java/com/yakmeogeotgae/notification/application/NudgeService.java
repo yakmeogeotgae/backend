@@ -43,9 +43,8 @@ public class NudgeService {
         LocalDateTime now = LocalDateTime.now();
 
         Family family = familyReader.findAsMember(familyId, memberId);
-        List<ReceiverToNudge> receivers = nudgeReader.findReceivers(family.getId(), memberId, now);
 
-        return receivers;
+        return nudgeReader.findReceivers(family.getId(), memberId, now);
     }
 
 }

@@ -106,12 +106,10 @@ public class FamilyManager {
             )
         );
 
-        List<Long> deletedFamilyIds = families.stream()
+        return families.stream()
             .filter(Family::isDeleted)
             .map(Family::getId)
             .toList();
-
-        return deletedFamilyIds;
     }
 
     @Transactional

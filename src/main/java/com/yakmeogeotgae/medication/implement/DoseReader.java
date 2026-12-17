@@ -65,9 +65,7 @@ public class DoseReader {
 
     /** 종료한 처방의 복용은 찾고 삭제한 처방의 복용은 찾지 않는다. */
     public List<Dose> findScheduledIn(List<Pet> pets, YearMonth month) {
-        List<Dose> doses = findScheduledBetween(pets, month.atDay(1), month.plusMonths(1).atDay(1));
-
-        return doses;
+        return findScheduledBetween(pets, month.atDay(1), month.plusMonths(1).atDay(1));
     }
 
     /**
@@ -91,13 +89,12 @@ public class DoseReader {
     /** 지금이 예정 시각이거나 놓침이 되는 때인 복용을 모든 가족에서 찾는다. 기록이 있거나 처방을 종료한 복용은 찾지 않는다. */
     public List<DoseToRemind> findToRemind(LocalDateTime now) {
         List<LocalDateTime> scheduledAts = Dose.scheduledAtsToRemind(now);
-        List<DoseToRemind> doses = doseRepository
+
+        return doseRepository
             .findUnrecordedScheduledAt(scheduledAts, PrescriptionProgressStatus.ACTIVE, EntityStatus.ACTIVE)
             .stream()
             .map(found -> DoseToRemind.of(found.getDose(), found.getPet(), found.getMedicine(), now))
             .toList();
-
-        return doses;
     }
 
     /** 별로 보낸 반려동물의 복용은 찾지 않는다. 기록이 있거나 처방을 종료한 복용은 찾는다. */
@@ -113,9 +110,7 @@ public class DoseReader {
     }
 
     public boolean existsRecordOfPrescriptions(List<Long> prescriptionIds) {
-        boolean recorded = doseRecordRepository.existsByPrescriptionIds(prescriptionIds, EntityStatus.ACTIVE);
-
-        return recorded;
+        return doseRecordRepository.existsByPrescriptionIds(prescriptionIds, EntityStatus.ACTIVE);
     }
 
     public DoseRecord findRecord(Long doseId) {
@@ -124,9 +119,7 @@ public class DoseReader {
     }
 
     public Optional<DoseRecord> findPreviousRecord(Long doseId) {
-        Optional<DoseRecord> previous = doseRecordRepository.findByDoseIdAndStatus(doseId, EntityStatus.ACTIVE);
-
-        return previous;
+        return doseRecordRepository.findByDoseIdAndStatus(doseId, EntityStatus.ACTIVE);
     }
 
     public DoseRecordSummary findRecordSummary(DoseRecord doseRecord) {

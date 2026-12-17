@@ -41,9 +41,7 @@ public class FamilyService {
     }
 
     public List<Family> findFamilies(Long memberId) {
-        List<Family> families = familyReader.findJoinedBy(memberId);
-
-        return families;
+        return familyReader.findJoinedBy(memberId);
     }
 
     public FamilyWithMembers findMembers(Long memberId, Long familyId) {
@@ -87,9 +85,8 @@ public class FamilyService {
 
     public List<Member> findBannedMembers(Long memberId, Long familyId) {
         Family family = familyReader.findForLeader(familyId, memberId);
-        List<Member> members = familyReader.findBannedMembers(family.getId());
 
-        return members;
+        return familyReader.findBannedMembers(family.getId());
     }
 
     public void unbanMember(Long memberId, Long familyId, Long targetMemberId) {
@@ -106,9 +103,7 @@ public class FamilyService {
     }
 
     public List<Family> findRemovalNotices(Long memberId) {
-        List<Family> families = familyReader.findWithRemovalNotice(memberId);
-
-        return families;
+        return familyReader.findWithRemovalNotice(memberId);
     }
 
     public void confirmRemovalNotice(Long memberId, Long familyId) {
@@ -128,9 +123,8 @@ public class FamilyService {
 
     public Optional<InviteCode> findInviteCode(Long memberId, Long familyId) {
         Family family = familyReader.findForLeader(familyId, memberId);
-        Optional<InviteCode> inviteCode = inviteCodeReader.findUsable(family.getId());
 
-        return inviteCode;
+        return inviteCodeReader.findUsable(family.getId());
     }
 
     public InvitedFamily findInvitedFamily(Long memberId, CheckInviteCode checkInviteCode) {
