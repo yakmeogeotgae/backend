@@ -21,8 +21,7 @@ public class WithdrawalManager {
     private final SocialAccountManager socialAccountManager;
 
     /**
-     * @param nextLeaderIds
-     *            가족 ID별 다음 가족장의 회원 ID.
+     * @param nextLeaderIds 가족 ID별 다음 가족장의 회원 ID.
      */
     @Transactional
     public SocialIdentity withdraw(Long memberId, Map<Long, Long> nextLeaderIds) {

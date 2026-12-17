@@ -41,8 +41,7 @@ public class FamilyManager {
     }
 
     /**
-     * @param nextLeaderIds
-     *            가족 ID별 다음 가족장의 회원 ID.
+     * @param nextLeaderIds 가족 ID별 다음 가족장의 회원 ID.
      */
     @Transactional
     public List<Long> leaveAll(Long memberId, Map<Long, Long> nextLeaderIds) {
