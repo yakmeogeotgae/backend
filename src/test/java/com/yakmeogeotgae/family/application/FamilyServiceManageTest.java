@@ -28,6 +28,8 @@ class FamilyServiceManageTest {
 
     private final FamilyManager familyManager;
     private final FamilyService familyService;
+    private final FamilyMemberService familyMemberService;
+    private final InviteCodeService inviteCodeService;
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
     private final InviteCodeRepository inviteCodeRepository;
@@ -68,7 +70,7 @@ class FamilyServiceManageTest {
     void 혼자인_가족의_가족장이_가족을_삭제하면_가족이_삭제되어_보이지_않고_초대_코드가_남지_않는다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        familyService.issueInviteCode(leaderId, familyId);
+        inviteCodeService.issueInviteCode(leaderId, familyId);
 
         familyService.deleteFamily(leaderId, familyId);
 
@@ -76,7 +78,7 @@ class FamilyServiceManageTest {
             .hasValueSatisfying(family -> assertThat(family.isDeleted()).isTrue());
         assertThat(inviteCodeRepository.count()).isZero();
         assertThat(familyService.findFamilies(leaderId)).isEmpty();
-        assertRejected(() -> familyService.findMembers(leaderId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyMemberService.findMembers(leaderId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers({"64:AC-6", "R-FAMILY-7"})
@@ -84,7 +86,7 @@ class FamilyServiceManageTest {
     void 다른_구성원이_있는_가족의_삭제를_거절하면_초대_코드가_남는다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var issued = familyService.issueInviteCode(leaderId, familyId);
+        var issued = inviteCodeService.issueInviteCode(leaderId, familyId);
         FamilyMemberRows.insert(jdbcTemplate, familyId, MemberFixture.saveMember(memberRepository).getId());
 
         assertRejected(() -> familyService.deleteFamily(leaderId, familyId), ErrorCode.FAMILY_HAS_OTHER_MEMBERS);
@@ -97,16 +99,16 @@ class FamilyServiceManageTest {
     void 삭제한_가족의_코드로_확인하거나_참여하면_거절하고_구성원_기록이_생기지_않는다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var code = familyService.issueInviteCode(leaderId, familyId).getCode();
+        var code = inviteCodeService.issueInviteCode(leaderId, familyId).getCode();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         familyService.deleteFamily(leaderId, familyId);
 
         assertRejected(
-            () -> familyService.findInvitedFamily(memberId, CheckInviteCode.from(code)),
+            () -> inviteCodeService.findInvitedFamily(memberId, CheckInviteCode.from(code)),
             ErrorCode.DEFAULT_NOT_FOUND
         );
         assertRejected(
-            () -> familyService.joinFamily(memberId, JoinFamily.of(familyId, code)),
+            () -> familyMemberService.joinFamily(memberId, JoinFamily.of(familyId, code)),
             ErrorCode.DEFAULT_NOT_FOUND
         );
         assertThat(familyMemberRepository.findAll()).extracting(FamilyMember::getMemberId)

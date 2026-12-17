@@ -1,6 +1,6 @@
 package com.yakmeogeotgae.notification.implement;
 
-import com.yakmeogeotgae.family.implement.FamilyReader;
+import com.yakmeogeotgae.family.implement.FamilyMemberReader;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.notification.domain.Nudge;
 import com.yakmeogeotgae.notification.dto.result.ReceiverToNudge;
@@ -24,10 +24,10 @@ import org.springframework.stereotype.Component;
 public class NudgeReader {
 
     private final NudgeRepository nudgeRepository;
-    private final FamilyReader familyReader;
+    private final FamilyMemberReader familyMemberReader;
 
     public List<ReceiverToNudge> findReceivers(Long familyId, Long senderId, LocalDateTime now) {
-        List<Member> members = familyReader.findMembers(familyId)
+        List<Member> members = familyMemberReader.findMembers(familyId)
             .stream()
             .filter(member -> !member.isSameAs(senderId))
             .toList();

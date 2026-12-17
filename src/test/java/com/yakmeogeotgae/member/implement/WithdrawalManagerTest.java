@@ -14,6 +14,7 @@ import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.FamilyMember;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import com.yakmeogeotgae.family.implement.InviteCodeManager;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
@@ -45,6 +46,7 @@ class WithdrawalManagerTest {
     private final SocialAccountRepository socialAccountRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final FamilyManager familyManager;
+    private final FamilyMemberManager familyMemberManager;
     private final InviteCodeManager inviteCodeManager;
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
@@ -95,7 +97,7 @@ class WithdrawalManagerTest {
         var aloneId = familyManager.create(memberId, "본가").getId();
         inviteCodeManager.issue(aloneId, memberId);
         var ledId = familyManager.create(memberId, "우리 가족").getId();
-        familyManager.join(ledId, MemberFixture.saveMember(memberRepository).getId());
+        familyMemberManager.join(ledId, MemberFixture.saveMember(memberRepository).getId());
 
         assertThatThrownBy(() -> withdrawalManager.withdraw(memberId, Map.of())).isInstanceOfSatisfying(
             CustomException.class,

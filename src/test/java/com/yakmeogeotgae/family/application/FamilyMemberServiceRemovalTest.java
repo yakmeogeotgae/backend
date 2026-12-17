@@ -21,10 +21,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 @IntegrationTest
 @RequiredArgsConstructor
-class FamilyServiceRemovalTest {
+class FamilyMemberServiceRemovalTest {
 
     private final FamilyManager familyManager;
     private final FamilyService familyService;
+    private final FamilyMemberService familyMemberService;
+    private final InviteCodeService inviteCodeService;
     private final FamilyMemberRepository familyMemberRepository;
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
@@ -37,12 +39,12 @@ class FamilyServiceRemovalTest {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
-        familyService.removeMember(leaderId, familyId, memberId);
+        familyMemberService.removeMember(leaderId, familyId, memberId);
 
-        assertThat(familyService.findMembers(leaderId, familyId).members()).extracting(Member::getId)
+        assertThat(familyMemberService.findMembers(leaderId, familyId).members()).extracting(Member::getId)
             .containsExactly(leaderId);
         assertThat(familyService.findFamilies(memberId)).isEmpty();
-        assertRejected(() -> familyService.findMembers(memberId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertRejected(() -> familyMemberService.findMembers(memberId, familyId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Covers({"62:AC-4", "R-FAMILY-8"})
@@ -56,7 +58,7 @@ class FamilyServiceRemovalTest {
         FamilyMemberRows.insert(jdbcTemplate, familyId, targetId);
 
         assertRejected(
-            () -> familyService.removeMember(memberId, familyId, targetId),
+            () -> familyMemberService.removeMember(memberId, familyId, targetId),
             ErrorCode.DEFAULT_FORBIDDEN
         );
         assertThat(familyMemberRepository.findAll()).hasSize(3)
@@ -71,11 +73,11 @@ class FamilyServiceRemovalTest {
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
-        familyService.removeMember(leaderId, familyId, memberId);
-        var code = familyService.issueInviteCode(leaderId, familyId).getCode();
+        familyMemberService.removeMember(leaderId, familyId, memberId);
+        var code = inviteCodeService.issueInviteCode(leaderId, familyId).getCode();
 
         assertRejected(
-            () -> familyService.findInvitedFamily(memberId, CheckInviteCode.from(code)),
+            () -> inviteCodeService.findInvitedFamily(memberId, CheckInviteCode.from(code)),
             ErrorCode.FAMILY_BANNED
         );
     }
@@ -87,10 +89,10 @@ class FamilyServiceRemovalTest {
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var removedId = saveRemovedMember(leaderId, familyId);
 
-        familyService.unbanMember(leaderId, familyId, removedId);
+        familyMemberService.unbanMember(leaderId, familyId, removedId);
 
-        assertThat(familyService.findBannedMembers(leaderId, familyId)).isEmpty();
-        assertThat(familyService.findMembers(leaderId, familyId).members()).extracting(Member::getId)
+        assertThat(familyMemberService.findBannedMembers(leaderId, familyId)).isEmpty();
+        assertThat(familyMemberService.findMembers(leaderId, familyId).members()).extracting(Member::getId)
             .containsExactly(leaderId);
     }
 
@@ -102,7 +104,7 @@ class FamilyServiceRemovalTest {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
-        assertRejected(() -> familyService.findBannedMembers(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
+        assertRejected(() -> familyMemberService.findBannedMembers(memberId, familyId), ErrorCode.DEFAULT_FORBIDDEN);
     }
 
     @Covers({"62:AC-4", "R-FAMILY-8"})
@@ -115,7 +117,7 @@ class FamilyServiceRemovalTest {
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
 
         assertRejected(
-            () -> familyService.unbanMember(memberId, familyId, removedId),
+            () -> familyMemberService.unbanMember(memberId, familyId, removedId),
             ErrorCode.DEFAULT_FORBIDDEN
         );
         assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isBanned)
@@ -126,7 +128,7 @@ class FamilyServiceRemovalTest {
     private Long saveRemovedMember(Long leaderId, Long familyId) {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
-        familyService.removeMember(leaderId, familyId, memberId);
+        familyMemberService.removeMember(leaderId, familyId, memberId);
 
         return memberId;
     }

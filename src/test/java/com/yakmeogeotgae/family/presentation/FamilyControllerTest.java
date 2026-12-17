@@ -10,11 +10,7 @@ import com.yakmeogeotgae.family.application.FamilyService;
 import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.dto.command.NewFamily;
 import com.yakmeogeotgae.family.dto.request.FamilyCreateRequest;
-import com.yakmeogeotgae.family.dto.result.FamilyWithMembers;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
-import com.yakmeogeotgae.member.domain.Member;
-import com.yakmeogeotgae.member.domain.ProfileIcon;
-import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
@@ -83,38 +79,6 @@ class FamilyControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"59:AC-1", "159:AC-1"})
-    @Test
-    void 구성원_목록은_경로의_가족과_토큰의_회원을_넘기고_구성원마다_닉네임과_프로필_아이콘과_가족장인지가_돌아온다() {
-        Family family = family(3L, "우리 가족", 7L);
-        var members = List.of(
-            member(7L, "콩이 누나", ProfileIcon.ICON_1),
-            member(8L, "콩이 형", ProfileIcon.ICON_2)
-        );
-        given(familyService.findMembers(7L, 3L)).willReturn(FamilyWithMembers.of(family, members));
-
-        MvcTestResult result = mvcTester.get()
-            .uri("/v1/families/3/members")
-            .with(accessTokenOf(tokenIssuer, 7L))
-            .exchange();
-
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.OK)
-            .bodyJson()
-            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
-            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo(7))
-            .hasPathSatisfying("$.data[0].nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
-            .hasPathSatisfying("$.data[0].profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
-            .hasPathSatisfying("$.data[0].leader", v -> v.assertThat().isEqualTo(true))
-            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo(8))
-            .hasPathSatisfying("$.data[1].nickname", v -> v.assertThat().isEqualTo("콩이 형"))
-            .hasPathSatisfying("$.data[1].profileIcon", v -> v.assertThat().isEqualTo("ICON_2"))
-            .hasPathSatisfying("$.data[1].leader", v -> v.assertThat().isEqualTo(false))
-            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
     private MvcTestResult create(String body) {
         return mvcTester.post()
             .uri("/v1/families")
@@ -129,14 +93,6 @@ class FamilyControllerTest {
             .uri("/v1/families")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
-    }
-
-    private Member member(Long id, String nickname, ProfileIcon profileIcon) {
-        return MemberFixture.member()
-            .id(id)
-            .nickname(nickname)
-            .profileIcon(profileIcon)
-            .create();
     }
 
     private Family family(Long id, String name, Long leaderId) {

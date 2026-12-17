@@ -14,6 +14,7 @@ import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.dto.command.ChooseNextLeaders;
@@ -50,6 +51,7 @@ class MemberServiceWithdrawalTest {
 
     private final MemberService memberService;
     private final FamilyManager familyManager;
+    private final FamilyMemberManager familyMemberManager;
     private final AuthService authService;
     private final MemberRepository memberRepository;
     private final SocialAccountRepository socialAccountRepository;
@@ -107,7 +109,7 @@ class MemberServiceWithdrawalTest {
     void 다음_가족장을_고르지_않아_거절된_Apple_회원의_탈퇴는_Apple을_부르지_않는다() {
         Long memberId = signUp(SocialProvider.APPLE, TOKEN).member().getId();
         Long familyId = familyManager.create(memberId, "우리 가족").getId();
-        familyManager.join(familyId, signUp(SocialProvider.KAKAO, OTHER_TOKEN).member().getId());
+        familyMemberManager.join(familyId, signUp(SocialProvider.KAKAO, OTHER_TOKEN).member().getId());
 
         assertThatThrownBy(() -> memberService.withdraw(memberId, NO_NEXT_LEADERS, WITH_APPLE)).isInstanceOfSatisfying(
             CustomException.class,

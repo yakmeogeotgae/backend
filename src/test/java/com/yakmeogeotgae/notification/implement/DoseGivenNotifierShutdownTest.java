@@ -7,6 +7,7 @@ import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import com.yakmeogeotgae.medication.domain.DoseGiven;
 import com.yakmeogeotgae.medication.fixture.DoseFixture;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
@@ -71,8 +72,9 @@ class DoseGivenNotifierShutdownTest {
         context.getBean(DeviceTokenRepository.class)
             .saveAndFlush(DeviceToken.register(login.getId(), "receiver-phone"));
         var familyManager = context.getBean(FamilyManager.class);
+        var familyMemberManager = context.getBean(FamilyMemberManager.class);
         var familyId = familyManager.create(recorderId, "우리 가족").getId();
-        familyManager.join(familyId, receiverId);
+        familyMemberManager.join(familyId, receiverId);
         var petId = PetFixture.savePet(context.getBean(PetRepository.class), familyId, "콩이").getId();
         var medicineId = context.getBean(MedicineRepository.class)
             .saveAndFlush(

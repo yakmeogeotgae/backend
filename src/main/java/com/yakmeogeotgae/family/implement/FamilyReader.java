@@ -1,15 +1,11 @@
 package com.yakmeogeotgae.family.implement;
 
 import com.yakmeogeotgae.family.domain.Family;
-import com.yakmeogeotgae.family.domain.FamilyMember;
-import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
-import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.util.List;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,7 +14,6 @@ import org.springframework.stereotype.Component;
 public class FamilyReader {
 
     private final FamilyRepository familyRepository;
-    private final FamilyMemberRepository familyMemberRepository;
 
     public List<Family> findJoinedBy(Long memberId) {
         return familyRepository.findJoinedBy(memberId, EntityStatus.ACTIVE);
@@ -40,15 +35,6 @@ public class FamilyReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
-    public boolean existsMemberForInvite(Long familyId, Long memberId) {
-        Optional<FamilyMember> familyMember = familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId);
-
-        familyMember.ifPresent(FamilyMember::validateNotBanned);
-
-        return familyMember.filter(FamilyMember::isActive)
-            .isPresent();
-    }
-
     public Family findByMember(Long familyId, Long memberId) {
         return familyRepository.findByIdAndMemberId(familyId, memberId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
@@ -61,20 +47,6 @@ public class FamilyReader {
         family.validateLeader(memberId);
 
         return family;
-    }
-
-    public List<Member> findMembers(Long familyId) {
-        return familyMemberRepository.findMembers(familyId, EntityStatus.ACTIVE);
-    }
-
-    public List<Long> findMemberIds(Long familyId) {
-        return familyMemberRepository.findMemberIds(familyId, EntityStatus.ACTIVE);
-    }
-
-    public List<Member> findBannedMembers(Long familyId, Long memberId) {
-        findByLeader(familyId, memberId);
-
-        return familyMemberRepository.findMembersByBanned(familyId, true, EntityStatus.ACTIVE);
     }
 
 }

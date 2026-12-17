@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.notification.implement;
 
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.implement.FamilyMemberReader;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.domain.DoseProgressStatus;
 import com.yakmeogeotgae.medication.dto.result.DoseToRemind;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
 public class DoseReminderSender {
 
     private final FamilyReader familyReader;
+    private final FamilyMemberReader familyMemberReader;
     private final NotificationSender notificationSender;
 
     /**
@@ -24,7 +26,7 @@ public class DoseReminderSender {
     @Async
     public void send(Long familyId, List<DoseToRemind> doses) {
         Family family = familyReader.find(familyId);
-        List<Long> receiverIds = familyReader.findMemberIds(family.getId());
+        List<Long> receiverIds = familyMemberReader.findMemberIds(family.getId());
         Notification notification = createNotification(family, doses);
 
         notificationSender.send(receiverIds, notification);
