@@ -3,9 +3,9 @@ package com.yakmeogeotgae.medication.implement;
 import com.yakmeogeotgae.medication.domain.Dose;
 import com.yakmeogeotgae.medication.domain.DoseGiven;
 import com.yakmeogeotgae.medication.domain.DoseRecord;
-import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
+import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
 import com.yakmeogeotgae.medication.infrastructure.DoseRecordRepository;
 import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
@@ -31,6 +31,7 @@ public class DoseManager {
     private final DoseRecordRepository doseRecordRepository;
     private final PrescriptionReader prescriptionReader;
     private final DoseReader doseReader;
+    private final DoseRecordReader doseRecordReader;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
@@ -66,13 +67,21 @@ public class DoseManager {
             .forEach(dose -> dose.delete(endedAt));
     }
 
-    /** 기간의 거절이 중복의 거절보다 먼저다. */
-    public DoseRecord record(Dose dose, Long recorderId, DoseRecordType type, String reason, LocalDateTime now) {
-        DoseRecord doseRecord = dose.record(recorderId, type, reason, now);
+    /** 복용의 잠금과 기록의 저장이 같은 트랜잭션이어야 겹친 요청의 뒤 요청이 앞의 기록을 본다. 기간의 거절이 중복의 거절보다 먼저다. */
+    @Transactional
+    public DoseRecordSummary record(
+        Long familyId,
+        Long doseId,
+        Long recorderId,
+        NewDoseRecord newDoseRecord,
+        LocalDateTime now
+    ) {
+        Dose dose = doseReader.findToChangeRecord(familyId, doseId);
+        DoseRecord doseRecord = dose.record(recorderId, newDoseRecord.type(), newDoseRecord.reason(), now);
 
-        Optional<DoseRecord> previous = doseReader.findPreviousRecord(dose.getId());
+        Optional<DoseRecord> previous = doseRecordReader.findPrevious(dose.getId());
         if (previous.isPresent()) {
-            DoseRecordSummary first = doseReader.findRecordSummary(previous.get());
+            DoseRecordSummary first = doseRecordReader.findSummary(previous.get());
             throw CustomException.withData(ErrorCode.DOSE_ALREADY_RECORDED, first);
         }
 
@@ -81,14 +90,14 @@ public class DoseManager {
             eventPublisher.publishEvent(new DoseGiven(saved.getDoseId(), saved.getRecorderId()));
         }
 
-        return saved;
+        return doseRecordReader.findSummary(saved);
     }
 
     /** 복용의 잠금과 기록의 삭제가 같은 트랜잭션이어야 겹친 기록과 취소가 차례로 처리된다. */
     @Transactional
     public void cancelRecord(Long familyId, Long doseId, Long memberId, LocalDateTime now) {
         Dose dose = doseReader.findToChangeRecord(familyId, doseId);
-        DoseRecord doseRecord = doseReader.findRecord(dose.getId());
+        DoseRecord doseRecord = doseRecordReader.find(dose.getId());
 
         dose.cancelRecord(doseRecord, memberId, now);
     }
@@ -104,6 +113,12 @@ public class DoseManager {
         doseRepository.findUnrecordedScheduledFrom(prescriptionIds, yesterdayStart, EntityStatus.ACTIVE)
             .stream()
             .filter(dose -> dose.isPendingAt(now))
+            .forEach(dose -> dose.delete(now));
+    }
+
+    @Transactional
+    public void deleteAll(List<Long> prescriptionIds, LocalDateTime now) {
+        doseRepository.findAllByPrescriptionIdInAndStatus(prescriptionIds, EntityStatus.ACTIVE)
             .forEach(dose -> dose.delete(now));
     }
 

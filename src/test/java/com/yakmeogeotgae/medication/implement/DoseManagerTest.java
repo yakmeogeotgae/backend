@@ -15,6 +15,7 @@ import com.yakmeogeotgae.medication.domain.DoseRecordType;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.domain.RepeatRule;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.dto.command.NewDoseRecord;
 import com.yakmeogeotgae.medication.dto.command.NewPrescription.NewDoseTime;
 import com.yakmeogeotgae.medication.dto.command.UpdatePrescription;
 import com.yakmeogeotgae.medication.dto.result.DoseRecordSummary;
@@ -254,10 +255,11 @@ class DoseManagerTest {
         String reason
     ) {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var familyId = savedFamilyId();
         var recorderId = MemberFixture.saveMember(memberRepository).getId();
         var now = LocalDateTime.of(2026, 12, 14, 7, 55);
 
-        doseManager.record(dose, recorderId, type, reason, now);
+        doseManager.record(familyId, dose.getId(), recorderId, NewDoseRecord.of(type, reason), now);
 
         assertThat(doseRecordRepository.findAll())
             .extracting(
@@ -277,6 +279,7 @@ class DoseManagerTest {
         DoseRecordType type
     ) {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var familyId = savedFamilyId();
         var sister = memberRepository.saveAndFlush(
             MemberFixture.member()
                 .nickname("누나")
@@ -287,7 +290,13 @@ class DoseManagerTest {
         var fatherId = MemberFixture.saveMember(memberRepository).getId();
 
         assertThatThrownBy(
-            () -> doseManager.record(dose, fatherId, type, null, LocalDateTime.of(2026, 12, 14, 8, 5))
+            () -> doseManager.record(
+                familyId,
+                dose.getId(),
+                fatherId,
+                NewDoseRecord.of(type, null),
+                LocalDateTime.of(2026, 12, 14, 8, 5)
+            )
         )
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DOSE_ALREADY_RECORDED);
@@ -311,6 +320,7 @@ class DoseManagerTest {
         DoseRecordType type
     ) {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 20, 0));
+        var familyId = savedFamilyId();
         var sister = memberRepository.saveAndFlush(
             MemberFixture.member()
                 .nickname("누나")
@@ -321,7 +331,13 @@ class DoseManagerTest {
         var fatherId = MemberFixture.saveMember(memberRepository).getId();
 
         assertThatThrownBy(
-            () -> doseManager.record(dose, fatherId, type, null, LocalDateTime.of(2026, 12, 14, 20, 5))
+            () -> doseManager.record(
+                familyId,
+                dose.getId(),
+                fatherId,
+                NewDoseRecord.of(type, null),
+                LocalDateTime.of(2026, 12, 14, 20, 5)
+            )
         )
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DOSE_ALREADY_RECORDED);
@@ -342,6 +358,7 @@ class DoseManagerTest {
     @Test
     void 먼저_기록한_회원이_탈퇴한_복용에_기록하면_먼저_한_기록을_탈퇴한_회원으로_알려_주며_거절한다() {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var familyId = savedFamilyId();
         var withdrawn = MemberFixture.saveMember(memberRepository);
         DoseFixture.saveRecord(doseRecordRepository, dose, withdrawn.getId());
         withdrawn.withdraw(LocalDateTime.of(2026, 12, 14, 8, 1));
@@ -349,8 +366,13 @@ class DoseManagerTest {
         var fatherId = MemberFixture.saveMember(memberRepository).getId();
 
         assertThatThrownBy(
-            () -> doseManager
-                .record(dose, fatherId, DoseRecordType.GIVEN, null, LocalDateTime.of(2026, 12, 14, 8, 5))
+            () -> doseManager.record(
+                familyId,
+                dose.getId(),
+                fatherId,
+                NewDoseRecord.of(DoseRecordType.GIVEN, null),
+                LocalDateTime.of(2026, 12, 14, 8, 5)
+            )
         )
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DOSE_ALREADY_RECORDED);
@@ -373,9 +395,10 @@ class DoseManagerTest {
     })
     void 먹임을_기록하면_놓친_복용이어도_먹였다고_한_번_알린다(LocalDateTime now, ApplicationEvents events) {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var familyId = savedFamilyId();
         var recorderId = MemberFixture.saveMember(memberRepository).getId();
 
-        doseManager.record(dose, recorderId, DoseRecordType.GIVEN, null, now);
+        doseManager.record(familyId, dose.getId(), recorderId, NewDoseRecord.of(DoseRecordType.GIVEN, null), now);
 
         assertThat(events.stream(DoseGiven.class)).containsExactly(new DoseGiven(dose.getId(), recorderId));
     }
@@ -384,9 +407,16 @@ class DoseManagerTest {
     @Test
     void 건너뛰기를_기록하면_먹였다고_알리지_않는다(ApplicationEvents events) {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var familyId = savedFamilyId();
         var recorderId = MemberFixture.saveMember(memberRepository).getId();
 
-        doseManager.record(dose, recorderId, DoseRecordType.SKIPPED, null, LocalDateTime.of(2026, 12, 14, 8, 0));
+        doseManager.record(
+            familyId,
+            dose.getId(),
+            recorderId,
+            NewDoseRecord.of(DoseRecordType.SKIPPED, null),
+            LocalDateTime.of(2026, 12, 14, 8, 0)
+        );
 
         assertThat(events.stream(DoseGiven.class)).isEmpty();
     }
@@ -397,9 +427,7 @@ class DoseManagerTest {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
         var recorderId = MemberFixture.saveMember(memberRepository).getId();
         DoseFixture.saveRecord(doseRecordRepository, dose, recorderId);
-        var familyId = familyRepository.findAll()
-            .getFirst()
-            .getId();
+        var familyId = savedFamilyId();
 
         doseManager.cancelRecord(familyId, dose.getId(), recorderId, LocalDateTime.of(2026, 12, 14, 8, 5));
 
@@ -410,12 +438,14 @@ class DoseManagerTest {
     @Test
     void 이미_기록이_있는_복용에_먹임을_기록해_거절하면_먹였다고_알리지_않는다(ApplicationEvents events) {
         var dose = saveDose(LocalDateTime.of(2026, 12, 14, 8, 0));
+        var familyId = savedFamilyId();
         var recorderId = MemberFixture.saveMember(memberRepository).getId();
         DoseFixture.saveRecord(doseRecordRepository, dose, recorderId);
         var now = LocalDateTime.of(2026, 12, 14, 8, 5);
 
         assertRejected(
-            () -> doseManager.record(dose, recorderId, DoseRecordType.GIVEN, null, now),
+            () -> doseManager
+                .record(familyId, dose.getId(), recorderId, NewDoseRecord.of(DoseRecordType.GIVEN, null), now),
             ErrorCode.DOSE_ALREADY_RECORDED
         );
         assertThat(events.stream(DoseGiven.class)).isEmpty();
@@ -562,6 +592,13 @@ class DoseManagerTest {
             .containsExactly(false);
         assertThat(doseRecordRepository.findAll()).extracting(DoseRecord::isDeleted)
             .containsExactly(false);
+    }
+
+    /** {@link #saveDose}가 만든 하나뿐인 가족의 id다. */
+    private Long savedFamilyId() {
+        return familyRepository.findAll()
+            .getFirst()
+            .getId();
     }
 
     /** 기록은 저장한 복용과 회원을 가리켜야 한다. CI의 PostgreSQL에는 기록에서 복용과 회원으로 가는 외래 키가 있다. */

@@ -1,6 +1,8 @@
 package com.yakmeogeotgae.medication.dto.query;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Builder;
 
@@ -16,6 +18,10 @@ public record FindDose(
             .petId(petId)
             .date(date)
             .build();
+    }
+
+    public LocalDate dateOrToday(LocalDateTime now) {
+        return Objects.requireNonNullElse(date, now.toLocalDate());
     }
 
 }
