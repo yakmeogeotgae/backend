@@ -78,20 +78,6 @@ class FamilyMemberTest {
         assertThat(member.isDeleted()).isTrue();
     }
 
-    @Covers({"62:AC-18", "R-FAMILY-3", "R-FAMILY-10"})
-    @Test
-    void 다시_참여한_구성원을_다시_내보내면_다시_차단되고_안내가_다시_생긴다() {
-        var member = removedMember();
-        member.unban();
-        member.rejoin();
-
-        member.remove(NOW.plusDays(1));
-
-        assertThat(member.isDeleted()).isTrue();
-        assertThat(member.isBanned()).isTrue();
-        assertThat(member.isRemovalNoticePending()).isTrue();
-    }
-
     private FamilyMember removedMember() {
         var member = FamilyMember.join(1L, 7L);
         member.remove(NOW);

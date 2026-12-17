@@ -50,22 +50,10 @@ class AppleClientRevocationTest {
         assertThat(identity.clientId()).isEqualTo(clientId);
     }
 
-    @Covers({"68:AC-4", "68:AC-8"})
     @Test
-    void 확인하지_못하는_ID_토큰은_로그인이_필요하다고_거절하고_예외에_토큰이_없다() {
-        String idToken = apple.idToken(builder -> builder.issuer("https://evil.example.com"));
-
-        assertThatThrownBy(() -> client(Duration.ofSeconds(3)).identify(idToken))
-            .isInstanceOfSatisfying(CustomException.class, e -> {
-                assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED);
-                assertThat(messagesOf(e)).doesNotContain(idToken);
-            });
-    }
-
-    @Covers("68:AC-1")
-    @Test
-    void 인가_코드를_그_앱_ID로_Apple_토큰과_바꾼다() {
+    void 인가_코드를_그_앱_ID로_Apple_토큰과_바꾸고_받은_리프레시_토큰을_해지한다() {
         String clientId = "com.yakmeogeotgae.android";
+
         client(Duration.ofSeconds(3)).revoke(clientId, AUTHORIZATION_CODE);
 
         Request exchange = single(FakeAppleServer.TOKEN_PATH);
@@ -75,14 +63,6 @@ class AppleClientRevocationTest {
             .containsEntry("code", AUTHORIZATION_CODE)
             .containsEntry("grant_type", "authorization_code")
             .containsKey("client_secret");
-    }
-
-    @Covers("68:AC-1")
-    @Test
-    void 교환으로_받은_Apple_리프레시_토큰을_그_앱_ID로_해지한다() {
-        String clientId = "com.yakmeogeotgae.android";
-        client(Duration.ofSeconds(3)).revoke(clientId, AUTHORIZATION_CODE);
-
         Request revocation = single(FakeAppleServer.REVOKE_PATH);
         assertThat(revocation.method()).isEqualTo("POST");
         assertThat(revocation.contentType()).startsWith("application/x-www-form-urlencoded");

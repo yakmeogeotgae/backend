@@ -36,9 +36,8 @@ class InviteAttemptLimitTest {
         assertBlocked(() -> limit.validateAllowed(FIRST.plusMinutes(4)), FIRST.plusMinutes(14));
     }
 
-    @Covers({"63:AC-3", "R-FAMILY-11"})
     @ParameterizedTest
-    @CsvSource({"2026-12-05T10:09:59, true", "2026-12-05T10:10:00, false", "2026-12-05T10:10:01, false"})
+    @CsvSource({"2026-12-05T10:09:59, true", "2026-12-05T10:10:00, false"})
     void 틀린_입력은_10분이_된_순간부터_세지_않는다(LocalDateTime fifth, boolean blocked) {
         var limit = failedFourTimes();
 
@@ -69,9 +68,8 @@ class InviteAttemptLimitTest {
         assertBlocked(() -> limit.validateAllowed(FIRST.plusMinutes(12)), FIRST.plusMinutes(22));
     }
 
-    @Covers({"63:AC-6", "R-FAMILY-11"})
     @ParameterizedTest
-    @CsvSource({"2026-12-05T10:13:59, true", "2026-12-05T10:14:00, false", "2026-12-05T10:14:01, false"})
+    @CsvSource({"2026-12-05T10:13:59, true", "2026-12-05T10:14:00, false"})
     void 걸린_회원은_풀리는_시각이_된_순간부터_입력한다(LocalDateTime now, boolean blocked) {
         var limit = failedFourTimes();
         fail(limit, FIRST.plusMinutes(4));

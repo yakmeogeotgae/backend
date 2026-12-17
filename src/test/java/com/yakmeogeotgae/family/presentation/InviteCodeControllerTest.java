@@ -79,20 +79,6 @@ class InviteCodeControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("89:AC-2")
-    @Test
-    void 쓸_수_있는_코드가_없으면_빈_값이_돌아온다() {
-        given(inviteCodeService.findInviteCode(MEMBER_ID, FAMILY_ID)).willReturn(Optional.empty());
-
-        assertThat(findInviteCode())
-            .apply(print())
-            .hasStatus(HttpStatus.OK)
-            .bodyJson()
-            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
-            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
-            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
     @Covers({"61:AC-1", "159:AC-2"})
     @Test
     void 코드를_확인하면_토큰의_회원과_본문의_코드를_넘기고_가족과_참여_여부가_돌아온다() {

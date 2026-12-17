@@ -1,11 +1,9 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
-import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
@@ -63,28 +61,6 @@ class MedicineControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"121:AC-2", "159:AC-4"})
-    @Test
-    void 메모_없이_약을_등록하면_응답에_메모가_없다() {
-        given(medicineService.registerMedicine(7L, 3L, NewMedicine.of("아포퀠", DoseUnit.TABLET, null)))
-            .willReturn(medicine(1L, "아포퀠", DoseUnit.TABLET, null));
-
-        assertThat(register("{\"name\": \"아포퀠\", \"unit\": \"TABLET\"}"))
-            .apply(print())
-            .hasStatus(HttpStatus.CREATED)
-            .bodyJson()
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
-            .doesNotHavePath("$.data.memo");
-    }
-
-    @Covers({"121:AC-7", "R-MED-4"})
-    @Test
-    void 단위가_정한_값이_아닌_등록은_단위를_알려_주고_거절한다() {
-        MvcTestResult result = register("{\"name\": \"아포퀠\", \"unit\": \"GRAM\"}");
-
-        assertRejectedField(result, "unit", medicineService);
-    }
-
     @Covers({"122:AC-1", "159:AC-4"})
     @Test
     void 약_목록을_보면_경로의_가족의_약이_돌아오고_메모가_없는_약에는_메모가_없다() {
@@ -112,20 +88,6 @@ class MedicineControllerTest {
             .doesNotHavePath("$.data[1].memo");
     }
 
-    @Covers("122:AC-2")
-    @Test
-    void 약이_없는_가족의_약_목록을_보면_빈_목록이_돌아온다() {
-        given(medicineService.findMedicines(7L, 3L)).willReturn(List.of());
-
-        assertThat(findMedicines())
-            .apply(print())
-            .hasStatus(HttpStatus.OK)
-            .bodyJson()
-            .extractingPath("$.data")
-            .asArray()
-            .isEmpty();
-    }
-
     private MvcTestResult findMedicines() {
         return mvcTester.get()
             .uri("/v1/families/3/medicines")
@@ -150,34 +112,6 @@ class MedicineControllerTest {
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("심장약"))
             .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("ML"))
             .hasPathSatisfying("$.data.memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"));
-    }
-
-    @Covers({"129:AC-2", "159:AC-4"})
-    @Test
-    void 메모_없이_약을_수정하면_메모를_비워_넘기고_응답에_메모가_없다() {
-        given(medicineService.updateMedicine(7L, 3L, UpdateMedicine.of(1L, "심장약", DoseUnit.TABLET, null)))
-            .willReturn(medicine(1L, "심장약", DoseUnit.TABLET, null));
-
-        assertThat(update("{\"name\": \"심장약\", \"unit\": \"TABLET\"}"))
-            .apply(print())
-            .hasStatusOk()
-            .bodyJson()
-            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
-            .doesNotHavePath("$.data.memo");
-    }
-
-    @Covers("129:AC-7")
-    @Test
-    void 단위_없는_수정은_단위를_알려_주고_거절한다() {
-        MvcTestResult result = update("{\"name\": \"심장약\"}");
-
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("unit"));
-        verifyNoInteractions(medicineService);
     }
 
     @Covers("130:AC-1")

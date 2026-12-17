@@ -26,44 +26,20 @@ class MedicineReaderTest {
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
 
-    @Covers("123:AC-14")
     @Test
-    void 가족의_약_하나를_찾는다() {
+    void 가족의_약_하나를_찾고_삭제했거나_다른_가족의_약이면_거절한다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var medicine = MedicineFixture.saveMedicine(medicineRepository, familyId);
+        var otherFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var othersId = MedicineFixture.saveMedicine(medicineRepository, otherFamilyId).getId();
+        var deleted = MedicineFixture.saveMedicine(medicineRepository, familyId);
+        deleted.delete(false, LocalDateTime.now());
+        medicineRepository.saveAndFlush(deleted);
 
-        var found = medicineReader.findInFamily(familyId, medicine.getId());
-
-        assertThat(found.getId()).isEqualTo(medicine.getId());
-    }
-
-    @Covers({"123:AC-14", "130:AC-6"})
-    @Test
-    void 없는_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-
-        assertRejected(() -> medicineReader.findInFamily(familyId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers({"123:AC-14", "130:AC-6"})
-    @Test
-    void 다른_가족의_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var others = MedicineFixture
-            .saveMedicine(medicineRepository, FamilyFixture.saveFamily(memberRepository, familyRepository).getId());
-
-        assertRejected(() -> medicineReader.findInFamily(familyId, others.getId()), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("130:AC-6")
-    @Test
-    void 삭제한_약을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var medicine = MedicineFixture.saveMedicine(medicineRepository, familyId);
-        medicine.delete(false, LocalDateTime.now());
-        medicineRepository.saveAndFlush(medicine);
-
-        assertRejected(() -> medicineReader.findInFamily(familyId, medicine.getId()), ErrorCode.DEFAULT_NOT_FOUND);
+        assertThat(medicineReader.findInFamily(familyId, medicineId).getId()).isEqualTo(medicineId);
+        for (Long rejectedId : List.of(othersId, deleted.getId())) {
+            assertRejected(() -> medicineReader.findInFamily(familyId, rejectedId), ErrorCode.DEFAULT_NOT_FOUND);
+        }
     }
 
     @Covers("124:AC-7")

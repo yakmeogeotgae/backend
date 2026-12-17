@@ -2,7 +2,6 @@ package com.yakmeogeotgae.member.presentation;
 
 import static com.yakmeogeotgae.member.fixture.MemberSignUpRequestFixture.signUpRequest;
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
-import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -128,14 +127,6 @@ class MemberControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"18:AC-7", "18:AC-9", "19:AC-10", "R-MEMBER-3"})
-    @Test
-    void 두_값_중_하나가_어긋난_변경은_어긋난_필드만_알려_주고_거절한다() {
-        MvcTestResult result = update("{\"nickname\": \"누나\", \"profileIcon\": \"ICON_9\"}");
-
-        assertRejectedField(result, "profileIcon", memberService);
-    }
-
     @Covers({"20:AC-1", "68:AC-3"})
     @Test
     void 본문_없이_탈퇴하면_토큰의_회원을_해지할_값_없이_탈퇴시키고_빈_데이터가_돌아온다() {
@@ -154,10 +145,13 @@ class MemberControllerTest {
         verify(memberService).withdraw(7L, ChooseNextLeaders.from(Map.of()), RevokeAppleToken.of(null, null));
     }
 
-    @Covers("68:AC-1")
     @Test
-    void 인가_코드와_ID_토큰을_담아_탈퇴하면_두_값으로_탈퇴시키고_빈_데이터가_돌아온다() {
-        var request = new MemberWithdrawRequest("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature", null);
+    void 인가_코드와_ID_토큰과_다음_가족장을_담아_탈퇴하면_두_값과_가족마다_먼저_담은_구성원을_넘기고_빈_데이터가_돌아온다() {
+        var request = new MemberWithdrawRequest(
+            "c1a2b3.0.abcd.code",
+            "eyJraWQi.payload.signature",
+            List.of(new NextLeader(1L, 5L), new NextLeader(2L, 6L), new NextLeader(1L, 9L))
+        );
 
         MvcTestResult result = mvcTester.delete()
             .uri("/v1/members/me")
@@ -175,44 +169,9 @@ class MemberControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
         verify(memberService).withdraw(
             7L,
-            ChooseNextLeaders.from(Map.of()),
+            ChooseNextLeaders.from(Map.of(1L, 5L, 2L, 6L)),
             RevokeAppleToken.of("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature")
         );
-    }
-
-    @Covers("65:AC-4")
-    @Test
-    void 다음_가족장을_담아_탈퇴하면_가족마다_먼저_담은_구성원을_넘긴다() {
-        var request = new MemberWithdrawRequest(
-            null,
-            null,
-            List.of(new NextLeader(1L, 5L), new NextLeader(2L, 6L), new NextLeader(1L, 9L))
-        );
-
-        MvcTestResult result = withdraw(objectMapper.writeValueAsString(request));
-
-        assertThat(result)
-            .apply(print())
-            .hasStatus(HttpStatus.OK);
-        verify(memberService)
-            .withdraw(7L, ChooseNextLeaders.from(Map.of(1L, 5L, 2L, 6L)), RevokeAppleToken.of(null, null));
-    }
-
-    @Covers("65:AC-6")
-    @Test
-    void 다음_가족장의_항목이나_필드가_없는_탈퇴는_그_항목이나_필드를_알려_주고_거절한다() {
-        MvcTestResult result = withdraw("{\"nextLeaders\": [{\"memberId\": \"5\"}]}");
-
-        assertRejectedField(result, "nextLeaders[0].familyId", memberService);
-    }
-
-    private MvcTestResult withdraw(String body) {
-        return mvcTester.delete()
-            .uri("/v1/members/me")
-            .with(accessTokenOf(tokenIssuer, 7L))
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body)
-            .exchange();
     }
 
     private MvcTestResult update(String body) {

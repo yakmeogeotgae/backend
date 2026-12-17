@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.auth.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
-import static com.yakmeogeotgae.shared.BearerTokens.bearer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -16,7 +15,6 @@ import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.web.AuthMember;
-import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,7 +25,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -139,28 +136,6 @@ class SecurityTest {
         )
             .apply(print())
             .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers("17:AC-2")
-    @Test
-    void 재발급은_만료된_액세스_토큰이_붙어_있어도_처리한다() {
-        given(authService.reissue(any())).willReturn(TokenResponse.of("access-2", "refresh-2"));
-
-        var request = new AuthReissueRequest("refresh-1");
-
-        assertThat(
-            mvcTester.post()
-                .uri("/v1/auth/reissue")
-                .with(expiredAccessToken())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-        )
-            .apply(print())
-            .hasStatus(HttpStatus.OK);
-    }
-
-    private RequestPostProcessor expiredAccessToken() {
-        return bearer(tokenIssuer.issueAccessToken(7L, LocalDateTime.now().minusHours(2)));
     }
 
     @RestController

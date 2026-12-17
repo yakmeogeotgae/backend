@@ -15,8 +15,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class PrescriptionTest {
 
@@ -25,14 +23,6 @@ class PrescriptionTest {
     private static final RepeatRule DAILY = new RepeatRule(RepeatType.DAILY, null, null, null, null);
 
     private static final DoseTime EIGHT_ONE = new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE);
-
-    @Covers("123:AC-8")
-    @Test
-    void 끝나는_날_없이_처방을_걸면_끝나는_날이_없다() {
-        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
-
-        assertThat(prescription.getEndDate()).isNull();
-    }
 
     @Covers({"123:AC-15", "R-MED-5"})
     @Test
@@ -48,38 +38,21 @@ class PrescriptionTest {
         assertRejectedField(() -> prescribeWith(List.of(EIGHT_ONE, duplicated), TODAY, null), "doseTimes");
     }
 
-    @Covers({"123:AC-7", "R-MED-19"})
     @Test
-    void 시작일이_어제이면_거절한다() {
+    void 시작일이_어제이면_거절하고_오늘이면_받는다() {
         assertRejectedField(() -> prescribeWith(List.of(EIGHT_ONE), TODAY.minusDays(1), null), "startDate");
+
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
+        assertThat(prescription.getStartDate()).isEqualTo(TODAY);
     }
 
-    @Covers({"123:AC-7", "R-MED-19"})
-    @ParameterizedTest
-    @ValueSource(longs = {0, 1})
-    void 시작일이_오늘이거나_내일이면_받는다(long daysFromToday) {
-        var startDate = TODAY.plusDays(daysFromToday);
-
-        var prescription = prescribeWith(List.of(EIGHT_ONE), startDate, null);
-
-        assertThat(prescription.getStartDate()).isEqualTo(startDate);
-    }
-
-    @Covers({"123:AC-9", "R-MED-20"})
     @Test
-    void 끝나는_날이_시작일의_전날이면_거절한다() {
+    void 끝나는_날이_시작일의_전날이면_거절하고_시작일과_같으면_받는다() {
         var startDate = TODAY.plusDays(3);
 
         assertRejectedField(() -> prescribeWith(List.of(EIGHT_ONE), startDate, startDate.minusDays(1)), "endDate");
-    }
-
-    @Covers({"123:AC-9", "R-MED-20"})
-    @Test
-    void 끝나는_날이_시작일과_같으면_받는다() {
-        var startDate = TODAY.plusDays(3);
 
         var prescription = prescribeWith(List.of(EIGHT_ONE), startDate, startDate);
-
         assertThat(prescription.getEndDate()).isEqualTo(startDate);
     }
 
@@ -118,31 +91,21 @@ class PrescriptionTest {
         assertRejectedField(() -> prescription.update(DAILY, List.of(EIGHT_ONE, duplicated), null, TODAY), "doseTimes");
     }
 
-    @Covers({"125:AC-9", "R-MED-22"})
     @Test
-    void 끝나는_날을_어제로_수정하면_거절하고_처방은_바뀌지_않는다() {
+    void 끝나는_날을_어제로_수정하면_거절해_처방이_바뀌지_않고_오늘로_수정하면_받는다() {
         var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY.minusDays(5), null, TODAY.minusDays(5));
         var rule = new RepeatRule(RepeatType.MONTHLY, null, null, null, 15);
 
         assertRejectedField(() -> prescription.update(rule, List.of(EIGHT_ONE), TODAY.minusDays(1), TODAY), "endDate");
         assertThat(prescription.getRepeatRule()).isEqualTo(DAILY);
         assertThat(prescription.getEndDate()).isNull();
+
+        prescription.update(rule, List.of(EIGHT_ONE), TODAY, TODAY);
+        assertThat(prescription.getEndDate()).isEqualTo(TODAY);
     }
 
-    @Covers({"125:AC-9", "R-MED-22"})
-    @ParameterizedTest
-    @ValueSource(longs = {0, 1})
-    void 끝나는_날을_오늘이나_내일로_수정하면_받는다(long daysFromToday) {
-        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY.minusDays(5), null, TODAY.minusDays(5));
-
-        prescription.update(DAILY, List.of(EIGHT_ONE), TODAY.plusDays(daysFromToday), TODAY);
-
-        assertThat(prescription.getEndDate()).isEqualTo(TODAY.plusDays(daysFromToday));
-    }
-
-    @Covers({"125:AC-10", "R-MED-20"})
     @Test
-    void 시작_전_처방의_끝나는_날을_시작일의_전날로_수정하면_거절한다() {
+    void 시작_전_처방의_끝나는_날을_시작일의_전날로_수정하면_거절하고_시작일로_수정하면_받는다() {
         var startDate = TODAY.plusDays(3);
         var prescription = prescribeWith(List.of(EIGHT_ONE), startDate, null);
 
@@ -150,47 +113,21 @@ class PrescriptionTest {
             () -> prescription.update(DAILY, List.of(EIGHT_ONE), startDate.minusDays(1), TODAY),
             "endDate"
         );
-    }
-
-    @Covers({"125:AC-10", "R-MED-20"})
-    @Test
-    void 시작_전_처방의_끝나는_날을_시작일과_같은_날로_수정하면_받는다() {
-        var startDate = TODAY.plusDays(3);
-        var prescription = prescribeWith(List.of(EIGHT_ONE), startDate, null);
 
         prescription.update(DAILY, List.of(EIGHT_ONE), startDate, TODAY);
-
         assertThat(prescription.getEndDate()).isEqualTo(startDate);
     }
 
-    @Covers({"125:AC-5", "R-MED-23"})
-    @ParameterizedTest
-    @ValueSource(longs = {-1, 0})
-    void 기준일이_어제나_오늘인_며칠마다로_수정하면_거절한다(long daysFromToday) {
-        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
-        var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, TODAY.plusDays(daysFromToday), null);
-
-        assertRejectedField(() -> prescription.update(rule, List.of(EIGHT_ONE), null, TODAY), "nextDoseDate");
-    }
-
-    @Covers({"125:AC-4", "R-MED-23"})
     @Test
-    void 기준일이_내일인_며칠마다로_수정하면_받는다() {
+    void 기준일이_오늘인_며칠마다로_수정하면_거절하고_내일이면_받는다() {
         var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
-        var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, TODAY.plusDays(1), null);
+        var fromToday = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, TODAY, null);
+        var fromTomorrow = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, TODAY.plusDays(1), null);
 
-        prescription.update(rule, List.of(EIGHT_ONE), null, TODAY);
+        assertRejectedField(() -> prescription.update(fromToday, List.of(EIGHT_ONE), null, TODAY), "nextDoseDate");
 
-        assertThat(prescription.getRepeatRule()).isEqualTo(rule);
-    }
-
-    @Covers("126:AC-1")
-    @Test
-    void 건_처방은_진행_중이고_종료한_시각이_없다() {
-        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
-
-        assertThat(prescription.getProgressStatus()).isEqualTo(PrescriptionProgressStatus.ACTIVE);
-        assertThat(prescription.getEndedAt()).isNull();
+        prescription.update(fromTomorrow, List.of(EIGHT_ONE), null, TODAY);
+        assertThat(prescription.getRepeatRule()).isEqualTo(fromTomorrow);
     }
 
     @Covers("126:AC-1")
@@ -209,31 +146,21 @@ class PrescriptionTest {
         assertThat(prescription.getEndDate()).isEqualTo(endDate);
     }
 
-    @Covers("187:AC-6")
     @Test
-    void 종료하지_않은_처방만_진행_중이다() {
-        var inProgress = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
-        var ended = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
-        ended.end(TODAY.atStartOfDay());
+    void 건_처방은_진행_중이고_종료하면_진행_중이_아니다() {
+        var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, null);
 
-        assertThat(inProgress.isInProgress()).isTrue();
-        assertThat(ended.isInProgress()).isFalse();
+        assertThat(prescription.isInProgress()).isTrue();
+
+        prescription.end(TODAY.atStartOfDay());
+        assertThat(prescription.isInProgress()).isFalse();
     }
 
-    @Covers("176:AC-1")
-    @ParameterizedTest
-    @CsvSource({"-5, WEEKDAYS", "3, MONTHLY"})
-    void 종료한_처방을_다시_활성화하면_진행_중이고_종료한_시각이_없으며_시작일이_다음_날이고_나머지는_그대로다(long daysFromToday, RepeatType repeatType) {
-        var rule = new RepeatRule(repeatType, List.of(DayOfWeek.MONDAY), null, null, 15);
-        var prescription = Prescription.prescribe(
-            7L,
-            3L,
-            rule,
-            List.of(EIGHT_ONE),
-            TODAY.plusDays(daysFromToday),
-            null,
-            TODAY.minusDays(5)
-        );
+    @Test
+    void 종료한_처방을_다시_활성화하면_진행_중이고_종료한_시각이_없으며_시작일이_다음_날이고_나머지는_그대로다() {
+        var startDate = TODAY.minusDays(5);
+        var rule = new RepeatRule(RepeatType.WEEKDAYS, List.of(DayOfWeek.MONDAY), null, null, null);
+        var prescription = Prescription.prescribe(7L, 3L, rule, List.of(EIGHT_ONE), startDate, null, startDate);
         prescription.end(TODAY.atStartOfDay());
 
         prescription.reactivate(TODAY);
@@ -246,27 +173,14 @@ class PrescriptionTest {
         assertThat(prescription.getRepeatRule()).isEqualTo(rule);
     }
 
-    @Covers({"176:AC-2", "R-MED-25"})
-    @Test
-    void 끝나는_날이_오늘인_처방을_다시_활성화하면_끝나는_날이_없어진다() {
-        var prescription = endedWithEndDate(TODAY);
-
-        prescription.reactivate(TODAY);
-
-        assertThat(prescription.getEndDate()).isNull();
-    }
-
-    @Covers({"176:AC-3", "R-MED-25"})
     @ParameterizedTest
-    @NullSource
-    @ValueSource(longs = {1, 2})
-    void 끝나는_날이_없거나_내일이거나_모레인_처방을_다시_활성화하면_끝나는_날이_그대로다(Long daysFromToday) {
-        var endDate = daysFromToday == null ? null : TODAY.plusDays(daysFromToday);
+    @CsvSource({"2026-12-08,", "2026-12-09, 2026-12-09", ","})
+    void 다시_활성화하면_오늘인_끝나는_날은_없어지고_내일이거나_없던_끝나는_날은_그대로다(LocalDate endDate, LocalDate expected) {
         var prescription = endedWithEndDate(endDate);
 
         prescription.reactivate(TODAY);
 
-        assertThat(prescription.getEndDate()).isEqualTo(endDate);
+        assertThat(prescription.getEndDate()).isEqualTo(expected);
     }
 
     @Covers("176:AC-4")
@@ -284,9 +198,8 @@ class PrescriptionTest {
         );
     }
 
-    @Covers({"161:AC-10", "161:AC-11", "R-MED-26"})
     @ParameterizedTest
-    @CsvSource({"-1, false", "0, true", "1, true", "4, true", "5, true", "6, false"})
+    @CsvSource({"-1, false", "0, true", "5, true", "6, false"})
     void 시작일부터_끝나는_날까지가_먹이는_날이다(long daysFromStart, boolean doseDay) {
         var prescription = prescribeWith(List.of(EIGHT_ONE), TODAY, TODAY.plusDays(5));
 

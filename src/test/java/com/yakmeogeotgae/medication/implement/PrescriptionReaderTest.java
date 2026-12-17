@@ -17,7 +17,6 @@ import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
@@ -39,51 +38,21 @@ class PrescriptionReaderTest {
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
 
-    @Covers({"124:AC-1", "124:AC-2"})
     @Test
-    void 반려동물의_처방을_찾으면_진행_중인_처방과_종료한_처방이_돌아오고_삭제한_처방과_다른_반려동물의_처방은_없다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
-        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
-        var active = PrescriptionFixture.savePrescription(prescriptionRepository, bori, medicineId).getId();
-        var ended = prescriptionRepository.saveAndFlush(
-            PrescriptionFixture.prescription()
-                .petId(bori)
-                .medicineId(medicineId)
-                .ended()
-                .create()
-        ).getId();
-        var deleted = PrescriptionFixture.prescription()
-            .petId(bori)
-            .medicineId(medicineId)
-            .ended()
-            .create();
-        deleted.delete(LocalDateTime.now());
-        prescriptionRepository.saveAndFlush(deleted);
-        PrescriptionFixture.savePrescription(prescriptionRepository, nabi, medicineId);
-
-        var details = prescriptionReader.findDetailsByPet(bori);
-
-        assertThat(details).extracting(detail -> detail.prescription().getId())
-            .containsExactlyInAnyOrder(active, ended);
-    }
-
-    @Covers("124:AC-1")
-    @Test
-    void 반려동물의_처방을_찾으면_처방마다_자신의_약과_삭제하지_않은_복용_시각이_이른_시각부터_있다() {
+    void 반려동물의_처방을_찾으면_삭제하지_않은_처방마다_자신의_약과_삭제하지_않은_복용_시각이_이른_시각부터_있다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var apoquel = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var heart = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var active = PrescriptionFixture.savePrescription(prescriptionRepository, petId, apoquel).getId();
-        var ended = prescriptionRepository.saveAndFlush(
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var active = PrescriptionFixture.savePrescription(prescriptionRepository, bori, apoquel).getId();
+        var ended = saveEnded(bori, heart);
+        saveDeleted(
             PrescriptionFixture.prescription()
-                .petId(petId)
-                .medicineId(heart)
-                .ended()
-                .create()
-        ).getId();
+                .petId(bori)
+                .medicineId(apoquel)
+        );
+        PrescriptionFixture.savePrescription(prescriptionRepository, nabi, apoquel);
         var evening = new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"));
         var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
         var noon = new DoseTime(LocalTime.of(12, 0), new BigDecimal("2.0"));
@@ -98,7 +67,7 @@ class PrescriptionReaderTest {
             )
         );
 
-        var details = prescriptionReader.findDetailsByPet(petId);
+        var details = prescriptionReader.findDetailsByPet(bori);
 
         assertThat(details)
             .extracting(
@@ -113,202 +82,83 @@ class PrescriptionReaderTest {
     }
 
     @Test
-    void 반려동물의_진행_중인_처방을_찾는다() {
+    void 반려동물의_진행_중인_처방만_찾고_종료했거나_삭제했거나_다른_반려동물의_처방이면_거절한다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var prescriptionId = PrescriptionFixture.savePrescription(
-            prescriptionRepository,
-            petId,
-            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
-        ).getId();
-
-        var found = prescriptionReader.findActive(petId, prescriptionId);
-
-        assertThat(found.getId()).isEqualTo(prescriptionId);
-    }
-
-    @Covers("126:AC-6")
-    @Test
-    void 없는_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var petId = PetFixture
-            .savePet(petRepository, FamilyFixture.saveFamily(memberRepository, familyRepository).getId(), "보리")
-            .getId();
-
-        assertRejected(() -> prescriptionReader.findActive(petId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("126:AC-6")
-    @Test
-    void 삭제한_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var deleted = PrescriptionFixture.prescription()
-            .petId(petId)
-            .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
-            .create();
-        deleted.delete(LocalDateTime.now());
-        prescriptionRepository.saveAndFlush(deleted);
-
-        assertRejected(() -> prescriptionReader.findActive(petId, deleted.getId()), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("126:AC-6")
-    @Test
-    void 다른_반려동물의_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var nabiPrescriptionId = PrescriptionFixture.savePrescription(
-            prescriptionRepository,
-            PetFixture.savePet(petRepository, familyId, "나비").getId(),
-            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
-        )
-            .getId();
-
-        assertRejected(() -> prescriptionReader.findActive(bori, nabiPrescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("126:AC-3")
-    @Test
-    void 종료한_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var ended = prescriptionRepository.saveAndFlush(
-            PrescriptionFixture.prescription()
-                .petId(petId)
-                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
-                .ended()
-                .create()
-        );
-
-        assertRejected(() -> prescriptionReader.findActive(petId, ended.getId()), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Test
-    void 반려동물의_처방_하나를_찾는다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var prescriptionId = PrescriptionFixture.savePrescription(
-            prescriptionRepository,
-            petId,
-            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
-        ).getId();
-
-        var prescription = prescriptionReader.findOfPet(petId, prescriptionId);
-
-        assertThat(prescription.getId()).isEqualTo(prescriptionId);
-    }
-
-    @Covers("128:AC-5")
-    @Test
-    void 반려동물의_처방_중에_없는_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var petId = PetFixture
-            .savePet(petRepository, FamilyFixture.saveFamily(memberRepository, familyRepository).getId(), "보리")
-            .getId();
-
-        assertRejected(() -> prescriptionReader.findOfPet(petId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("128:AC-5")
-    @Test
-    void 반려동물의_처방_중에_삭제한_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var prescription = PrescriptionFixture.prescription()
-            .petId(petId)
-            .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
-            .create();
-        prescription.delete(LocalDateTime.now());
-        var prescriptionId = prescriptionRepository.saveAndFlush(prescription).getId();
-
-        assertRejected(() -> prescriptionReader.findOfPet(petId, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("128:AC-5")
-    @Test
-    void 반려동물의_처방_중에_다른_반려동물의_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
-        var nabisPrescriptionId = PrescriptionFixture.savePrescription(
-            prescriptionRepository,
-            nabi,
-            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
-        ).getId();
+        var active = PrescriptionFixture.savePrescription(prescriptionRepository, bori, medicineId).getId();
+        var ended = saveEnded(bori, medicineId);
+        var deleted = saveDeleted(
+            PrescriptionFixture.prescription()
+                .petId(bori)
+                .medicineId(medicineId)
+        );
+        var nabis = PrescriptionFixture.savePrescription(prescriptionRepository, nabi, medicineId).getId();
 
-        assertRejected(() -> prescriptionReader.findOfPet(bori, nabisPrescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertThat(prescriptionReader.findActive(bori, active).getId()).isEqualTo(active);
+        for (Long prescriptionId : List.of(ended, deleted, nabis)) {
+            assertRejected(() -> prescriptionReader.findActive(bori, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+        }
     }
 
     @Test
-    void 반려동물의_종료한_처방을_찾는다() {
+    void 반려동물의_처방_하나를_찾고_삭제했거나_다른_반려동물의_처방이면_거절한다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var ended = prescriptionRepository.saveAndFlush(
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var active = PrescriptionFixture.savePrescription(prescriptionRepository, bori, medicineId).getId();
+        var deleted = saveDeleted(
+            PrescriptionFixture.prescription()
+                .petId(bori)
+                .medicineId(medicineId)
+        );
+        var nabis = PrescriptionFixture.savePrescription(prescriptionRepository, nabi, medicineId).getId();
+
+        assertThat(prescriptionReader.findOfPet(bori, active).getId()).isEqualTo(active);
+        for (Long prescriptionId : List.of(deleted, nabis)) {
+            assertRejected(() -> prescriptionReader.findOfPet(bori, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+        }
+    }
+
+    @Test
+    void 반려동물의_종료한_처방만_찾고_진행_중이거나_삭제했거나_다른_반려동물의_처방이면_거절한다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
+        var active = PrescriptionFixture.savePrescription(prescriptionRepository, bori, medicineId).getId();
+        var ended = saveEnded(bori, medicineId);
+        var deleted = saveDeleted(
+            PrescriptionFixture.prescription()
+                .petId(bori)
+                .medicineId(medicineId)
+                .ended()
+        );
+        var nabis = saveEnded(nabi, medicineId);
+
+        assertThat(prescriptionReader.findEnded(bori, ended).getId()).isEqualTo(ended);
+        for (Long prescriptionId : List.of(active, deleted, nabis)) {
+            assertRejected(() -> prescriptionReader.findEnded(bori, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+        }
+    }
+
+    private Long saveEnded(Long petId, Long medicineId) {
+        return prescriptionRepository.saveAndFlush(
             PrescriptionFixture.prescription()
                 .petId(petId)
-                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
-                .ended()
-                .create()
-        );
-
-        var found = prescriptionReader.findEnded(petId, ended.getId());
-
-        assertThat(found.getId()).isEqualTo(ended.getId());
-    }
-
-    @Covers("127:AC-9")
-    @Test
-    void 종료한_처방_중에_없는_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var petId = PetFixture
-            .savePet(petRepository, FamilyFixture.saveFamily(memberRepository, familyRepository).getId(), "보리")
-            .getId();
-
-        assertRejected(() -> prescriptionReader.findEnded(petId, 999L), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("127:AC-9")
-    @Test
-    void 종료한_처방_중에_삭제한_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var deleted = PrescriptionFixture.prescription()
-            .petId(petId)
-            .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
-            .ended()
-            .create();
-        deleted.delete(LocalDateTime.now());
-        var prescriptionId = prescriptionRepository.saveAndFlush(deleted).getId();
-
-        assertRejected(() -> prescriptionReader.findEnded(petId, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("127:AC-9")
-    @Test
-    void 종료한_처방_중에_다른_반려동물의_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var nabisPrescriptionId = prescriptionRepository.saveAndFlush(
-            PrescriptionFixture.prescription()
-                .petId(PetFixture.savePet(petRepository, familyId, "나비").getId())
-                .medicineId(MedicineFixture.saveMedicine(medicineRepository, familyId).getId())
+                .medicineId(medicineId)
                 .ended()
                 .create()
         ).getId();
-
-        assertRejected(() -> prescriptionReader.findEnded(bori, nabisPrescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers("127:AC-5")
-    @Test
-    void 종료한_처방_중에_진행_중인_처방을_찾으면_리소스를_찾을_수_없다고_거절한다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
-        var prescriptionId = PrescriptionFixture.savePrescription(
-            prescriptionRepository,
-            petId,
-            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
-        ).getId();
+    private Long saveDeleted(PrescriptionFixture fixture) {
+        var prescription = fixture.create();
+        prescription.delete(LocalDateTime.now());
 
-        assertRejected(() -> prescriptionReader.findEnded(petId, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+        return prescriptionRepository.saveAndFlush(prescription).getId();
     }
 
 }

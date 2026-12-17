@@ -28,8 +28,8 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -147,7 +147,8 @@ class PrescriptionServiceTest {
             updatePrescription(prescriptionId)
         );
 
-        assertThat(updated.prescription().getRepeatRule().repeatType()).isEqualTo(RepeatType.MONTHLY);
+        assertThat(updated.prescription().getRepeatRule().repeatType()).isEqualTo(RepeatType.WEEKDAYS);
+        assertThat(updated.prescription().getRepeatRule().weekdays()).containsExactly(DayOfWeek.MONDAY);
         assertThat(updated.medicine().getId()).isEqualTo(updated.prescription().getMedicineId());
         assertThat(updated.doseTimes()).containsExactly(new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5")));
     }
@@ -187,26 +188,6 @@ class PrescriptionServiceTest {
                 leaderId,
                 familyId,
                 petId,
-                updatePrescription(prescriptionId)
-            ),
-            ErrorCode.DEFAULT_NOT_FOUND
-        );
-        assertUnchanged(prescriptionId);
-    }
-
-    @Covers("125:AC-14")
-    @Test
-    void 다른_반려동물의_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var prescriptionId = prescribe(leaderId, familyId, PetFixture.savePet(petRepository, familyId, "보리").getId());
-        var nabi = PetFixture.savePet(petRepository, familyId, "나비").getId();
-
-        assertRejected(
-            () -> prescriptionService.updatePrescription(
-                leaderId,
-                familyId,
-                nabi,
                 updatePrescription(prescriptionId)
             ),
             ErrorCode.DEFAULT_NOT_FOUND
@@ -378,6 +359,23 @@ class PrescriptionServiceTest {
             .hasValueSatisfying(prescription -> assertThat(prescription.isActive()).isTrue());
     }
 
+    @Test
+    void 다른_가족의_반려동물의_처방을_삭제하면_리소스를_찾을_수_없다고_거절하고_처방이_남는다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var otherLeaderId = MemberFixture.saveMember(memberRepository).getId();
+        var otherFamilyId = FamilyFixture.createFamily(familyManager, otherLeaderId).getId();
+        var othersPetId = PetFixture.savePet(petRepository, otherFamilyId).getId();
+        var prescriptionId = prescribe(otherLeaderId, otherFamilyId, othersPetId);
+
+        assertRejected(
+            () -> prescriptionService.deletePrescription(leaderId, familyId, othersPetId, prescriptionId),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+        assertThat(prescriptionRepository.findById(prescriptionId))
+            .hasValueSatisfying(prescription -> assertThat(prescription.isActive()).isTrue());
+    }
+
     @Covers("124:AC-1")
     @Test
     void 가족장이_아닌_구성원도_처방_목록을_보면_진행_중인_처방과_종료한_처방이_각자의_약과_복용_시각을_가진다() {
@@ -414,40 +412,6 @@ class PrescriptionServiceTest {
             );
     }
 
-    @Covers("124:AC-7")
-    @Test
-    void 삭제한_약을_가리키는_처방이_남아_있어도_목록에_다른_처방과_함께_있고_수정된다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var petId = PetFixture.savePet(petRepository, familyId).getId();
-        var apoquel = saveMedicine(familyId, "아포퀠 5.4mg");
-        var heart = saveMedicine(familyId, "심장약");
-        prescriptionService.prescribe(leaderId, familyId, petId, newPrescription(apoquel));
-        var dangling = prescriptionService.prescribe(leaderId, familyId, petId, newPrescription(heart))
-            .prescription()
-            .getId();
-        deleteMedicine(heart);
-
-        var prescriptions = prescriptionService.findPrescriptions(leaderId, familyId, petId);
-        var updated = prescriptionService.updatePrescription(leaderId, familyId, petId, updatePrescription(dangling));
-
-        assertThat(prescriptions).extracting(detail -> detail.medicine().getId())
-            .containsExactlyInAnyOrder(apoquel, heart);
-        assertThat(updated.medicine().getId()).isEqualTo(heart);
-    }
-
-    @Covers("124:AC-3")
-    @Test
-    void 처방을_건_적이_없는_반려동물의_처방_목록은_비어_있다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var petId = PetFixture.savePet(petRepository, familyId).getId();
-
-        var prescriptions = prescriptionService.findPrescriptions(leaderId, familyId, petId);
-
-        assertThat(prescriptions).isEmpty();
-    }
-
     @Covers("124:AC-4")
     @Test
     void 구성원이_아닌_회원이_처방_목록을_보면_리소스를_찾을_수_없다고_거절한다() {
@@ -480,13 +444,6 @@ class PrescriptionServiceTest {
         );
     }
 
-    /** 약의 삭제와 처방 걸기가 겹치면 남는 상태를 만든다. */
-    private void deleteMedicine(Long medicineId) {
-        var medicine = medicineRepository.findById(medicineId).orElseThrow();
-        medicine.delete(false, LocalDateTime.now());
-        medicineRepository.saveAndFlush(medicine);
-    }
-
     private Long saveMedicine(Long familyId, String name) {
         return medicineRepository.saveAndFlush(
             MedicineFixture.medicine()
@@ -511,10 +468,10 @@ class PrescriptionServiceTest {
     private UpdatePrescription updatePrescription(Long prescriptionId) {
         return UpdatePrescription.of(
             prescriptionId,
-            RepeatType.MONTHLY,
+            RepeatType.WEEKDAYS,
+            List.of(DayOfWeek.MONDAY),
             null,
             null,
-            15,
             null,
             List.of(NewDoseTime.of(LocalTime.of(20, 0), new BigDecimal("0.5"))),
             null

@@ -12,7 +12,6 @@ import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
@@ -31,14 +30,17 @@ class FamilyReaderTest {
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    @Covers({"58:AC-7", "58:AC-8", "58:AC-9", "58:AC-10"})
     @Test
-    void 회원이_속한_가족을_모두_찾고_속하지_않은_가족은_찾지_않는다() {
+    void 회원이_속한_가족을_모두_찾고_속하지_않았거나_내보내졌거나_삭제한_가족은_찾지_않는다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         var mine = saveFamily(memberId);
         var joined = saveFamily(MemberFixture.saveMember(memberRepository).getId());
         FamilyMemberRows.insert(jdbcTemplate, joined.getId(), memberId);
         saveFamily(MemberFixture.saveMember(memberRepository).getId());
+        saveRemovedMember(saveFamily(MemberFixture.saveMember(memberRepository).getId()).getId(), memberId);
+        var deleted = saveFamily(memberId);
+        deleted.delete(LocalDateTime.now());
+        familyRepository.saveAndFlush(deleted);
 
         var families = familyReader.findJoinedBy(memberId);
 
@@ -46,89 +48,44 @@ class FamilyReaderTest {
             .containsExactlyInAnyOrder(tuple(mine.getId(), true), tuple(joined.getId(), false));
     }
 
-    @Covers("59:AC-1")
     @Test
-    void 가족장이_아닌_구성원도_자기_가족을_찾는다() {
-        var family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
+    void 가족장이_아닌_구성원도_자기_가족을_찾고_구성원이_아니거나_내보내진_회원이나_삭제된_가족이면_거절한다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = saveFamily(leaderId).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var strangerId = MemberFixture.saveMember(memberRepository).getId();
+        var removedId = MemberFixture.saveMember(memberRepository).getId();
+        saveRemovedMember(familyId, removedId);
+        var deletedFamily = saveFamily(memberId);
+        deletedFamily.delete(LocalDateTime.now());
+        familyRepository.saveAndFlush(deletedFamily);
 
-        var found = familyReader.findByMember(family.getId(), memberId);
-
-        assertThat(found.getId()).isEqualTo(family.getId());
+        assertThat(familyReader.findByMember(familyId, memberId).getId()).isEqualTo(familyId);
+        for (Long outsiderId : List.of(strangerId, removedId)) {
+            assertRejected(() -> familyReader.findByMember(familyId, outsiderId), ErrorCode.DEFAULT_NOT_FOUND);
+        }
+        assertRejected(
+            () -> familyReader.findByMember(deletedFamily.getId(), memberId),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
     }
 
-    @Covers({"59:AC-3", "108:AC-8", "109:AC-9", "128:AC-3"})
     @Test
-    void 구성원이_아닌_회원은_가족을_찾을_수_없다고_거절한다() {
-        var family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
+    void 가족장은_관리할_가족을_찾고_가족장이_아닌_구성원은_권한이_없다고_구성원이_아닌_회원은_찾을_수_없다고_거절한다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = saveFamily(leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
         var strangerId = MemberFixture.saveMember(memberRepository).getId();
 
-        assertRejected(() -> familyReader.findByMember(family.getId(), strangerId), ErrorCode.DEFAULT_NOT_FOUND);
+        assertThat(familyReader.findByLeader(familyId, leaderId).getId()).isEqualTo(familyId);
+        assertRejected(() -> familyReader.findByLeader(familyId, memberId), ErrorCode.DEFAULT_FORBIDDEN);
+        assertRejected(() -> familyReader.findByLeader(familyId, strangerId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
     @Test
-    void 내보내진_회원은_가족을_찾을_수_없다고_거절한다() {
-        var family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
-        var removedId = MemberFixture.saveMember(memberRepository).getId();
-        saveRemovedMember(family.getId(), removedId);
-
-        assertRejected(() -> familyReader.findByMember(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Test
-    void 삭제된_가족은_구성원도_찾을_수_없다고_거절한다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var family = saveFamily(leaderId);
-        family.delete(LocalDateTime.now());
-        familyRepository.saveAndFlush(family);
-
-        assertRejected(() -> familyReader.findByMember(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers({"60:AC-6", "R-FAMILY-8", "108:AC-6", "109:AC-5", "130:AC-4"})
-    @Test
-    void 가족장이_아닌_구성원이_관리할_가족을_찾으면_권한이_없다고_거절한다() {
-        Family family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
-        Long memberId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, family.getId(), memberId);
-
-        assertRejected(() -> familyReader.findByLeader(family.getId(), memberId), ErrorCode.DEFAULT_FORBIDDEN);
-    }
-
-    @Covers({"60:AC-7", "64:AC-4", "108:AC-8", "109:AC-9", "130:AC-5"})
-    @Test
-    void 구성원이_아닌_회원이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
-        Family family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
-        Long strangerId = MemberFixture.saveMember(memberRepository).getId();
-
-        assertRejected(() -> familyReader.findByLeader(family.getId(), strangerId), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers("62:AC-5")
-    @Test
-    void 내보내진_회원이_관리할_가족을_찾으면_가족을_찾을_수_없다고_거절한다() {
-        Family family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
-        Long removedId = MemberFixture.saveMember(memberRepository).getId();
-        saveRemovedMember(family.getId(), removedId);
-
-        assertRejected(() -> familyReader.findByLeader(family.getId(), removedId), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers({"62:AC-5", "64:AC-4", "108:AC-8", "109:AC-9", "130:AC-5"})
-    @Test
-    void 삭제된_가족을_관리할_가족으로_찾으면_가족을_찾을_수_없다고_거절한다() {
-        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
-        Family family = saveFamily(leaderId);
-        family.delete(LocalDateTime.now());
-        familyRepository.saveAndFlush(family);
-
-        assertRejected(() -> familyReader.findByLeader(family.getId(), leaderId), ErrorCode.DEFAULT_NOT_FOUND);
-    }
-
-    @Covers({"62:AC-12", "62:AC-13", "62:AC-14"})
-    @Test
-    void 회원의_확인하지_않은_안내가_있는_가족만_찾고_차단이_풀린_가족도_찾는다() {
+    void 회원의_확인하지_않은_안내가_있는_가족만_찾고_차단이_풀린_가족과_삭제한_가족도_찾는다() {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
         Family removedFrom = saveFamily(MemberFixture.saveMember(memberRepository).getId());
         saveRemovedMember(removedFrom.getId(), memberId);
@@ -141,6 +98,10 @@ class FamilyReaderTest {
         confirmedMember.confirmRemovalNotice();
         familyMemberRepository.saveAndFlush(confirmedMember);
         saveFamily(memberId);
+        Family deleted = saveFamily(MemberFixture.saveMember(memberRepository).getId());
+        saveRemovedMember(deleted.getId(), memberId);
+        deleted.delete(LocalDateTime.now());
+        familyRepository.saveAndFlush(deleted);
         saveRemovedMember(
             saveFamily(MemberFixture.saveMember(memberRepository).getId()).getId(),
             MemberFixture.saveMember(memberRepository).getId()
@@ -149,22 +110,7 @@ class FamilyReaderTest {
         List<Family> families = familyReader.findWithRemovalNotice(memberId);
 
         assertThat(families).extracting(Family::getId)
-            .containsExactlyInAnyOrder(removedFrom.getId(), unbannedFrom.getId());
-    }
-
-    @Covers({"64:AC-8", "R-FAMILY-10"})
-    @Test
-    void 삭제한_가족의_확인하지_않은_안내도_찾는다() {
-        var memberId = MemberFixture.saveMember(memberRepository).getId();
-        var family = saveFamily(MemberFixture.saveMember(memberRepository).getId());
-        saveRemovedMember(family.getId(), memberId);
-        family.delete(LocalDateTime.now());
-        familyRepository.saveAndFlush(family);
-
-        var families = familyReader.findWithRemovalNotice(memberId);
-
-        assertThat(families).extracting(Family::getId)
-            .containsExactly(family.getId());
+            .containsExactlyInAnyOrder(removedFrom.getId(), unbannedFrom.getId(), deleted.getId());
     }
 
     private FamilyMember saveRemovedMember(Long familyId, Long memberId) {

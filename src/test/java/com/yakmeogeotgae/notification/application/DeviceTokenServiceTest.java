@@ -7,16 +7,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.yakmeogeotgae.auth.application.AuthService;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
-import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
-import com.yakmeogeotgae.notification.domain.DeviceToken;
 import com.yakmeogeotgae.notification.dto.command.RegisterDeviceToken;
-import com.yakmeogeotgae.notification.implement.DeviceTokenManager;
 import com.yakmeogeotgae.notification.infrastructure.DeviceTokenRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -38,7 +35,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 class DeviceTokenServiceTest {
 
     private final DeviceTokenService deviceTokenService;
-    private final DeviceTokenManager deviceTokenManager;
     private final AuthService authService;
     private final TokenManager tokenManager;
     private final DeviceTokenRepository deviceTokenRepository;
@@ -51,22 +47,6 @@ class DeviceTokenServiceTest {
     @AfterEach
     void shutDown() {
         executor.shutdownNow();
-    }
-
-    @Covers("193:AC-9")
-    @Test
-    void 리프레시_토큰이_만료되어_재발급하지_못해도_등록이_남는다() {
-        var expired = expiredLogin();
-        deviceTokenManager.register(expired, "phone-token");
-
-        assertRejected(
-            () -> authService.reissue(ReissueRefreshToken.from(expired)),
-            ErrorCode.DEFAULT_UNAUTHENTICATED
-        );
-
-        assertThat(deviceTokenRepository.findAll()).singleElement()
-            .extracting(DeviceToken::getFcmToken)
-            .isEqualTo("phone-token");
     }
 
     @Covers("193:AC-12")

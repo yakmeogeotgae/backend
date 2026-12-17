@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.pet.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
-import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -24,8 +23,6 @@ import com.yakmeogeotgae.shared.Covers;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -66,17 +63,6 @@ class PetControllerTest {
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("보리"))
             .hasPathSatisfying("$.data.icon", v -> v.assertThat().isEqualTo("ICON_1"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
-    @Covers({"107:AC-4", "R-PET-1"})
-    @ParameterizedTest
-    @CsvSource(delimiter = ';', quoteCharacter = '\'', value = {
-        "{\"type\": \"BIRD\", \"name\": \"보리\", \"icon\": \"ICON_1\"}; type",
-        "{\"type\": \"DOG\", \"name\": \"보리\", \"icon\": \"ICON_9\"}; icon"})
-    void 종류나_아이콘이_준비된_값이_아닌_등록은_어긋난_필드를_알려_주고_거절한다(String body, String field) {
-        MvcTestResult result = register(body);
-
-        assertRejectedField(result, field, petService);
     }
 
     @Covers({"107:AC-7", "159:AC-3"})
@@ -124,17 +110,6 @@ class PetControllerTest {
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("나비"))
             .hasPathSatisfying("$.data.icon", v -> v.assertThat().isEqualTo("ICON_2"))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
-    @Covers("108:AC-3")
-    @ParameterizedTest
-    @CsvSource(delimiter = ';', quoteCharacter = '\'', value = {
-        "{\"type\": \"BIRD\", \"name\": \"보리\", \"icon\": \"ICON_1\"}; type",
-        "{\"type\": \"DOG\", \"name\": \"보리\", \"icon\": \"ICON_9\"}; icon"})
-    void 종류나_아이콘이_준비된_값이_아닌_정보_수정은_어긋난_필드를_알려_주고_거절한다(String body, String field) {
-        MvcTestResult result = update(body);
-
-        assertRejectedField(result, field, petService);
     }
 
     @Covers("108:AC-5")

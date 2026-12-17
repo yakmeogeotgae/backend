@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.family.implement;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -50,18 +51,6 @@ class FamilyManagerTest {
         });
     }
 
-    @Covers("58:AC-6")
-    @Test
-    void 같은_이름의_가족이_있어도_새_가족을_만든다() {
-        var memberId = MemberFixture.saveMember(memberRepository).getId();
-        var first = familyManager.create(memberId, "우리 가족");
-
-        var second = familyManager.create(memberId, "우리 가족");
-
-        assertThat(second.getId()).isNotEqualTo(first.getId());
-        assertThat(familyRepository.count()).isEqualTo(2);
-    }
-
     @Covers({"96:AC-10", "R-FAMILY-1"})
     @Test
     void 가족장의_구성원_기록을_저장하지_못하면_가족도_남지_않는다() {
@@ -90,6 +79,17 @@ class FamilyManagerTest {
             .hasValueSatisfying(family -> assertThat(family.getName().value()).isEqualTo("콩이네 본가"));
     }
 
+    @Test
+    void 가족장이_아닌_구성원이_이름을_바꾸면_권한이_없다고_거절하고_이름은_그대로다() {
+        var created = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId());
+        var familyId = created.getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+
+        assertRejected(() -> familyManager.rename(familyId, memberId, "본가"), ErrorCode.DEFAULT_FORBIDDEN);
+        assertThat(findFamily(familyId).getName()).isEqualTo(created.getName());
+    }
+
     @Covers("64:AC-5")
     @Test
     void 구성원이_가족장뿐인_가족을_삭제하면_가족과_구성원_기록이_삭제한_것으로_남는다() {
@@ -102,6 +102,17 @@ class FamilyManagerTest {
             .hasValueSatisfying(family -> assertThat(family.isDeleted()).isTrue());
         assertThat(familyMemberRepository.findAll()).singleElement()
             .satisfies(member -> assertThat(member.isDeleted()).isTrue());
+    }
+
+    @Test
+    void 가족장이_아닌_구성원이_가족을_삭제하면_권한이_없다고_거절하고_가족은_그대로다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+
+        assertRejected(() -> familyManager.delete(familyId, memberId), ErrorCode.DEFAULT_FORBIDDEN);
+        assertThat(findFamily(familyId).isActive()).isTrue();
     }
 
     @Covers("65:AC-4")

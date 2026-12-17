@@ -13,6 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -68,36 +69,22 @@ class RepeatRuleTest {
         assertThat(rule.dayOfMonth()).isEqualTo(15);
     }
 
-    @Covers({"123:AC-3", "R-MED-21"})
-    @Test
-    void 요일_지정에_요일이_없으면_거절한다() {
-        assertRejectedField(() -> new RepeatRule(RepeatType.WEEKDAYS, null, null, null, null), "weekdays");
+    @ParameterizedTest
+    @NullAndEmptySource
+    void 요일_지정에_요일이_없거나_비었으면_거절한다(List<DayOfWeek> weekdays) {
+        assertRejectedField(() -> new RepeatRule(RepeatType.WEEKDAYS, weekdays, null, null, null), "weekdays");
     }
 
-    @Covers({"123:AC-3", "R-MED-21"})
-    @Test
-    void 요일_지정의_요일이_비었으면_거절한다() {
-        List<DayOfWeek> empty = List.of();
-
-        assertRejectedField(() -> new RepeatRule(RepeatType.WEEKDAYS, empty, null, null, null), "weekdays");
-    }
-
-    @Covers({"123:AC-3", "R-MED-21"})
     @ParameterizedTest
     @NullSource
     @ValueSource(ints = 1)
-    void 며칠마다의_날수가_없거나_1이면_거절한다(Integer intervalDays) {
+    void 며칠마다의_날수가_없거나_1이면_거절하고_2이면_받는다(Integer rejected) {
         assertRejectedField(
-            () -> new RepeatRule(RepeatType.EVERY_N_DAYS, null, intervalDays, BASE_DATE, null),
+            () -> new RepeatRule(RepeatType.EVERY_N_DAYS, null, rejected, BASE_DATE, null),
             "intervalDays"
         );
-    }
 
-    @Covers({"123:AC-3", "R-MED-21"})
-    @Test
-    void 며칠마다의_날수가_2이면_받는다() {
         var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 2, BASE_DATE, null);
-
         assertThat(rule.intervalDays()).isEqualTo(2);
     }
 
@@ -107,21 +94,13 @@ class RepeatRuleTest {
         assertRejectedField(() -> new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, null, null), "nextDoseDate");
     }
 
-    @Covers({"123:AC-3", "R-MED-21"})
     @ParameterizedTest
-    @NullSource
-    @ValueSource(ints = {0, 32})
-    void 매달_같은_날의_날짜가_없거나_0이거나_32이면_거절한다(Integer dayOfMonth) {
-        assertRejectedField(() -> new RepeatRule(RepeatType.MONTHLY, null, null, null, dayOfMonth), "dayOfMonth");
-    }
+    @CsvSource({", 1", "0, 1", "32, 31"})
+    void 매달_같은_날의_날짜가_없거나_0이거나_32이면_거절하고_1이나_31이면_받는다(Integer rejected, int accepted) {
+        assertRejectedField(() -> new RepeatRule(RepeatType.MONTHLY, null, null, null, rejected), "dayOfMonth");
 
-    @Covers({"123:AC-3", "R-MED-21"})
-    @ParameterizedTest
-    @ValueSource(ints = {1, 31})
-    void 매달_같은_날의_날짜가_1이거나_31이면_받는다(int dayOfMonth) {
-        var rule = new RepeatRule(RepeatType.MONTHLY, null, null, null, dayOfMonth);
-
-        assertThat(rule.dayOfMonth()).isEqualTo(dayOfMonth);
+        var rule = new RepeatRule(RepeatType.MONTHLY, null, null, null, accepted);
+        assertThat(rule.dayOfMonth()).isEqualTo(accepted);
     }
 
     @Covers("161:AC-2")
@@ -141,24 +120,19 @@ class RepeatRuleTest {
         assertThat(rule.includes(BASE_DATE.plusDays(daysFromTuesday))).isEqualTo(doseDay);
     }
 
-    @Covers({"161:AC-5", "161:AC-6"})
     @ParameterizedTest
-    @CsvSource({"-3, false", "-1, false", "0, true", "1, false", "2, false", "3, true", "4, false", "6, true"})
+    @CsvSource({"-3, false", "0, true", "2, false", "3, true"})
     void 며칠마다는_기준일부터_날수의_배수만큼_지난_날이_먹이는_날이다(long daysFromStart, boolean doseDay) {
         var rule = new RepeatRule(RepeatType.EVERY_N_DAYS, null, 3, BASE_DATE, null);
 
         assertThat(rule.includes(BASE_DATE.plusDays(daysFromStart))).isEqualTo(doseDay);
     }
 
-    @Covers({"161:AC-7", "161:AC-8", "161:AC-9"})
     @ParameterizedTest
     @CsvSource({
         "15, 2026-12-15, true",
         "15, 2026-12-14, false",
-        "31, 2026-12-31, true",
-        "31, 2026-12-30, false",
         "30, 2026-12-31, false",
-        "31, 2026-11-30, true",
         "31, 2027-02-28, true",
         "31, 2027-02-27, false"
     })

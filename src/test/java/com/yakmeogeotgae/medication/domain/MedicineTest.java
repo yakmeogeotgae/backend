@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.medication.domain;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -15,35 +16,15 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class MedicineTest {
 
-    @Covers("121:AC-2")
     @Test
-    void 메모_없이_약을_등록하면_메모가_없다() {
-        var medicine = Medicine.register(3L, new MedicineName("아포퀠"), DoseUnit.TABLET, null);
-
-        assertThat(medicine.getMemo()).isNull();
-    }
-
-    @Covers({"121:AC-6", "R-MED-18"})
-    @Test
-    void 메모가_200자이면_받는다() {
+    void 메모가_201자이면_거절하고_200자이면_받는다() {
+        var name = new MedicineName("아포퀠");
         var memo = "가".repeat(200);
 
-        var medicine = Medicine.register(3L, new MedicineName("아포퀠"), DoseUnit.TABLET, memo);
+        assertRejectedField(() -> Medicine.register(3L, name, DoseUnit.TABLET, "가".repeat(201)), "memo");
 
+        var medicine = Medicine.register(3L, name, DoseUnit.TABLET, memo);
         assertThat(medicine.getMemo()).isEqualTo(memo);
-    }
-
-    @Covers({"121:AC-6", "R-MED-18"})
-    @Test
-    void 메모가_201자이면_거절한다() {
-        var memo = "가".repeat(201);
-
-        assertThatThrownBy(() -> Medicine.register(3L, new MedicineName("아포퀠"), DoseUnit.TABLET, memo))
-            .isInstanceOfSatisfying(CustomException.class, e -> {
-                assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
-                assertThat(e.getErrors()).extracting(FieldViolation::field).containsExactly("memo");
-                assertThat(e.getErrors().getFirst().reason()).isNotBlank();
-            });
     }
 
     @Covers({"129:AC-1", "129:AC-2", "R-MED-3"})
@@ -74,9 +55,8 @@ class MedicineTest {
         assertThat(medicine.getMemo()).isEqualTo("밥 먹고 먹이기");
     }
 
-    @Covers({"129:AC-4", "R-MED-3"})
     @ParameterizedTest
-    @CsvSource({"다른 약, TABLET", "Apoquel, TABLET", "apoquel, ML"})
+    @CsvSource({"Apoquel, TABLET", "apoquel, ML"})
     void 처방한_적이_있는_약의_이름이나_단위를_바꾸면_거절하고_아무것도_바뀌지_않는다(String newName, DoseUnit newUnit) {
         var medicine = MedicineFixture.medicine()
             .name("apoquel")

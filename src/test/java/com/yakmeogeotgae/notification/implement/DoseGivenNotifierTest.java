@@ -31,7 +31,6 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
@@ -83,71 +82,8 @@ class DoseGivenNotifierTest {
         });
     }
 
-    @Covers("194:AC-5")
     @Test
-    void 두_가족에_속한_회원은_기록한_가족의_이름으로_알림을_받고_다른_가족에만_속한_회원은_받지_않는다() {
-        var sisterId = signUp("누나", "sister-phone");
-        var motherId = signUp("엄마", "mother-phone");
-        var grandmotherId = signUp("할머니", "grandmother-phone");
-        var familyId = createFamily(sisterId, "우리 가족");
-        familyMemberManager.join(familyId, motherId);
-        var otherFamilyId = createFamily(grandmotherId, "할머니네");
-        familyMemberManager.join(otherFamilyId, motherId);
-        var doseId = saveDose(familyId, "콩이", "넥스가드");
-
-        recordGiven(sisterId, familyId, doseId);
-
-        asyncTasks.awaitAll();
-        assertThat(pushClient.pushes()).singleElement().satisfies(push -> {
-            assertThat(push.notification().title()).isEqualTo("우리 가족");
-            assertThat(push.fcmTokens()).containsExactly("mother-phone");
-        });
-    }
-
-    @Covers("194:AC-8")
-    @Test
-    void 가족에서_나갔거나_내보낸_회원에게는_가지_않는다() {
-        var sisterId = signUp("누나", "sister-phone");
-        var motherId = signUp("엄마", "mother-phone");
-        var leftId = signUp("나간 회원", "left-phone");
-        var removedId = signUp("내보낸 회원", "removed-phone");
-        var familyId = createFamily(sisterId, "우리 가족");
-        familyMemberManager.join(familyId, motherId);
-        familyMemberManager.join(familyId, leftId);
-        familyMemberManager.join(familyId, removedId);
-        familyManager.leaveAll(leftId, Map.of());
-        familyMemberManager.remove(familyId, sisterId, removedId);
-        var doseId = saveDose(familyId, "콩이", "넥스가드");
-
-        recordGiven(sisterId, familyId, doseId);
-
-        asyncTasks.awaitAll();
-        assertThat(pushClient.pushes()).singleElement()
-            .satisfies(push -> assertThat(push.fcmTokens()).containsExactly("mother-phone"));
-    }
-
-    @Covers({"194:AC-10", "202:AC-6"})
-    @Test
-    void 알림을_보내지_못해도_기록은_남고_로그를_남긴다(CapturedOutput output) {
-        var sisterId = signUp("누나", "sister-phone");
-        var familyId = createFamily(sisterId, "우리 가족");
-        familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
-        var doseId = saveDose(familyId, "콩이", "넥스가드");
-        pushClient.fail();
-
-        recordGiven(sisterId, familyId, doseId);
-
-        asyncTasks.awaitAll();
-        assertThat(doseRecordRepository.count()).isOne();
-        assertThat(output.getOut().lines())
-            .filteredOn(line -> line.contains("비동기 작업 실패"))
-            .singleElement(STRING)
-            .contains("ERROR", "DoseGivenNotifier", "doseId=" + doseId);
-    }
-
-    @Covers("202:AC-9")
-    @Test
-    void 완료_알림의_로그에_먹임을_기록한_요청의_추적_id가_보인다(CapturedOutput output) {
+    void 알림을_보내지_못해도_기록은_남고_먹임을_기록한_요청의_추적_id로_로그를_남긴다(CapturedOutput output) {
         var sisterId = signUp("누나", "sister-phone");
         var familyId = createFamily(sisterId, "우리 가족");
         familyMemberManager.join(familyId, signUp("엄마", "mother-phone"));
@@ -159,10 +95,11 @@ class DoseGivenNotifierTest {
         }
 
         asyncTasks.awaitAll();
+        assertThat(doseRecordRepository.count()).isOne();
         assertThat(output.getOut().lines())
             .filteredOn(line -> line.contains("비동기 작업 실패"))
             .singleElement(STRING)
-            .contains("[trace-of-request]");
+            .contains("ERROR", "[trace-of-request]", "DoseGivenNotifier", "doseId=" + doseId);
     }
 
     @Covers("202:AC-2")

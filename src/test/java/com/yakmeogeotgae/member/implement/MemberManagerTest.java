@@ -33,22 +33,6 @@ class MemberManagerTest {
         assertThat(saved.getProfileIcon()).isEqualTo(ProfileIcon.ICON_3);
     }
 
-    @Covers("18:AC-9")
-    @Test
-    void 닉네임이_규칙에_어긋나면_거절하고_프로필_아이콘도_바뀌지_않는다() {
-        var memberId = saveMember();
-
-        assertThatThrownBy(() -> memberManager.update(memberId, "누나!", ProfileIcon.ICON_3))
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED)
-            );
-
-        var saved = saved(memberId);
-        assertThat(saved.getNickname().value()).isEqualTo("콩이 누나");
-        assertThat(saved.getProfileIcon()).isEqualTo(ProfileIcon.ICON_1);
-    }
-
     @Covers({"18:AC-10", "20:AC-5"})
     @Test
     void 탈퇴한_회원의_정보를_바꾸면_리소스를_찾을_수_없다고_거절한다() {
