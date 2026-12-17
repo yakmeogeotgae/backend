@@ -17,7 +17,7 @@ Claude Code에서는 `CLAUDE.md`가 두 파일을 `@`로 불러와, AI는 두 �
 | `.claude/rules/conventions.md` | 코드 작성 방법 |
 | `.claude/rules/api-design.md` | 클라이언트가 보는 API의 약속 |
 | `.claude/rules/testing.md` | 테스트 규칙 |
-| `.claude/rules/doc-style.md` | 문서의 문체 |
+| `.claude/rules/doc-style.md` | 문서의 문체와 문장을 더하는 기준 |
 | `docs/domain/`, `docs/adr/` | 도메인과 결정 |
 
 Claude Code는 `paths`에 맞는 파일을 읽거나 쓰면 `.claude/rules/`의 그 규칙을 자동으로 읽는다.

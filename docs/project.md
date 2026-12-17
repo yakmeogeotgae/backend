@@ -9,7 +9,7 @@
 - 피그마: 없음 (값은 파일 주소. 읽는 도구는 정하지 않았다)
 - 슬랙: 없음 (값은 기획을 논의하는 채널. 읽는 도구는 정하지 않았다)
 - 읽는 법: 로컬 파일. `status: 확정`인 문서만 근거로 쓴다. 정책서(`policy/`)와 기능 명세(`features/`)가 다르면 정책서를 따른다.
-- 참조 방식: 파일과 정책 번호, 이름 (예: `policy/dose.md` DOSE-5 놓침의 기준)
+- 참조 방식: 정책은 번호와 이름으로 가리킨다 (예: DOSE-5 놓침의 기준). 번호가 없는 문서는 파일 경로로 가리킨다. 번호의 앞 글자는 위키의 파일을 뜻한다: DOSE `policy/dose.md`, FAM `policy/family.md`, MEM `policy/member.md`, NOTI `policy/notification.md`, PET `policy/pet.md`, RX `policy/prescription.md`
 
 ## 티켓
 - 도구: GitHub Issues (`yakmeogeotgae/backend`). 에픽은 `epic` 라벨의 상위 이슈, 티켓은 그 하위 이슈다(모음 티켓은 에픽에 넣지 않는다). 마일스톤은 에픽에 쓰지 않는다.
