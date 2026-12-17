@@ -35,9 +35,6 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class AppleClient implements SocialTokenClient, AppleAuthorizationClient {
 
-    private static final String KEYS_PATH = "/auth/keys";
-    private static final String TOKEN_PATH = "/auth/token";
-    private static final String REVOKE_PATH = "/auth/revoke";
     private static final String ISSUER = "https://appleid.apple.com";
     private static final Duration CLIENT_SECRET_LIFETIME = Duration.ofMinutes(5);
 
@@ -96,7 +93,7 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
         form.add("client_secret", clientSecret(clientId));
         form.add("token", appleRefreshToken);
         form.add("token_type_hint", "refresh_token");
-        post(REVOKE_PATH, form, Void.class);
+        post("/auth/revoke", form, Void.class);
     }
 
     private String exchange(String clientId, String authorizationCode) {
@@ -105,7 +102,7 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
         form.add("client_secret", clientSecret(clientId));
         form.add("code", authorizationCode);
         form.add("grant_type", "authorization_code");
-        TokenResponse response = post(TOKEN_PATH, form, TokenResponse.class);
+        TokenResponse response = post("/auth/token", form, TokenResponse.class);
 
         if (response == null || response.refreshToken() == null || response.refreshToken().isBlank()) {
             throw new CustomException(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
@@ -177,7 +174,7 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
     private JwkSet fetchKeys() {
         String body;
         try {
-            body = restClient.get().uri(KEYS_PATH).retrieve().body(String.class);
+            body = restClient.get().uri("/auth/keys").retrieve().body(String.class);
         } catch (RestClientException e) {
             throw new CustomException(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, e);
         }
