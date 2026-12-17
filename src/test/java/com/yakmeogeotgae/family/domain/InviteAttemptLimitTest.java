@@ -54,7 +54,7 @@ class InviteAttemptLimitTest {
     @Covers("63:AC-4")
     @Test
     void 틀리게_입력한_시각에서_거꾸로_10분_안의_틀린_입력을_센다() {
-        var limit = InviteAttemptLimit.of(MEMBER_ID);
+        var limit = InviteAttemptLimit.create(MEMBER_ID);
         fail(limit, FIRST);
         fail(limit, FIRST.plusMinutes(9));
         fail(limit, FIRST.plusMinutes(9));
@@ -102,7 +102,7 @@ class InviteAttemptLimitTest {
     }
 
     private InviteAttemptLimit failedFourTimes() {
-        var limit = InviteAttemptLimit.of(MEMBER_ID);
+        var limit = InviteAttemptLimit.create(MEMBER_ID);
 
         for (int minute = 0; minute < 4; minute++) {
             fail(limit, FIRST.plusMinutes(minute));
@@ -115,7 +115,7 @@ class InviteAttemptLimitTest {
     private void fail(InviteAttemptLimit limit, LocalDateTime now) {
         attempts.removeIf(FailedAttempt::isDeleted);
         limit.recordFailedAttempt(attempts, now);
-        attempts.add(FailedAttempt.of(LIMIT_ID, now));
+        attempts.add(FailedAttempt.record(LIMIT_ID, now));
     }
 
     private void assertAllowed(InviteAttemptLimit limit, LocalDateTime now) {

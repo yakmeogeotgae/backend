@@ -23,7 +23,7 @@ public class NudgeReceiver extends BaseEntity {
     @Column(nullable = false)
     private Long memberId;
 
-    public static NudgeReceiver of(Long nudgeId, Long memberId) {
+    public static NudgeReceiver create(Long nudgeId, Long memberId) {
         NudgeReceiver nudgeReceiver = new NudgeReceiver();
 
         nudgeReceiver.nudgeId = requireNonNull(nudgeId, "nudgeId");

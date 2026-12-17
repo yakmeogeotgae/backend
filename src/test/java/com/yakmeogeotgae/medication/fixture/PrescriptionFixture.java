@@ -110,7 +110,7 @@ public final class PrescriptionFixture {
     ) {
         prescriptionDoseTimeRepository.saveAllAndFlush(
             Stream.of(doseTimes)
-                .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
+                .map(doseTime -> PrescriptionDoseTime.create(prescriptionId, doseTime))
                 .toList()
         );
     }

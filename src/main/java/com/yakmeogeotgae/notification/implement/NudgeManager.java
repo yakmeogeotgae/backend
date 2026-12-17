@@ -43,7 +43,7 @@ public class NudgeManager {
         Nudge saved = nudgeRepository.save(nudge);
         List<NudgeReceiver> receivers = newNudge.receiverIds()
             .stream()
-            .map(receiverId -> NudgeReceiver.of(saved.getId(), receiverId))
+            .map(receiverId -> NudgeReceiver.create(saved.getId(), receiverId))
             .toList();
         nudgeReceiverRepository.saveAll(receivers);
 

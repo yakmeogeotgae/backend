@@ -29,7 +29,7 @@ public class SocialAccountManager {
     public SocialAccount append(Long memberId, SocialIdentity identity) {
         try {
             return socialAccountRepository.saveAndFlush(
-                SocialAccount.of(memberId, identity.provider(), identity.providerMemberId())
+                SocialAccount.link(memberId, identity.provider(), identity.providerMemberId())
             );
         } catch (DataIntegrityViolationException e) {
             throw new CustomException(ErrorCode.MEMBER_ALREADY_SIGNED_UP);

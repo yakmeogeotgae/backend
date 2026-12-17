@@ -87,13 +87,13 @@ class PrescriptionReaderTest {
         var evening = new DoseTime(LocalTime.of(20, 0), new BigDecimal("0.5"));
         var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
         var noon = new DoseTime(LocalTime.of(12, 0), new BigDecimal("2.0"));
-        var removed = PrescriptionDoseTime.of(active, noon);
+        var removed = PrescriptionDoseTime.create(active, noon);
         removed.delete(LocalDateTime.now());
         prescriptionDoseTimeRepository.saveAllAndFlush(
             List.of(
-                PrescriptionDoseTime.of(active, evening),
-                PrescriptionDoseTime.of(ended, noon),
-                PrescriptionDoseTime.of(active, morning),
+                PrescriptionDoseTime.create(active, evening),
+                PrescriptionDoseTime.create(ended, noon),
+                PrescriptionDoseTime.create(active, morning),
                 removed
             )
         );

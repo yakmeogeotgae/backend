@@ -27,7 +27,7 @@ public final class NudgeFixture {
             Nudge.send(familyId, doseId, sentAt, senderId, List.of(receiverId), NudgePhrase.TIME_TO_GIVE, sentAt)
         );
 
-        nudgeReceiverRepository.saveAndFlush(NudgeReceiver.of(nudge.getId(), receiverId));
+        nudgeReceiverRepository.saveAndFlush(NudgeReceiver.create(nudge.getId(), receiverId));
     }
 
 }

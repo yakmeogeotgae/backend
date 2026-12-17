@@ -22,13 +22,13 @@ public class InviteAttemptLimitManager {
     public InviteAttemptLimit recordFailedAttempt(Long memberId, LocalDateTime now) {
         InviteAttemptLimit limit = inviteAttemptLimitRepository
             .findByMemberIdAndStatus(memberId, EntityStatus.ACTIVE)
-            .orElseGet(() -> inviteAttemptLimitRepository.save(InviteAttemptLimit.of(memberId)));
+            .orElseGet(() -> inviteAttemptLimitRepository.save(InviteAttemptLimit.create(memberId)));
 
         List<FailedAttempt> previousAttempts = failedAttemptRepository
             .findAllByInviteAttemptLimitIdAndStatus(limit.getId(), EntityStatus.ACTIVE);
 
         limit.recordFailedAttempt(previousAttempts, now);
-        failedAttemptRepository.save(FailedAttempt.of(limit.getId(), now));
+        failedAttemptRepository.save(FailedAttempt.record(limit.getId(), now));
 
         return limit;
     }

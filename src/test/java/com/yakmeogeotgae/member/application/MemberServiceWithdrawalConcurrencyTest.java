@@ -144,7 +144,7 @@ class MemberServiceWithdrawalConcurrencyTest {
     /** 탈퇴는 소셜 계정을 지우고 돌려주므로 함께 저장한다. */
     private Long saveMember() {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
-        socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, SocialProvider.KAKAO, "1001"));
+        socialAccountRepository.saveAndFlush(SocialAccount.link(memberId, SocialProvider.KAKAO, "1001"));
         return memberId;
     }
 

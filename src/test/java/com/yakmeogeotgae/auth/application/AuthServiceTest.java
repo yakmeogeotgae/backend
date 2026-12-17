@@ -127,7 +127,7 @@ class AuthServiceTest {
 
     private Long signedUpMember(SocialProvider provider, String providerMemberId) {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
-        socialAccountRepository.saveAndFlush(SocialAccount.of(memberId, provider, providerMemberId));
+        socialAccountRepository.saveAndFlush(SocialAccount.link(memberId, provider, providerMemberId));
 
         return memberId;
     }

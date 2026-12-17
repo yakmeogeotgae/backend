@@ -22,7 +22,7 @@ public class PrescriptionDoseTime extends BaseEntity {
     @Embedded
     private DoseTime doseTime;
 
-    public static PrescriptionDoseTime of(Long prescriptionId, DoseTime doseTime) {
+    public static PrescriptionDoseTime create(Long prescriptionId, DoseTime doseTime) {
         PrescriptionDoseTime prescriptionDoseTime = new PrescriptionDoseTime();
 
         prescriptionDoseTime.prescriptionId = requireNonNull(prescriptionId, "prescriptionId");
