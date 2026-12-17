@@ -11,6 +11,7 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -37,12 +38,13 @@ public class FamilyManager {
     @Transactional
     public Family join(Long familyId, Long memberId) {
         Family family = familyReader.find(familyId);
+        Optional<FamilyMember> previous = familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId);
 
-        familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId)
-            .ifPresentOrElse(
-                FamilyMember::rejoin,
-                () -> familyMemberRepository.save(FamilyMember.join(familyId, memberId))
-            );
+        if (previous.isPresent()) {
+            previous.get().rejoin();
+        } else {
+            familyMemberRepository.save(FamilyMember.join(familyId, memberId));
+        }
 
         return family;
     }
