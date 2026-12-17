@@ -37,7 +37,7 @@ public class NudgeManager {
             now
         );
 
-        Family family = familyReader.findInTurn(dose.familyId());
+        Family family = familyReader.findToChange(dose.familyId());
         nudgeValidator.validateReceivers(family.getId(), newNudge.receiverIds(), now);
 
         Nudge saved = nudgeRepository.save(nudge);

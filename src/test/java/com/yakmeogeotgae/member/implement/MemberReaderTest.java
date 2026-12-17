@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
@@ -32,7 +31,6 @@ class MemberReaderTest {
         assertRejected(() -> memberReader.find(withdrawnId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers({"164:AC-10", "R-MEMBER-4"})
     @Test
     void 기록을_남긴_회원을_찾으면_탈퇴한_회원도_돌려준다() {
         Long remaining = save(MemberFixture.member().create()).getId();
@@ -40,7 +38,7 @@ class MemberReaderTest {
         withdrawn.withdraw(LocalDateTime.of(2026, 12, 4, 9, 0));
         Long withdrawnId = save(withdrawn).getId();
 
-        List<Member> found = memberReader.findForRecords(List.of(remaining, withdrawnId));
+        List<Member> found = memberReader.findIncludingWithdrawn(List.of(remaining, withdrawnId));
 
         assertThat(found).extracting(Member::getId)
             .containsExactlyInAnyOrder(remaining, withdrawnId);

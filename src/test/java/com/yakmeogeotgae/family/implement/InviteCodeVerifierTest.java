@@ -34,7 +34,6 @@ class InviteCodeVerifierTest {
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
 
-    @Covers({"63:AC-1", "63:AC-8", "63:AC-9"})
     @Test
     void 확인과_참여의_틀린_입력은_네_번까지_찾을_수_없다고_거절하고_합쳐_다섯_번째에_걸린다() {
         var familyId = saveFamilyWithCode();
@@ -43,16 +42,16 @@ class InviteCodeVerifierTest {
         assertRejected(() -> inviteCodeVerifier.verify(memberId, WRONG_CODE), ErrorCode.DEFAULT_NOT_FOUND);
         assertRejected(() -> inviteCodeVerifier.verify(memberId, WRONG_CODE), ErrorCode.DEFAULT_NOT_FOUND);
         assertRejected(
-            () -> inviteCodeVerifier.verifyForJoin(memberId, familyId, WRONG_CODE),
+            () -> inviteCodeVerifier.verifyByFamily(memberId, familyId, WRONG_CODE),
             ErrorCode.DEFAULT_NOT_FOUND
         );
         assertRejected(
-            () -> inviteCodeVerifier.verifyForJoin(memberId, familyId, WRONG_CODE),
+            () -> inviteCodeVerifier.verifyByFamily(memberId, familyId, WRONG_CODE),
             ErrorCode.DEFAULT_NOT_FOUND
         );
 
         assertRejected(
-            () -> inviteCodeVerifier.verifyForJoin(memberId, familyId, WRONG_CODE),
+            () -> inviteCodeVerifier.verifyByFamily(memberId, familyId, WRONG_CODE),
             ErrorCode.FAMILY_INVITE_ATTEMPT_LIMITED
         );
     }

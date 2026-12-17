@@ -13,7 +13,7 @@ class SocialTokenVerifierTest {
 
     @Test
     void 제공자의_클라이언트가_확인한_소셜_식별자로_소셜_계정을_돌려준다() {
-        List<FakeClient> clients = clientsForAllProviders();
+        List<FakeClient> clients = clientsOfAllProviders();
         SocialTokenVerifier verifier = new SocialTokenVerifier(List.copyOf(clients));
 
         for (FakeClient client : clients) {
@@ -24,7 +24,7 @@ class SocialTokenVerifierTest {
         }
     }
 
-    private static List<FakeClient> clientsForAllProviders() {
+    private static List<FakeClient> clientsOfAllProviders() {
         return Arrays.stream(SocialProvider.values()).map(FakeClient::new).toList();
     }
 

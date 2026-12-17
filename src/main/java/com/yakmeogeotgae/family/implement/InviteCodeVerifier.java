@@ -22,8 +22,8 @@ public class InviteCodeVerifier {
         return verifyUnderLimit(memberId, () -> inviteCodeReader.findUsableByCode(code));
     }
 
-    public InviteCode verifyForJoin(Long memberId, Long familyId, String code) {
-        return verifyUnderLimit(memberId, () -> inviteCodeReader.findForJoin(familyId, code));
+    public InviteCode verifyByFamily(Long memberId, Long familyId, String code) {
+        return verifyUnderLimit(memberId, () -> inviteCodeReader.findUsableByFamily(familyId, code));
     }
 
     private InviteCode verifyUnderLimit(Long memberId, Supplier<Optional<InviteCode>> lookup) {

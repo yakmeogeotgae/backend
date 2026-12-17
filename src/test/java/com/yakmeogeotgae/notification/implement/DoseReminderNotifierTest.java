@@ -147,7 +147,7 @@ class DoseReminderNotifierTest {
         var eight = DATE.atTime(8, 0);
         var failedId = saveDose(savePet(familyId, "콩이"), saveMedicine(familyId, "넥스가드"), eight);
         saveDose(savePet(otherFamilyId, "나비"), saveMedicine(otherFamilyId, "아포퀠"), eight);
-        pushClient.failFor("sister-phone");
+        pushClient.failTo("sister-phone");
 
         doseReminderNotifier.notifyReminders(eight);
 

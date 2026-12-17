@@ -35,7 +35,7 @@ public class MemberManager {
     /** 닉네임을 만든 다음에 바꿔서, 닉네임이 규칙에 어긋나면 아무것도 바뀌지 않는다. */
     @Transactional
     public Member update(Long memberId, String nickname, ProfileIcon profileIcon) {
-        Member member = memberReader.findForChange(memberId);
+        Member member = memberReader.findToChange(memberId);
         Nickname newNickname = new Nickname(nickname);
 
         member.changeNickname(newNickname);
@@ -46,7 +46,7 @@ public class MemberManager {
 
     @Transactional
     public void withdraw(Long memberId) {
-        Member member = memberReader.findForChange(memberId);
+        Member member = memberReader.findToChange(memberId);
 
         member.withdraw(LocalDateTime.now());
     }

@@ -99,12 +99,12 @@ class DoseReaderTest {
         ).getId();
 
         for (Long doseId : List.of(endedDose, inStarsDose)) {
-            var found = transactionTemplate.execute(status -> doseReader.findToChangeRecord(familyId, doseId));
+            var found = transactionTemplate.execute(status -> doseReader.findToChange(familyId, doseId));
             assertThat(found.getId()).isEqualTo(doseId);
         }
         for (Long doseId : List.of(deletedDoseId, doseOfDeletedPrescription, otherFamilysDose)) {
             assertRejected(
-                () -> transactionTemplate.execute(status -> doseReader.findToChangeRecord(familyId, doseId)),
+                () -> transactionTemplate.execute(status -> doseReader.findToChange(familyId, doseId)),
                 ErrorCode.DEFAULT_NOT_FOUND
             );
         }

@@ -31,7 +31,7 @@ public final class FakePushClient implements PushClient {
     }
 
     /** 이 기기가 있는 발송만 실패하게 한다. */
-    public void failFor(String fcmToken) {
+    public void failTo(String fcmToken) {
         failingTokens.add(fcmToken);
     }
 
@@ -59,7 +59,7 @@ public final class FakePushClient implements PushClient {
 
     @Override
     public List<String> send(Notification notification, List<String> fcmTokens) {
-        waitForResponse();
+        awaitResponse();
         if (failing || fcmTokens.stream().anyMatch(failingTokens::contains)) {
             throw new IllegalStateException("FCM을 쓸 수 없다");
         }
@@ -71,7 +71,7 @@ public final class FakePushClient implements PushClient {
     }
 
     /** 부른 쪽이 기다려도 테스트가 멈추지 않게 10초 뒤에는 답한다. */
-    private void waitForResponse() {
+    private void awaitResponse() {
         try {
             response.await(10, TimeUnit.SECONDS);
         } catch (InterruptedException e) {

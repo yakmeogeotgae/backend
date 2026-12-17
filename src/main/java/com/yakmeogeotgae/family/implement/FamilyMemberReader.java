@@ -43,12 +43,12 @@ public class FamilyMemberReader {
 
     public InvitedFamily findInvitedFamily(Long familyId, Long memberId) {
         Family family = familyReader.find(familyId);
-        boolean joined = existsMemberForInvite(family.getId(), memberId);
+        boolean joined = existsMember(family.getId(), memberId);
 
         return InvitedFamily.of(family, joined);
     }
 
-    private boolean existsMemberForInvite(Long familyId, Long memberId) {
+    private boolean existsMember(Long familyId, Long memberId) {
         Optional<FamilyMember> familyMember = familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId);
 
         familyMember.ifPresent(FamilyMember::validateNotBanned);

@@ -68,7 +68,7 @@ public class PrescriptionCleaner {
         List<Long> prescriptionIds = prescriptions.stream()
             .map(Prescription::getId)
             .toList();
-        rejectPetWithRecords(prescriptionIds);
+        validateNoRecords(prescriptionIds);
 
         List<PrescriptionDoseTime> doseTimes = prescriptionDoseTimeRepository.findAllByPrescriptionIdInAndStatus(
             prescriptionIds,
@@ -81,7 +81,7 @@ public class PrescriptionCleaner {
         doseManager.deleteAll(prescriptionIds, now);
     }
 
-    private void rejectPetWithRecords(List<Long> prescriptionIds) {
+    private void validateNoRecords(List<Long> prescriptionIds) {
         boolean recorded = doseRecordReader.existsByPrescriptions(prescriptionIds);
         if (recorded) {
             throw new CustomException(ErrorCode.PET_HAS_RECORDS);

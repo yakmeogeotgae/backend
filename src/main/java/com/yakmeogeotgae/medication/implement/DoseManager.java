@@ -76,7 +76,7 @@ public class DoseManager {
         NewDoseRecord newDoseRecord,
         LocalDateTime now
     ) {
-        Dose dose = doseReader.findToChangeRecord(familyId, doseId);
+        Dose dose = doseReader.findToChange(familyId, doseId);
         DoseRecord doseRecord = dose.record(recorderId, newDoseRecord.type(), newDoseRecord.reason(), now);
 
         Optional<DoseRecord> previous = doseRecordReader.findPrevious(dose.getId());
@@ -96,7 +96,7 @@ public class DoseManager {
     /** 복용의 잠금과 기록의 삭제가 같은 트랜잭션이어야 겹친 기록과 취소가 차례로 처리된다. */
     @Transactional
     public void cancelRecord(Long familyId, Long doseId, Long memberId, LocalDateTime now) {
-        Dose dose = doseReader.findToChangeRecord(familyId, doseId);
+        Dose dose = doseReader.findToChange(familyId, doseId);
         DoseRecord doseRecord = doseRecordReader.find(dose.getId());
 
         dose.cancelRecord(doseRecord, memberId, now);

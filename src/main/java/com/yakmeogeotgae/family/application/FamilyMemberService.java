@@ -29,7 +29,7 @@ public class FamilyMemberService {
     }
 
     public Family joinFamily(Long memberId, JoinFamily joinFamily) {
-        InviteCode inviteCode = inviteCodeVerifier.verifyForJoin(memberId, joinFamily.familyId(), joinFamily.code());
+        InviteCode inviteCode = inviteCodeVerifier.verifyByFamily(memberId, joinFamily.familyId(), joinFamily.code());
         Family family = familyMemberManager.join(inviteCode.getFamilyId(), memberId);
 
         log.info("[FamilyMemberService] 가족 참여 - familyId={}, memberId={}", family.getId(), memberId);

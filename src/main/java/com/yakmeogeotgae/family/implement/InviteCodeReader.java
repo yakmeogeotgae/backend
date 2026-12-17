@@ -29,7 +29,7 @@ public class InviteCodeReader {
         );
     }
 
-    public Optional<InviteCode> findForJoin(Long familyId, String code) {
+    public Optional<InviteCode> findUsableByFamily(Long familyId, String code) {
         return onlyUsable(
             inviteCodeRepository
                 .findByFamilyIdAndCodeAndStatus(familyId, InviteCode.normalize(code), EntityStatus.ACTIVE)

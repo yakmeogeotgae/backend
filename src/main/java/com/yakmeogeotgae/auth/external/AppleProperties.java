@@ -35,9 +35,9 @@ public record AppleProperties(
             throw new IllegalArgumentException("apple.client-ids(APPLE_CLIENT_IDS)가 필요합니다.");
         }
         clientIds = clientIds.stream().filter(clientId -> !clientId.isBlank()).toList();
-        requireText(teamId, "apple.team-id(APPLE_TEAM_ID)");
-        requireText(keyId, "apple.key-id(APPLE_KEY_ID)");
-        requireText(privateKey, "apple.private-key(APPLE_PRIVATE_KEY)");
+        validateText(teamId, "apple.team-id(APPLE_TEAM_ID)");
+        validateText(keyId, "apple.key-id(APPLE_KEY_ID)");
+        validateText(privateKey, "apple.private-key(APPLE_PRIVATE_KEY)");
         readPrivateKey(privateKey);
     }
 
@@ -45,7 +45,7 @@ public record AppleProperties(
         return readPrivateKey(privateKey);
     }
 
-    private static void requireText(String value, String name) {
+    private static void validateText(String value, String name) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(name + "가 필요합니다.");
         }
