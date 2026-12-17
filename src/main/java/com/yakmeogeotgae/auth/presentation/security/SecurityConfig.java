@@ -18,11 +18,6 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private static final String SIGN_UP_PATH = "/v1/members";
-    private static final String LOGIN_PATH = "/v1/auth/login";
-    private static final String REISSUE_PATH = "/v1/auth/reissue";
-    private static final String LOGOUT_PATH = "/v1/auth/logout";
-    private static final String DEVICE_TOKEN_PATH = "/v1/device-token";
     private static final String[] API_DOCS_PATHS = {"/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
         "/webjars/**"};
 
@@ -41,11 +36,14 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         http.authorizeHttpRequests(auth -> {
-            auth.requestMatchers(HttpMethod.POST, SIGN_UP_PATH).permitAll();
-            auth.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll();
-            auth.requestMatchers(HttpMethod.POST, REISSUE_PATH).permitAll();
-            auth.requestMatchers(HttpMethod.POST, LOGOUT_PATH).permitAll();
-            auth.requestMatchers(HttpMethod.PUT, DEVICE_TOKEN_PATH).permitAll();
+            auth.requestMatchers(
+                HttpMethod.POST,
+                "/v1/members",
+                "/v1/auth/login",
+                "/v1/auth/reissue",
+                "/v1/auth/logout"
+            ).permitAll();
+            auth.requestMatchers(HttpMethod.PUT, "/v1/device-token").permitAll();
             auth.requestMatchers(API_DOCS_PATHS).permitAll();
             auth.anyRequest().authenticated();
         });

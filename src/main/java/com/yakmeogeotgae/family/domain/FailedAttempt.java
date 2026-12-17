@@ -26,7 +26,7 @@ public class FailedAttempt extends BaseEntity {
     @Column(nullable = false)
     private LocalDateTime failedAt;
 
-    public static FailedAttempt of(Long inviteAttemptLimitId, LocalDateTime failedAt) {
+    public static FailedAttempt record(Long inviteAttemptLimitId, LocalDateTime failedAt) {
         FailedAttempt failedAttempt = new FailedAttempt();
 
         failedAttempt.inviteAttemptLimitId = requireNonNull(inviteAttemptLimitId, "inviteAttemptLimitId");

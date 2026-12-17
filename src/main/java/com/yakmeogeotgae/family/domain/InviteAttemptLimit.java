@@ -27,7 +27,7 @@ public class InviteAttemptLimit extends BaseEntity {
     /** 제한에 걸린 적이 없으면 null이다. */
     private LocalDateTime blockedUntil;
 
-    public static InviteAttemptLimit of(Long memberId) {
+    public static InviteAttemptLimit create(Long memberId) {
         InviteAttemptLimit limit = new InviteAttemptLimit();
 
         limit.memberId = requireNonNull(memberId, "memberId");

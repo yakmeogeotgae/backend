@@ -72,9 +72,8 @@ public class PrescriptionService {
     public List<PrescriptionDetail> findPrescriptions(Long memberId, Long familyId, Long petId) {
         Family family = familyReader.findAsMember(familyId, memberId);
         Pet pet = petReader.findInFamily(family.getId(), petId);
-        List<PrescriptionDetail> details = prescriptionReader.findDetailsByPet(pet.getId());
 
-        return details;
+        return prescriptionReader.findDetailsByPet(pet.getId());
     }
 
     public void deletePrescription(Long memberId, Long familyId, Long petId, Long prescriptionId) {

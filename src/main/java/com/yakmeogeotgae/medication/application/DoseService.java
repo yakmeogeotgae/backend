@@ -42,9 +42,8 @@ public class DoseService {
 
         Family family = familyReader.findAsMember(familyId, memberId);
         List<Pet> pets = petReader.findForRecords(family.getId(), findDose.petId());
-        List<DoseDetail> details = doseReader.findDetailsOn(pets, date, now);
 
-        return details;
+        return doseReader.findDetailsOn(pets, date, now);
     }
 
     public List<DailyDoseMark> findDoseMarks(Long memberId, Long familyId, FindDoseMark findDoseMark) {

@@ -54,28 +54,20 @@ public class FamilyReader {
     }
 
     public Family findAsMember(Long familyId, Long memberId) {
-        Family family = familyRepository.findByIdAndMemberId(familyId, memberId, EntityStatus.ACTIVE)
+        return familyRepository.findByIdAndMemberId(familyId, memberId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
-
-        return family;
     }
 
     public List<Member> findMembers(Long familyId) {
-        List<Member> members = familyMemberRepository.findMembers(familyId, EntityStatus.ACTIVE);
-
-        return members;
+        return familyMemberRepository.findMembers(familyId, EntityStatus.ACTIVE);
     }
 
     public List<Long> findMemberIds(Long familyId) {
-        List<Long> memberIds = familyMemberRepository.findMemberIds(familyId, EntityStatus.ACTIVE);
-
-        return memberIds;
+        return familyMemberRepository.findMemberIds(familyId, EntityStatus.ACTIVE);
     }
 
     public List<Member> findBannedMembers(Long familyId) {
-        List<Member> members = familyMemberRepository.findMembersByBanned(familyId, true, EntityStatus.ACTIVE);
-
-        return members;
+        return familyMemberRepository.findMembersByBanned(familyId, true, EntityStatus.ACTIVE);
     }
 
     /** 구성원이 아닌 회원에게는 가족이 있는지를 숨긴다. */

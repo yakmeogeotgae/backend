@@ -204,7 +204,7 @@ public class PrescriptionManager {
     private void saveDoseTimes(Long prescriptionId, List<DoseTime> doseTimes) {
         prescriptionDoseTimeRepository.saveAll(
             doseTimes.stream()
-                .map(doseTime -> PrescriptionDoseTime.of(prescriptionId, doseTime))
+                .map(doseTime -> PrescriptionDoseTime.create(prescriptionId, doseTime))
                 .toList()
         );
     }

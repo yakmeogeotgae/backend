@@ -106,6 +106,8 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 - 작업하는 사람은 엔티티의 기본 생성자를 `protected`로 **반드시** 써야 한다.
 - 작업하는 사람은 엔티티를 정적 팩토리 메서드에서 `new`로 만들고 필드를 채운 뒤 **반드시** 돌려줘야 한다.
 - 도메인 동사가 있으면, 작업하는 사람은 정적 팩토리 메서드의 이름을 그 동사로 **반드시** 지어야 한다. 예: `register`, `place`, `issue`.
+- 도메인 동사가 없으면, 작업하는 사람은 정적 팩토리 메서드의 이름을 `create`로 **반드시** 지어야 한다. 예: `NudgeReceiver.create`.
+- 작업하는 사람은 엔티티의 정적 팩토리 메서드의 이름에 `of`와 `from`을 **절대** 써서는 안 된다.
 - 엔티티에 업무 상태가 필요하면, 작업하는 사람은 `BaseEntity`의 `status`와 다른 이름을 **반드시** 써야 한다.
 - 애그리거트 루트는 직접 가진 값과 자기 불변식을 **반드시** 검사해야 한다.
 - 애그리거트 루트는 직접 가진 값과 받은 값 객체의 `null`을 값을 채우는 곳에서 `requireNonNull`로 **반드시** 막아야 한다.
@@ -178,10 +180,6 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 
 인자로 넘길 핵심 호출의 결과는 지역 변수로 받아 다음 줄에서 넘긴다. 흐름의 핵심 호출은 서비스, 구현 계층의 `Reader`와 `Manager`, 도메인 행위의 메서드 호출이다. 정적 팩토리 메서드의 호출은 대상이 아니다. 이미 있는 값(변수, 필드)을 넘기는 것도 대상이 아니다. 결과를 바로 `return`하거나 결과에 바로 메서드를 잇는 것은 인자로 넣는 것이 아니다. 예: `MemberResponse.from(memberService.findMember(memberId))`는 `Member member = memberService.findMember(memberId);`로 받은 뒤 `MemberResponse.from(member)`로 넘긴다. `familyRepository.save(Family.create(...))`는 그대로 둔다.
 
-- 작업하는 사람은 응용 계층과 구현 계층에서 흐름의 핵심 호출이나 같은 클래스의 메서드 호출의 결과를 바로 **절대** `return`해서는 안 된다.
-
-반환할 호출의 결과는 지역 변수로 받아 다음 줄에서 반환한다. 결과에 메서드를 이어 반환하는 것(예: `return petReader.findByFamily(familyId).stream()...`)도 대상이다. 리포지토리의 호출, 외부 클라이언트의 호출, 정적 팩토리 메서드의 호출, 빌더의 체이닝은 대상이 아니다. 예: `return petReader.findByFamily(family.getId());`는 `List<Pet> pets = petReader.findByFamily(family.getId());`로 받은 뒤 `return pets;`로 반환한다.
-
 ### 로그 형식
 - 작업하는 사람은 로그의 형식을 `[클래스명] 명사형 설명 - key=value` 하나로 **반드시** 통일해야 한다. 예: `[OrderManager] 주문 - orderId=1, productId=2`.
 
@@ -209,5 +207,4 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 | 항목 | 현재안 |
 |---|---|
 | 서비스 하나가 가지는 의존의 수 | 숫자는 정하지 않았다. 핵심 흐름만 가지면 참고 저장소처럼 둘 안팎이 된다 |
-| 도메인 동사가 없을 때의 정적 팩토리 메서드 이름 | 정하지 않았다. 지금 코드는 `of`를 쓴다 |
 | 로그를 남길 시점과 수준 | 정하지 않았다 |

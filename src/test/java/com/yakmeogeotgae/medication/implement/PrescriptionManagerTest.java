@@ -614,7 +614,7 @@ class PrescriptionManagerTest {
                 .create()
         ).getId();
         var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
-        prescriptionDoseTimeRepository.saveAndFlush(PrescriptionDoseTime.of(prescriptionId, morning));
+        prescriptionDoseTimeRepository.saveAndFlush(PrescriptionDoseTime.create(prescriptionId, morning));
         var before = LocalDate.now();
 
         prescriptionManager.reactivate(petId, prescriptionId);
@@ -725,7 +725,7 @@ class PrescriptionManagerTest {
                 .create()
         ).getId();
         var morning = new DoseTime(LocalTime.of(8, 0), new BigDecimal("1.0"));
-        prescriptionDoseTimeRepository.saveAndFlush(PrescriptionDoseTime.of(prescriptionId, morning));
+        prescriptionDoseTimeRepository.saveAndFlush(PrescriptionDoseTime.create(prescriptionId, morning));
         var before = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
 
         prescriptionManager.endAllPastEndDate();

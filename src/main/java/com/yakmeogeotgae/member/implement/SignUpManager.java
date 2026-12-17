@@ -23,9 +23,8 @@ public class SignUpManager {
 
         Member member = memberManager.append(newMember);
         socialAccountManager.append(member.getId(), identity);
-        TokenResponse tokens = refreshTokenManager.issue(member.getId());
 
-        return tokens;
+        return refreshTokenManager.issue(member.getId());
     }
 
 }

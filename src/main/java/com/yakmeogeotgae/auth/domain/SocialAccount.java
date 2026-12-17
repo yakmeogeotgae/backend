@@ -29,7 +29,7 @@ public class SocialAccount extends BaseEntity {
     @Column(nullable = false, length = 255)
     private String providerMemberId;
 
-    public static SocialAccount of(Long memberId, SocialProvider provider, String providerMemberId) {
+    public static SocialAccount link(Long memberId, SocialProvider provider, String providerMemberId) {
         SocialAccount socialAccount = new SocialAccount();
 
         socialAccount.memberId = requireNonNull(memberId, "memberId");

@@ -16,7 +16,6 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class KakaoClient implements SocialTokenClient {
 
-    private static final String TOKEN_INFO_PATH = "/v1/user/access_token_info";
     // 공백을 뺀 보이는 ASCII 문자. 헤더에 쓸 수 없는 값을 보내면 예외 메시지에 토큰 원문이 담겨 로그에 남는다.
     private static final Pattern SENDABLE_TOKEN = Pattern.compile("[!-~]+");
 
@@ -63,7 +62,7 @@ public class KakaoClient implements SocialTokenClient {
     private TokenInfo fetch(String kakaoToken) {
         try {
             return restClient.get()
-                .uri(TOKEN_INFO_PATH)
+                .uri("/v1/user/access_token_info")
                 .headers(headers -> headers.setBearerAuth(kakaoToken))
                 .retrieve()
                 .body(TokenInfo.class);
