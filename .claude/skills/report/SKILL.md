@@ -1,6 +1,6 @@
 ---
 name: report
-description: "마크다운 문서를 HTML로 렌더링하고 코드 리뷰 화면을 만들어 브라우저로 열고, 승인 요청의 요약을 보여준다. work와 prepare가 승인을 요청할 때 반드시 사용한다. 사용자가 'HTML로 보여줘', '보기 좋게 띄워줘', '리뷰 화면 열어', '문서 열어줘', '보고서 다시 보여줘', 'render', 'show the report'라고 해도 사용한다. diff를 배우기 위한 설명 문서는 explain-diff, 코드를 점검하는 일은 code-reviewer의 몫이라 여기서 하지 않는다."
+description: "마크다운 문서를 HTML로 렌더링하고 코드 리뷰 화면을 만들어 브라우저로 열고, 승인 요청의 요약을 보여준다. work와 prepare가 승인을 요청할 때 사용한다. 사용자가 'HTML로 보여줘', '보기 좋게 띄워줘', '리뷰 화면 열어', '문서 열어줘', '보고서 다시 보여줘', 'render', 'show the report'라고 해도 사용한다. diff를 배우기 위한 설명 문서는 explain-diff, 코드를 점검하는 일은 code-reviewer의 몫이라 여기서 하지 않는다."
 argument-hint: "[파일 경로...]"
 ---
 
