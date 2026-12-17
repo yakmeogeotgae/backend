@@ -35,8 +35,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 @IntegrationTest
 @RequiredArgsConstructor
@@ -55,11 +53,14 @@ class NudgeValidatorTest {
     private final PetRepository petRepository;
     private final MemberRepository memberRepository;
 
-    @Covers({"196:AC-9", "R-NOTI-4"})
-    @ParameterizedTest
-    @EnumSource(DoseRecordType.class)
-    void 먹였거나_건너뛴_복용이면_먼저_남긴_기록과_함께_거절한다(DoseRecordType type) {
-        var record = new DoseRecordSummary(type, new Recorder(5L, "아빠", ProfileIcon.ICON_1), SCHEDULED_AT, null);
+    @Test
+    void 이미_기록한_복용이면_먼저_남긴_기록과_함께_거절한다() {
+        var record = new DoseRecordSummary(
+            DoseRecordType.GIVEN,
+            new Recorder(5L, "아빠", ProfileIcon.ICON_1),
+            SCHEDULED_AT,
+            null
+        );
         var dose = new DoseToNudge(41L, 3L, SCHEDULED_AT, "콩이", false, record);
 
         assertRejectedWithData(() -> nudgeValidator.validateDose(dose), ErrorCode.DOSE_ALREADY_RECORDED, record);

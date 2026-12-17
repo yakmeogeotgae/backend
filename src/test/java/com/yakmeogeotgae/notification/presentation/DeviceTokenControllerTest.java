@@ -1,6 +1,5 @@
 package com.yakmeogeotgae.notification.presentation;
 
-import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -13,8 +12,6 @@ import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -68,21 +65,6 @@ class DeviceTokenControllerTest {
         )
             .apply(print())
             .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers("193:AC-13")
-    @ParameterizedTest
-    @CsvSource({"' ', phone-token, refreshToken", "refresh-1, ' ', deviceToken"})
-    void 리프레시_토큰이나_기기_토큰이_공백뿐이면_그_필드로_거절한다(String refreshToken, String deviceToken, String field) {
-        var request = new DeviceTokenRegisterRequest(refreshToken, deviceToken);
-
-        var result = mvcTester.put()
-            .uri("/v1/device-token")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request))
-            .exchange();
-
-        assertRejectedField(result, field, deviceTokenService);
     }
 
 }

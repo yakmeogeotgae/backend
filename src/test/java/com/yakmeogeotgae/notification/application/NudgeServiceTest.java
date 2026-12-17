@@ -66,20 +66,19 @@ class NudgeServiceTest {
     private final DeviceTokenRepository deviceTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
 
-    @Covers("196:AC-1")
     @Test
-    void 구성원_둘을_골라_잔소리를_보내면_두_구성원의_기기로_가고_보낸_회원에게는_가지_않는다() {
+    void 가족장이_아닌_구성원도_구성원_둘을_골라_잔소리를_보내면_두_구성원의_기기로_가고_보낸_회원에게는_가지_않는다() {
         var sisterId = signUp("sister-phone");
         var motherId = signUp("mother-phone");
         var fatherId = signUp("father-phone");
         var familyId = createFamily(sisterId, motherId, fatherId);
         var doseId = saveDose(familyId);
 
-        nudgeService.sendNudge(sisterId, familyId, doseId, nudgeTo(motherId, fatherId));
+        nudgeService.sendNudge(motherId, familyId, doseId, nudgeTo(sisterId, fatherId));
 
         asyncTasks.awaitAll();
         assertThat(pushClient.pushes()).singleElement()
-            .satisfies(push -> assertThat(push.fcmTokens()).containsExactlyInAnyOrder("mother-phone", "father-phone"));
+            .satisfies(push -> assertThat(push.fcmTokens()).containsExactlyInAnyOrder("sister-phone", "father-phone"));
     }
 
     @Covers("196:AC-5")
@@ -130,6 +129,20 @@ class NudgeServiceTest {
 
         assertRejected(
             () -> nudgeService.sendNudge(strangerId, familyId, doseId, nudgeTo(sisterId)),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+        assertThat(nudgeRepository.count()).isZero();
+    }
+
+    @Test
+    void 다른_가족의_복용에_잔소리를_보내면_리소스를_찾을_수_없다고_거절한다() {
+        var sisterId = signUp("sister-phone");
+        var fatherId = signUp("father-phone");
+        var familyId = createFamily(sisterId, fatherId);
+        var othersDoseId = saveDose(createFamily(signUp("other-phone")));
+
+        assertRejected(
+            () -> nudgeService.sendNudge(sisterId, familyId, othersDoseId, nudgeTo(fatherId)),
             ErrorCode.DEFAULT_NOT_FOUND
         );
         assertThat(nudgeRepository.count()).isZero();
