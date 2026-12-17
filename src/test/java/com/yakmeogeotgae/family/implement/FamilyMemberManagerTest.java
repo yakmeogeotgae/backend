@@ -31,17 +31,21 @@ class FamilyMemberManagerTest {
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    @Covers("61:AC-5")
     @Test
-    void 다른_가족의_구성원인_회원도_참여하면_그_가족의_구성원이_된다() {
+    void 다른_가족의_구성원이거나_다른_가족에서_차단된_회원도_참여하면_그_가족의_구성원이_된다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         var otherFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, otherFamilyId, memberId);
+        var bannedFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var banned = FamilyMember.join(bannedFamilyId, memberId);
+        banned.remove(LocalDateTime.now());
+        familyMemberRepository.saveAndFlush(banned);
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
 
         familyMemberManager.join(familyId, memberId);
 
-        assertThat(familyMemberRepository.findAll()).extracting(FamilyMember::getFamilyId)
+        assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isActive)
+            .extracting(FamilyMember::getFamilyId)
             .containsExactlyInAnyOrder(otherFamilyId, familyId);
     }
 
@@ -75,6 +79,21 @@ class FamilyMemberManagerTest {
                 assertThat(saved.isBanned()).isTrue();
                 assertThat(saved.isRemovalNoticePending()).isTrue();
             });
+    }
+
+    @Test
+    void 가족장이_아닌_구성원이_내보내면_권한이_없다고_거절하고_구성원은_그대로다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var targetId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, targetId);
+
+        assertRejected(() -> familyMemberManager.remove(familyId, memberId, targetId), ErrorCode.DEFAULT_FORBIDDEN);
+        assertThat(familyMemberRepository.findAll()).hasSize(3)
+            .allMatch(FamilyMember::isActive)
+            .noneMatch(FamilyMember::isBanned);
     }
 
     @Covers({"62:AC-2", "R-FAMILY-1"})
@@ -122,24 +141,6 @@ class FamilyMemberManagerTest {
             .containsExactly(removedId);
     }
 
-    @Covers("62:AC-7")
-    @Test
-    void 한_가족에서_차단된_회원도_다른_가족에_참여하면_그_가족의_구성원이_된다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var memberId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
-        familyMemberManager.remove(familyId, leaderId, memberId);
-        var otherFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-
-        familyMemberManager.join(otherFamilyId, memberId);
-
-        assertThat(familyMemberRepository.findAll()).filteredOn(saved -> saved.getMemberId().equals(memberId))
-            .filteredOn(FamilyMember::isActive)
-            .extracting(FamilyMember::getFamilyId)
-            .containsExactly(otherFamilyId);
-    }
-
     @Covers({"62:AC-11", "62:AC-17", "R-FAMILY-2", "R-FAMILY-10"})
     @Test
     void 차단이_풀린_회원이_다시_참여하면_있던_구성원_기록이_되살아나고_안내가_없어진다() {
@@ -172,6 +173,22 @@ class FamilyMemberManagerTest {
                 assertThat(saved.isBanned()).isFalse();
                 assertThat(saved.isDeleted()).isTrue();
             });
+    }
+
+    @Test
+    void 가족장이_아닌_구성원이_차단을_풀면_권한이_없다고_거절하고_차단은_그대로다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        var removedId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
+        familyMemberManager.remove(familyId, leaderId, removedId);
+
+        assertRejected(() -> familyMemberManager.unban(familyId, memberId, removedId), ErrorCode.DEFAULT_FORBIDDEN);
+        assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isBanned)
+            .extracting(FamilyMember::getMemberId)
+            .containsExactly(removedId);
     }
 
     @Covers("62:AC-10")
