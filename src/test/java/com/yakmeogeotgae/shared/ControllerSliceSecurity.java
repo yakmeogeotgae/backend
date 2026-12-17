@@ -4,10 +4,8 @@ import com.yakmeogeotgae.auth.implement.JwtProperties;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.auth.implement.TokenVerifier;
 import com.yakmeogeotgae.auth.presentation.security.SecurityConfig;
-import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 /** 토큰의 확인은 목이 아니라 실제 구현이 하므로, 인증이 필요한 요청은 {@link TokenIssuer}로 발급한 토큰을 보낸다. */
@@ -15,10 +13,5 @@ import org.springframework.context.annotation.Import;
 @EnableConfigurationProperties(JwtProperties.class)
 @Import({SecurityConfig.class, TokenVerifier.class, TokenIssuer.class})
 public class ControllerSliceSecurity {
-
-    @Bean
-    Clock clock() {
-        return Clock.systemDefaultZone();
-    }
 
 }

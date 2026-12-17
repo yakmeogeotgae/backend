@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
@@ -17,9 +18,11 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     Optional<RefreshToken> findForUpdateByRefreshTokenHash(String refreshTokenHash);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<RefreshToken> findForUpdateByRefreshTokenHashOrPreviousRefreshTokenHash(
-        String refreshTokenHash,
-        String previousRefreshTokenHash
-    );
+    @Query("""
+        SELECT refreshToken FROM RefreshToken refreshToken
+        WHERE refreshToken.refreshTokenHash = :hash
+           OR refreshToken.previousRefreshTokenHash = :hash
+        """)
+    Optional<RefreshToken> findForUpdateByCurrentOrPreviousHash(String hash);
 
 }

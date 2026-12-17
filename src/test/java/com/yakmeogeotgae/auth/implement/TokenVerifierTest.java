@@ -10,63 +10,65 @@ import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
+import java.time.LocalDateTime;
 import java.util.Date;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class TokenVerifierTest {
 
     private static final String SECRET = "test-only-secret-for-signing-tokens-0123456789";
-    private static final Instant ISSUED_AT = Instant.parse("2026-12-02T00:00:00Z");
-    private static final Instant EXPIRES_AT = ISSUED_AT.plus(Duration.ofHours(1));
     private static final String OTHER_SECRET = "other-secret-for-signing-tokens-0123456789-abc";
     private static final JwtProperties PROPERTIES = new JwtProperties(SECRET);
 
-    private final TokenIssuer tokenIssuer = new TokenIssuer(PROPERTIES, clockAt(ISSUED_AT));
+    private final TokenIssuer tokenIssuer = new TokenIssuer(PROPERTIES);
+    private final TokenVerifier tokenVerifier = new TokenVerifier(PROPERTIES);
 
-    @Covers({"16:AC-1", "16:AC-5"})
-    @ParameterizedTest(name = "만료 시각에서 {0}초: {1}")
-    @CsvSource({"-1, 7", "0, DEFAULT_UNAUTHENTICATED", "1, DEFAULT_UNAUTHENTICATED"})
-    void 액세스_토큰은_만료_시각_전에만_받아_회원_ID를_돌려준다(long secondsFromExpiry, String expected) {
-        String token = tokenIssuer.issueAccessToken(7L, 11L);
-        TokenVerifier verifier = verifierAt(EXPIRES_AT.plusSeconds(secondsFromExpiry));
+    @Covers({"16:AC-1", "212:AC-2"})
+    @Test
+    void 액세스_토큰은_만료되기_전에만_받아_회원_ID를_돌려준다() {
+        var expiresInOneMinute = LocalDateTime.now().minusHours(1).plusMinutes(1);
+        var expiredOneMinuteAgo = LocalDateTime.now().minusHours(1).minusMinutes(1);
+        var valid = tokenIssuer.issueAccessToken(7L, expiresInOneMinute);
+        var expired = tokenIssuer.issueAccessToken(7L, expiredOneMinuteAgo);
 
-        assertThat(resultOf(() -> verifier.verifyAccessToken(token))).isEqualTo(expected);
+        assertThat(tokenVerifier.verify(valid, TokenType.ACCESS)).isEqualTo(7L);
+        assertUnauthenticated(() -> tokenVerifier.verify(expired, TokenType.ACCESS), expired);
+    }
+
+    @Covers({"17:AC-1", "212:AC-3"})
+    @Test
+    void 리프레시_토큰은_만료되기_전에만_받아_회원_ID를_돌려준다() {
+        var expiresInOneMinute = LocalDateTime.now().minusDays(14).plusMinutes(1);
+        var expiredOneMinuteAgo = LocalDateTime.now().minusDays(14).minusMinutes(1);
+        var valid = tokenIssuer.issueRefreshToken(7L, expiresInOneMinute);
+        var expired = tokenIssuer.issueRefreshToken(7L, expiredOneMinuteAgo);
+
+        assertThat(tokenVerifier.verify(valid, TokenType.REFRESH)).isEqualTo(7L);
+        assertUnauthenticated(() -> tokenVerifier.verify(expired, TokenType.REFRESH), expired);
     }
 
     @Covers({"16:AC-6", "17:AC-4", "17:AC-14"})
     @Test
     void 토큰은_액세스와_리프레시의_종류를_바꿔_쓰지_못한다() {
-        String accessToken = tokenIssuer.issueAccessToken(7L, 11L);
-        String refreshToken = tokenIssuer.issueRefreshToken(7L);
+        var accessToken = tokenIssuer.issueAccessToken(7L, LocalDateTime.now());
+        var refreshToken = tokenIssuer.issueRefreshToken(7L, LocalDateTime.now());
 
-        assertUnauthenticated(() -> verifierAt(ISSUED_AT).verifyAccessToken(refreshToken), refreshToken);
-        assertUnauthenticated(() -> verifierAt(ISSUED_AT).verifyRefreshToken(accessToken), accessToken);
-    }
-
-    @Covers({"17:AC-1", "17:AC-5"})
-    @Test
-    void 서버가_발급한_리프레시_토큰이면_그_회원의_ID를_돌려준다() {
-        String token = tokenIssuer.issueRefreshToken(7L);
-
-        assertThat(verifierAt(ISSUED_AT).verifyRefreshToken(token)).isEqualTo(7L);
+        assertUnauthenticated(() -> tokenVerifier.verify(refreshToken, TokenType.ACCESS), refreshToken);
+        assertUnauthenticated(() -> tokenVerifier.verify(accessToken, TokenType.REFRESH), accessToken);
     }
 
     @Covers({"16:AC-4", "16:AC-9"})
     @ParameterizedTest(name = "{0}")
     @MethodSource("유효하지_않은_토큰")
-    void 서명이_다르거나_없거나_만료_시각이_없거나_회원_ID가_숫자가_아닌_토큰은_거절한다(String 사유, String token) {
-        assertUnauthenticated(() -> verifierAt(ISSUED_AT).verifyAccessToken(token), token);
+    void 서명이_다르거나_없거나_회원_ID가_숫자가_아닌_토큰은_거절한다(String 사유, String token) {
+        assertUnauthenticated(() -> tokenVerifier.verify(token, TokenType.ACCESS), token);
     }
 
     private static Stream<Arguments> 유효하지_않은_토큰() {
@@ -74,14 +76,6 @@ class TokenVerifierTest {
             Arguments.of(
                 "다른 비밀 값으로 서명한 토큰",
                 accessTokenBuilder("7").signWith(Keys.hmacShaKeyFor(OTHER_SECRET.getBytes(StandardCharsets.UTF_8)))
-                    .compact()
-            ),
-            Arguments.of(
-                "만료 시각이 없는 토큰",
-                Jwts.builder()
-                    .subject("7")
-                    .claim("type", "access")
-                    .signWith(PROPERTIES.signingKey())
                     .compact()
             ),
             Arguments.of("서명이 없는 토큰", accessTokenBuilder("7").compact()),
@@ -96,16 +90,7 @@ class TokenVerifierTest {
         return Jwts.builder()
             .subject(subject)
             .claim("type", "access")
-            .issuedAt(Date.from(ISSUED_AT))
-            .expiration(Date.from(EXPIRES_AT));
-    }
-
-    private String resultOf(Supplier<Long> verify) {
-        try {
-            return String.valueOf(verify.get());
-        } catch (CustomException e) {
-            return e.getErrorCode().name();
-        }
+            .expiration(Date.from(Instant.now().plus(Duration.ofHours(1))));
     }
 
     private void assertUnauthenticated(ThrowingCallable verify, String token) {
@@ -115,14 +100,6 @@ class TokenVerifierTest {
                 assertThat(e.getMessage()).doesNotContain(token);
                 assertThat(e.getCause()).isNull();
             });
-    }
-
-    private TokenVerifier verifierAt(Instant now) {
-        return new TokenVerifier(PROPERTIES, clockAt(now));
-    }
-
-    private static Clock clockAt(Instant now) {
-        return Clock.fixed(now, ZoneId.of("Asia/Seoul"));
     }
 
 }

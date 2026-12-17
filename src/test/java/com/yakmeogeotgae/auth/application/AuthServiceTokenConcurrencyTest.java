@@ -8,7 +8,7 @@ import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
 import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
-import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
+import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -38,7 +38,7 @@ class AuthServiceTokenConcurrencyTest {
     private static final int THREADS = 8;
 
     private final AuthService authService;
-    private final RefreshTokenManager refreshTokenManager;
+    private final TokenManager tokenManager;
     private final MemberRepository memberRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final TransactionTemplate transactionTemplate;
@@ -56,7 +56,7 @@ class AuthServiceTokenConcurrencyTest {
         AtomicReference<TokenResponse> reissued = new AtomicReference<>();
 
         Future<?> logout = sendBeforeCommit(
-            () -> reissued.set(refreshTokenManager.reissue(login.refreshToken())),
+            () -> reissued.set(tokenManager.reissue(login.refreshToken())),
             () -> {
                 logout(login.refreshToken());
                 return null;
@@ -73,7 +73,7 @@ class AuthServiceTokenConcurrencyTest {
         TokenResponse login = login();
 
         Future<?> reissue = sendBeforeCommit(
-            () -> refreshTokenManager.logout(login.refreshToken()),
+            () -> tokenManager.logout(login.refreshToken()),
             () -> reissue(login.refreshToken())
         );
 
@@ -140,7 +140,7 @@ class AuthServiceTokenConcurrencyTest {
     private TokenResponse login() {
         Long memberId = MemberFixture.saveMember(memberRepository).getId();
 
-        return refreshTokenManager.issue(memberId);
+        return tokenManager.issue(memberId);
     }
 
     private TokenResponse reissue(String refreshToken) {

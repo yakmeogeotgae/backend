@@ -5,9 +5,10 @@ import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
 import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
 import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
-import com.yakmeogeotgae.auth.implement.ProviderTokenVerifier;
-import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.SocialAccountReader;
+import com.yakmeogeotgae.auth.implement.SocialTokenVerifier;
+import com.yakmeogeotgae.auth.implement.TokenManager;
+import com.yakmeogeotgae.auth.implement.TokenType;
 import com.yakmeogeotgae.auth.implement.TokenVerifier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,15 +20,15 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final ProviderTokenVerifier providerTokenVerifier;
+    private final SocialTokenVerifier socialTokenVerifier;
     private final SocialAccountReader socialAccountReader;
-    private final RefreshTokenManager refreshTokenManager;
+    private final TokenManager tokenManager;
     private final TokenVerifier tokenVerifier;
 
     public TokenResponse login(LoginCredential credential) {
-        SocialIdentity identity = providerTokenVerifier.verify(credential.provider(), credential.providerToken());
+        SocialIdentity identity = socialTokenVerifier.verify(credential.provider(), credential.providerToken());
         Long memberId = socialAccountReader.findMemberId(identity);
-        TokenResponse tokens = refreshTokenManager.issue(memberId);
+        TokenResponse tokens = tokenManager.issue(memberId);
 
         log.info("[AuthService] 로그인 - memberId={}, provider={}", memberId, identity.provider());
 
@@ -35,8 +36,8 @@ public class AuthService {
     }
 
     public TokenResponse reissue(ReissueRefreshToken reissue) {
-        Long memberId = tokenVerifier.verifyRefreshToken(reissue.refreshToken());
-        TokenResponse tokens = refreshTokenManager.reissue(reissue.refreshToken());
+        Long memberId = tokenVerifier.verify(reissue.refreshToken(), TokenType.REFRESH);
+        TokenResponse tokens = tokenManager.reissue(reissue.refreshToken());
 
         log.info("[AuthService] 토큰 재발급 - memberId={}", memberId);
 
@@ -44,7 +45,7 @@ public class AuthService {
     }
 
     public void logout(LogoutRefreshToken logout) {
-        refreshTokenManager.logout(logout.refreshToken());
+        tokenManager.logout(logout.refreshToken());
     }
 
 }

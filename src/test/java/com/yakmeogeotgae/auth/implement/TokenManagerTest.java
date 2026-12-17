@@ -12,30 +12,26 @@ import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
 @IntegrationTest
 @RequiredArgsConstructor
-class RefreshTokenManagerTest {
+class TokenManagerTest {
 
-    private final RefreshTokenManager refreshTokenManager;
+    private final TokenManager tokenManager;
     private final TokenIssuer tokenIssuer;
     private final RefreshTokenRepository refreshTokenRepository;
     private final MemberRepository memberRepository;
     private final JwtProperties jwtProperties;
 
-    @Covers({"15:AC-16", "15:AC-18", "21:AC-8", "38:AC-3"})
+    @Covers({"15:AC-16", "15:AC-18", "21:AC-8"})
     @Test
-    void 발급하면_리프레시_토큰의_해시를_저장하고_액세스_토큰은_회원과_그_로그인을_가리킨다() {
+    void 발급하면_리프레시_토큰의_해시를_저장하고_액세스_토큰은_회원을_가리킨다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
 
-        var tokens = refreshTokenManager.issue(memberId);
+        var tokens = tokenManager.issue(memberId);
 
         var saved = refreshTokenRepository.findAll().getFirst();
         assertThat(saved.getMemberId()).isEqualTo(memberId);
@@ -43,29 +39,28 @@ class RefreshTokenManagerTest {
             .isNotEqualTo(tokens.refreshToken());
         var access = parse(tokens.accessToken());
         assertThat(access.getSubject()).isEqualTo(memberId.toString());
-        assertThat(access.get("rid", String.class)).isEqualTo(saved.getId().toString());
     }
 
     @Covers({"17:AC-3", "R-AUTH-4"})
     @Test
     void 교체한_앞의_리프레시_토큰으로는_재발급하지_못하고_지금의_토큰으로는_계속_재발급한다() {
-        var first = refreshTokenManager.issue(MemberFixture.saveMember(memberRepository).getId());
-        var second = refreshTokenManager.reissue(first.refreshToken());
-        var third = refreshTokenManager.reissue(second.refreshToken());
+        var first = tokenManager.issue(MemberFixture.saveMember(memberRepository).getId());
+        var second = tokenManager.reissue(first.refreshToken());
+        var third = tokenManager.reissue(second.refreshToken());
 
-        assertRejected(() -> refreshTokenManager.reissue(first.refreshToken()), ErrorCode.DEFAULT_UNAUTHENTICATED);
-        assertRejected(() -> refreshTokenManager.reissue(second.refreshToken()), ErrorCode.DEFAULT_UNAUTHENTICATED);
-        assertThat(refreshTokenManager.reissue(third.refreshToken()).refreshToken()).isNotBlank();
+        assertRejected(() -> tokenManager.reissue(first.refreshToken()), ErrorCode.DEFAULT_UNAUTHENTICATED);
+        assertRejected(() -> tokenManager.reissue(second.refreshToken()), ErrorCode.DEFAULT_UNAUTHENTICATED);
+        assertThat(tokenManager.reissue(third.refreshToken()).refreshToken()).isNotBlank();
     }
 
     @Covers("17:AC-4")
     @Test
     void 저장하지_않은_리프레시_토큰은_거절하고_로그인은_바뀌지_않는다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        var login = refreshTokenManager.issue(memberId);
+        var login = tokenManager.issue(memberId);
 
         assertRejected(
-            () -> refreshTokenManager.reissue(tokenIssuer.issueRefreshToken(memberId)),
+            () -> tokenManager.reissue(tokenIssuer.issueRefreshToken(memberId, LocalDateTime.now())),
             ErrorCode.DEFAULT_UNAUTHENTICATED
         );
 
@@ -78,24 +73,23 @@ class RefreshTokenManagerTest {
     @Covers({"17:AC-7", "R-AUTH-5"})
     @Test
     void 직전의_리프레시_토큰으로_로그아웃해도_로그인이_끝나고_지금의_토큰으로_재발급하지_못한다() {
-        var login = refreshTokenManager.issue(MemberFixture.saveMember(memberRepository).getId());
-        var reissued = refreshTokenManager.reissue(login.refreshToken());
+        var login = tokenManager.issue(MemberFixture.saveMember(memberRepository).getId());
+        var reissued = tokenManager.reissue(login.refreshToken());
 
-        refreshTokenManager.logout(login.refreshToken());
+        tokenManager.logout(login.refreshToken());
 
         assertEnded();
-        assertRejected(() -> refreshTokenManager.reissue(reissued.refreshToken()), ErrorCode.DEFAULT_UNAUTHENTICATED);
+        assertRejected(() -> tokenManager.reissue(reissued.refreshToken()), ErrorCode.DEFAULT_UNAUTHENTICATED);
     }
 
     @Covers("17:AC-11")
     @Test
     void 만료된_리프레시_토큰으로도_로그아웃한다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        var fifteenDaysAgo = Clock.fixed(Instant.now().minus(Duration.ofDays(15)), ZoneId.of("Asia/Seoul"));
-        var expired = new TokenIssuer(jwtProperties, fifteenDaysAgo).issueRefreshToken(memberId);
+        var expired = tokenIssuer.issueRefreshToken(memberId, LocalDateTime.now().minusDays(15));
         refreshTokenRepository.saveAndFlush(RefreshToken.issue(memberId, TokenHasher.hash(expired)));
 
-        refreshTokenManager.logout(expired);
+        tokenManager.logout(expired);
 
         assertEnded();
     }
@@ -104,31 +98,31 @@ class RefreshTokenManagerTest {
     @Test
     void 한_기기의_재발급과_로그아웃은_다른_기기의_로그인에_영향이_없다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        var phone = refreshTokenManager.issue(memberId);
-        var tablet = refreshTokenManager.issue(memberId);
+        var phone = tokenManager.issue(memberId);
+        var tablet = tokenManager.issue(memberId);
 
-        var reissuedPhone = refreshTokenManager.reissue(phone.refreshToken());
-        var reissuedTablet = refreshTokenManager.reissue(tablet.refreshToken());
-        refreshTokenManager.logout(reissuedTablet.refreshToken());
-        var tabletAgain = refreshTokenManager.issue(memberId);
+        var reissuedPhone = tokenManager.reissue(phone.refreshToken());
+        var reissuedTablet = tokenManager.reissue(tablet.refreshToken());
+        tokenManager.logout(reissuedTablet.refreshToken());
+        var tabletAgain = tokenManager.issue(memberId);
 
         assertRejected(
-            () -> refreshTokenManager.reissue(reissuedTablet.refreshToken()),
+            () -> tokenManager.reissue(reissuedTablet.refreshToken()),
             ErrorCode.DEFAULT_UNAUTHENTICATED
         );
-        assertThat(refreshTokenManager.reissue(reissuedPhone.refreshToken()).refreshToken()).isNotBlank();
-        assertThat(refreshTokenManager.reissue(tabletAgain.refreshToken()).refreshToken()).isNotBlank();
+        assertThat(tokenManager.reissue(reissuedPhone.refreshToken()).refreshToken()).isNotBlank();
+        assertThat(tokenManager.reissue(tabletAgain.refreshToken()).refreshToken()).isNotBlank();
     }
 
     @Covers("20:AC-3")
     @Test
     void 회원의_로그인을_모두_해지해도_먼저_끝난_로그인의_끝난_시각은_바뀌지_않는다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        refreshTokenManager.logout(refreshTokenManager.issue(memberId).refreshToken());
+        tokenManager.logout(tokenManager.issue(memberId).refreshToken());
         var loggedOut = refreshTokenRepository.findAll().getFirst();
-        refreshTokenManager.issue(memberId);
+        tokenManager.issue(memberId);
 
-        refreshTokenManager.revokeAll(memberId);
+        tokenManager.revokeAll(memberId);
 
         assertThat(refreshTokenRepository.findAll()).hasSize(2)
             .allMatch(RefreshToken::isDeleted);
@@ -145,7 +139,7 @@ class RefreshTokenManagerTest {
         login.logout(loggedOutAt);
         var loginId = refreshTokenRepository.saveAndFlush(login).getId();
 
-        refreshTokenManager.logout("refresh-token");
+        tokenManager.logout("refresh-token");
 
         assertThat(refreshTokenRepository.findById(loginId).orElseThrow().getDeletedAt()).isEqualTo(loggedOutAt);
     }

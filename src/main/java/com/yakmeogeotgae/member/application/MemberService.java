@@ -3,7 +3,7 @@ package com.yakmeogeotgae.member.application;
 import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.AppleTokenRevoker;
-import com.yakmeogeotgae.auth.implement.ProviderTokenVerifier;
+import com.yakmeogeotgae.auth.implement.SocialTokenVerifier;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.dto.command.ChooseNextLeaders;
 import com.yakmeogeotgae.member.dto.command.NewMemberProfile;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class MemberService {
 
-    private final ProviderTokenVerifier providerTokenVerifier;
+    private final SocialTokenVerifier socialTokenVerifier;
     private final MemberReader memberReader;
     private final MemberManager memberManager;
     private final SignUpManager signUpManager;
@@ -35,7 +35,7 @@ public class MemberService {
 
     public SignUpResult signUp(NewSignUpConsent consent, NewSocialAccount social, NewMemberProfile profile) {
         Member newMember = memberManager.newMember(profile, consent);
-        SocialIdentity identity = providerTokenVerifier.verify(social.provider(), social.providerToken());
+        SocialIdentity identity = socialTokenVerifier.verify(social.provider(), social.providerToken());
         TokenResponse tokens = signUpManager.signUp(newMember, identity);
 
         log.info("[MemberService] 가입 - memberId={}, provider={}", newMember.getId(), identity.provider());

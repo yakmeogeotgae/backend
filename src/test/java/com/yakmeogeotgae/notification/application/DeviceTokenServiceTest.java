@@ -8,10 +8,9 @@ import com.yakmeogeotgae.auth.application.AuthService;
 import com.yakmeogeotgae.auth.domain.RefreshToken;
 import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
 import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
-import com.yakmeogeotgae.auth.implement.JwtProperties;
-import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
+import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -22,10 +21,7 @@ import com.yakmeogeotgae.notification.infrastructure.DeviceTokenRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
+import java.time.LocalDateTime;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -44,11 +40,11 @@ class DeviceTokenServiceTest {
     private final DeviceTokenService deviceTokenService;
     private final DeviceTokenManager deviceTokenManager;
     private final AuthService authService;
-    private final RefreshTokenManager refreshTokenManager;
+    private final TokenManager tokenManager;
     private final DeviceTokenRepository deviceTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final MemberRepository memberRepository;
-    private final JwtProperties jwtProperties;
+    private final TokenIssuer tokenIssuer;
     private final TransactionTemplate transactionTemplate;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -119,13 +115,12 @@ class DeviceTokenServiceTest {
     }
 
     private String login() {
-        return refreshTokenManager.issue(MemberFixture.saveMember(memberRepository).getId()).refreshToken();
+        return tokenManager.issue(MemberFixture.saveMember(memberRepository).getId()).refreshToken();
     }
 
     private String expiredLogin() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
-        var fifteenDaysAgo = Clock.fixed(Instant.now().minus(Duration.ofDays(15)), ZoneId.of("Asia/Seoul"));
-        var expired = new TokenIssuer(jwtProperties, fifteenDaysAgo).issueRefreshToken(memberId);
+        var expired = tokenIssuer.issueRefreshToken(memberId, LocalDateTime.now().minusDays(15));
         refreshTokenRepository.saveAndFlush(RefreshToken.issue(memberId, TokenHasher.hash(expired)));
 
         return expired;

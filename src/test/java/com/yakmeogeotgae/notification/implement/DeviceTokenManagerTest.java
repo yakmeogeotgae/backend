@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.yakmeogeotgae.auth.domain.RefreshToken;
-import com.yakmeogeotgae.auth.implement.RefreshTokenManager;
 import com.yakmeogeotgae.auth.implement.TokenHasher;
+import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class DeviceTokenManagerTest {
 
     private final DeviceTokenManager deviceTokenManager;
-    private final RefreshTokenManager refreshTokenManager;
+    private final TokenManager tokenManager;
     private final DeviceTokenRepository deviceTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final MemberRepository memberRepository;
@@ -94,7 +94,7 @@ class DeviceTokenManagerTest {
     @Test
     void 로그아웃한_로그인에서_등록하면_거절하고_저장하지_않는다() {
         login(signUp(), "phone");
-        refreshTokenManager.logout("phone");
+        tokenManager.logout("phone");
 
         assertRejectedWithoutSaving("phone");
     }
@@ -104,7 +104,7 @@ class DeviceTokenManagerTest {
     void 탈퇴로_해지한_로그인에서_등록하면_거절하고_저장하지_않는다() {
         var memberId = signUp();
         login(memberId, "phone");
-        refreshTokenManager.revokeAll(memberId);
+        tokenManager.revokeAll(memberId);
 
         assertRejectedWithoutSaving("phone");
     }
@@ -113,7 +113,7 @@ class DeviceTokenManagerTest {
     @Test
     void 재발급에_이미_쓴_리프레시_토큰으로_등록하면_거절하고_저장하지_않는다() {
         login(signUp(), "phone");
-        refreshTokenManager.reissue("phone");
+        tokenManager.reissue("phone");
 
         assertRejectedWithoutSaving("phone");
     }
@@ -127,7 +127,7 @@ class DeviceTokenManagerTest {
         deviceTokenManager.register("phone", "phone-token");
         deviceTokenManager.register("tablet", "tablet-token");
 
-        refreshTokenManager.logout("phone");
+        tokenManager.logout("phone");
 
         assertOnlyRegistered(tablet, "tablet-token");
     }
@@ -143,7 +143,7 @@ class DeviceTokenManagerTest {
         deviceTokenManager.register("tablet", "tablet-token");
         deviceTokenManager.register("other", "other-token");
 
-        refreshTokenManager.revokeAll(memberId);
+        tokenManager.revokeAll(memberId);
 
         assertOnlyRegistered(other, "other-token");
     }
@@ -154,7 +154,7 @@ class DeviceTokenManagerTest {
         var phone = login(signUp(), "phone");
         deviceTokenManager.register("phone", "phone-token");
 
-        refreshTokenManager.reissue("phone");
+        tokenManager.reissue("phone");
 
         assertOnlyRegistered(phone, "phone-token");
     }
