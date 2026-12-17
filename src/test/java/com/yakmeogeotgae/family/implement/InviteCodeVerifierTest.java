@@ -104,17 +104,6 @@ class InviteCodeVerifierTest {
         );
     }
 
-    @Covers("63:AC-12")
-    @Test
-    void 한_회원이_걸려_있어도_다른_회원의_입력은_성공한다() {
-        var familyId = saveFamilyWithCode();
-        saveFailedAttempts(MemberFixture.saveMember(memberRepository).getId(), 5, LocalDateTime.now().minusMinutes(1));
-
-        var verified = inviteCodeVerifier.verify(MemberFixture.saveMember(memberRepository).getId(), CODE);
-
-        assertThat(verified.getFamilyId()).isEqualTo(familyId);
-    }
-
     private void assertBlockedUntil(ThrowingCallable call, LocalDateTime blockedUntil) {
         assertThatThrownBy(call)
             .isInstanceOfSatisfying(

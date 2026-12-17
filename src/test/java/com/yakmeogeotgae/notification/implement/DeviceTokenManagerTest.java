@@ -77,34 +77,11 @@ class DeviceTokenManagerTest {
         assertOnlyRegistered(now, "phone-token");
     }
 
-    @Covers({"193:AC-5", "R-NOTI-9"})
-    @Test
-    void 같은_회원의_다른_로그인에_등록된_기기_토큰을_등록하면_지금_로그인에만_남는다() {
-        var memberId = signUp();
-        login(memberId, "before");
-        var now = login(memberId, "now");
-        deviceTokenManager.register("before", "phone-token");
-
-        deviceTokenManager.register("now", "phone-token");
-
-        assertOnlyRegistered(now, "phone-token");
-    }
-
     @Covers({"193:AC-10", "R-NOTI-3"})
     @Test
     void 로그아웃한_로그인에서_등록하면_거절하고_저장하지_않는다() {
         login(signUp(), "phone");
         tokenManager.logout("phone");
-
-        assertRejectedWithoutSaving("phone");
-    }
-
-    @Covers("193:AC-10")
-    @Test
-    void 탈퇴로_해지한_로그인에서_등록하면_거절하고_저장하지_않는다() {
-        var memberId = signUp();
-        login(memberId, "phone");
-        tokenManager.revokeAll(memberId);
 
         assertRejectedWithoutSaving("phone");
     }

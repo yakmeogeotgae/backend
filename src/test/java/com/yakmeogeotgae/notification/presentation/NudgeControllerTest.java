@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.notification.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
-import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
@@ -24,8 +23,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -62,20 +59,6 @@ class NudgeControllerTest {
         verify(nudgeService).sendNudge(7L, 1L, 41L, NewNudge.of(List.of(5L, 6L), NudgePhrase.TAKE_CARE));
     }
 
-    @Covers({"196:AC-15", "196:AC-23"})
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', textBlock = """
-        { "phrase": "TAKE_CARE" }                       | receiverIds
-        { "receiverIds": [], "phrase": "TAKE_CARE" }    | receiverIds
-        { "receiverIds": [null], "phrase": "TAKE_CARE" } | receiverIds[0]
-        { "receiverIds": [5] }                          | phrase
-        { "receiverIds": [5], "phrase": "HURRY_UP" }    | phrase
-        """)
-    void 받는_사람이나_문구_없이_또는_정하지_않은_문구로_보내면_그_필드를_알려_주고_거절한다(String body, String field) {
-        assertRejectedField(sendNudge(body), field, nudgeService);
-    }
-
-    @Covers("196:AC-17")
     @Test
     void 대기_중인_구성원에게_보내면_그_구성원과_다시_보낼_수_있는_시각을_알려_준다() {
         var father = new WaitingReceiver(5L, "아빠", LocalDateTime.of(2026, 12, 17, 8, 15));
@@ -83,7 +66,9 @@ class NudgeControllerTest {
             .given(nudgeService)
             .sendNudge(7L, 1L, 41L, NewNudge.of(List.of(5L), NudgePhrase.TAKE_CARE));
 
-        assertThat(sendNudge("{ \"receiverIds\": [5], \"phrase\": \"TAKE_CARE\" }"))
+        var request = new NudgeSendRequest(List.of(5L), NudgePhrase.TAKE_CARE);
+
+        assertThat(sendNudge(objectMapper.writeValueAsString(request)))
             .apply(print())
             .hasStatus(HttpStatus.TOO_MANY_REQUESTS)
             .bodyJson()

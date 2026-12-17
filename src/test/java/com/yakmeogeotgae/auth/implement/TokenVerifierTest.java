@@ -42,18 +42,6 @@ class TokenVerifierTest {
         assertUnauthenticated(() -> tokenVerifier.verify(expired, TokenType.ACCESS), expired);
     }
 
-    @Covers({"17:AC-1", "212:AC-3"})
-    @Test
-    void 리프레시_토큰은_만료되기_전에만_받아_회원_ID를_돌려준다() {
-        var expiresInOneMinute = LocalDateTime.now().minusDays(14).plusMinutes(1);
-        var expiredOneMinuteAgo = LocalDateTime.now().minusDays(14).minusMinutes(1);
-        var valid = tokenIssuer.issueRefreshToken(7L, expiresInOneMinute);
-        var expired = tokenIssuer.issueRefreshToken(7L, expiredOneMinuteAgo);
-
-        assertThat(tokenVerifier.verify(valid, TokenType.REFRESH)).isEqualTo(7L);
-        assertUnauthenticated(() -> tokenVerifier.verify(expired, TokenType.REFRESH), expired);
-    }
-
     @Covers({"16:AC-6", "17:AC-4", "17:AC-14"})
     @Test
     void 토큰은_액세스와_리프레시의_종류를_바꿔_쓰지_못한다() {

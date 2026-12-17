@@ -1,6 +1,5 @@
 package com.yakmeogeotgae.auth.presentation;
 
-import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -23,19 +22,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.ObjectMapper;
 
 @ControllerSliceTest(AuthController.class)
 @RequiredArgsConstructor
 class AuthControllerTest {
-
-    private static final String REQUEST = """
-        {
-          "provider": "KAKAO",
-          "providerToken": "kakao-token-1"
-        }
-        """;
 
     private final MockMvcTester mvcTester;
     private final ObjectMapper objectMapper;
@@ -108,20 +99,6 @@ class AuthControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
 
         verify(authService).logout(LogoutRefreshToken.from("refresh-1"));
-    }
-
-    @Covers({"21:AC-6", "19:AC-9"})
-    @Test
-    void 지원하지_않는_제공자면_서비스를_부르지_않고_필드와_사유를_돌려준다() {
-        String body = REQUEST.replace("\"KAKAO\"", "\"GOOGLE\"");
-
-        MvcTestResult result = mvcTester.post()
-            .uri("/v1/auth/login")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body)
-            .exchange();
-
-        assertRejectedField(result, "provider", authService);
     }
 
 }

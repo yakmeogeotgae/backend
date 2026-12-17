@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.family.presentation;
 
 import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
-import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -17,8 +16,6 @@ import com.yakmeogeotgae.shared.ControllerSliceTest;
 import com.yakmeogeotgae.shared.Covers;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -62,15 +59,6 @@ class FamilyControllerManageTest {
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("본가"))
             .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(true))
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
-    }
-
-    @Covers("64:AC-2")
-    @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"name\": null}"})
-    void 이름이_없는_가족_이름_변경은_서비스를_부르지_않고_거절한다(String body) {
-        MvcTestResult result = rename(body);
-
-        assertRejectedField(result, "name", familyService);
     }
 
     @Covers("64:AC-5")

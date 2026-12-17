@@ -12,9 +12,12 @@ import com.yakmeogeotgae.family.dto.response.FamilyResponse;
 import com.yakmeogeotgae.family.dto.response.InviteCodeResponse;
 import com.yakmeogeotgae.medication.domain.DoseUnit;
 import com.yakmeogeotgae.medication.domain.RepeatType;
+import com.yakmeogeotgae.medication.dto.request.DoseRecordCreateRequest;
+import com.yakmeogeotgae.medication.dto.request.DoseRecordCreateRequest.GivenType;
 import com.yakmeogeotgae.medication.dto.request.MedicineRegisterRequest;
 import com.yakmeogeotgae.medication.dto.request.PrescriptionCreateRequest;
 import com.yakmeogeotgae.medication.dto.request.PrescriptionEndRequest;
+import com.yakmeogeotgae.medication.dto.response.DoseResponse;
 import com.yakmeogeotgae.medication.dto.response.MedicineResponse;
 import com.yakmeogeotgae.medication.dto.response.PrescriptionResponse;
 import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest;
@@ -30,6 +33,7 @@ import com.yakmeogeotgae.shared.E2ETest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
@@ -57,10 +61,8 @@ class FamilyJourneyE2ETest {
         requests = new E2ERequests(port, objectMapper);
     }
 
-    @Covers({"96:AC-6", "15:AC-1", "58:AC-1", "59:AC-1", "60:AC-1", "61:AC-1", "61:AC-3", "61:AC-5", "107:AC-1",
-        "121:AC-1", "123:AC-1"})
     @Test
-    void 초대받아_참여한_회원이_약을_등록하면_가족장이_반려동물에게_걸고_초대받은_회원이_종료한다() {
+    void 초대받아_참여한_회원이_약을_등록하면_가족장이_반려동물에게_걸고_초대받은_회원이_먹임을_기록하고_처방을_종료한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나").accessToken();
 
         var create = new FamilyCreateRequest("우리 가족");
@@ -114,24 +116,40 @@ class FamilyJourneyE2ETest {
         var apoquelId = dataOf(objectMapper, registeredMedicine, MedicineResponse.class).id();
 
         var prescriptionsPath = petsPath + "/" + boriId + "/prescriptions";
-        var everyMorning = new PrescriptionCreateRequest(
+        var doseTime = doseTimeRecordableNow();
+        var everyDay = new PrescriptionCreateRequest(
             apoquelId,
             RepeatType.DAILY,
             null,
             null,
             null,
-            List.of(new PrescriptionCreateRequest.DoseTime(LocalTime.of(8, 0), BigDecimal.ONE)),
-            LocalDate.now().plusDays(1),
+            List.of(new PrescriptionCreateRequest.DoseTime(doseTime, BigDecimal.ONE)),
+            LocalDate.now(),
             null
         );
         var prescribed = requests
-            .send(HttpMethod.POST, prescriptionsPath, leader, requests.json(everyMorning), 201);
+            .send(HttpMethod.POST, prescriptionsPath, leader, requests.json(everyDay), 201);
         assertThat(new JsonContent(prescribed))
             .hasPathSatisfying("$.data.petId", v -> v.assertThat().isEqualTo(boriId.intValue()))
             .hasPathSatisfying("$.data.medicineId", v -> v.assertThat().isEqualTo(apoquelId.intValue()))
             .hasPathSatisfying("$.data.repeatType", v -> v.assertThat().isEqualTo("DAILY"))
-            .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo("08:00"));
+            .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo(doseTime.toString()));
         var prescriptionId = dataOf(objectMapper, prescribed, PrescriptionResponse.class).id();
+
+        var dosesPath = "/v1/families/%s/doses".formatted(familyId);
+        var doses = requests.send(HttpMethod.GET, dosesPath, invitee, null, 200);
+        assertThat(new JsonContent(doses))
+            .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(1))
+            .hasPathSatisfying("$.data[0].petName", v -> v.assertThat().isEqualTo("보리"))
+            .hasPathSatisfying("$.data[0].progressStatus", v -> v.assertThat().isEqualTo("PENDING"));
+        var doseId = dataOf(objectMapper, doses, DoseResponse[].class)[0].id();
+
+        var give = new DoseRecordCreateRequest(GivenType.GIVEN);
+        requests.send(HttpMethod.POST, dosesPath + "/" + doseId + "/record", invitee, requests.json(give), 201);
+        var dosesAfterGiven = requests.send(HttpMethod.GET, dosesPath, leader, null, 200);
+        assertThat(new JsonContent(dosesAfterGiven))
+            .hasPathSatisfying("$.data[0].progressStatus", v -> v.assertThat().isEqualTo("GIVEN"))
+            .hasPathSatisfying("$.data[0].record.recorder.nickname", v -> v.assertThat().isEqualTo("콩이 형"));
 
         var endedPrescriptionsPath = petsPath + "/" + boriId + "/ended-prescriptions";
         var end = new PrescriptionEndRequest(prescriptionId);
@@ -183,6 +201,14 @@ class FamilyJourneyE2ETest {
         assertThat(new JsonContent(afterConfirm)).extractingPath("$.data")
             .asArray()
             .isEmpty();
+    }
+
+    /** 처방을 건 시각 뒤라 오늘 복용이 생기고, 1시간 안이라 바로 먹임을 기록할 수 있는 시각이다. 23시 59분에는 그런 시각이 없어 이 테스트가 실패한다. */
+    private LocalTime doseTimeRecordableNow() {
+        var now = LocalTime.now().truncatedTo(ChronoUnit.MINUTES);
+        var lastMinute = LocalTime.of(23, 59);
+
+        return now.isBefore(lastMinute.minusMinutes(30)) ? now.plusMinutes(30) : lastMinute;
     }
 
     private SignUpResponse signUp(String providerToken, String socialId, String nickname) {

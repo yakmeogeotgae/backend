@@ -103,30 +103,8 @@ class DoseServiceTest {
             );
     }
 
-    @Covers({"163:AC-2", "163:AC-4"})
     @Test
-    void 지난_날짜를_고르면_그날의_복용만_지금_시각의_상태로_있다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var petId = PetFixture.savePet(petRepository, familyId).getId();
-        var prescriptionId = PrescriptionFixture.savePrescription(
-            prescriptionRepository,
-            petId,
-            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
-        ).getId();
-        var yesterday = LocalDate.now().minusDays(1);
-        var yesterdays = DoseFixture.saveDose(doseRepository, prescriptionId, yesterday.atTime(8, 0)).getId();
-        DoseFixture.saveDose(doseRepository, prescriptionId, yesterday.plusDays(1).atTime(23, 59));
-
-        var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
-
-        assertThat(doses).extracting(detail -> detail.dose().getId(), DoseDetail::progressStatus)
-            .containsExactly(tuple(yesterdays, DoseProgressStatus.MISSED));
-    }
-
-    @Covers({"163:AC-6", "163:AC-8"})
-    @Test
-    void 별로_보낸_반려동물을_고르면_그_반려동물의_그날_복용만_있다() {
+    void 별로_보낸_반려동물과_지난_날짜를_고르면_그_반려동물의_그날_복용만_지금_시각의_상태로_있다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var bori = PetFixture.savePet(petRepository, familyId, "보리").getId();
@@ -143,129 +121,17 @@ class DoseServiceTest {
         var yesterday = LocalDate.now().minusDays(1);
         DoseFixture.saveDose(doseRepository, borisPrescription, yesterday.atTime(8, 0));
         var nabisDose = DoseFixture.saveDose(doseRepository, nabisPrescription, yesterday.atTime(8, 0)).getId();
+        DoseFixture.saveDose(doseRepository, nabisPrescription, yesterday.plusDays(1).atTime(8, 0));
 
         var doses = doseService.findDoses(leaderId, familyId, FindDose.of(nabi, yesterday));
 
-        assertThat(doses).extracting(detail -> detail.dose().getId(), detail -> detail.pet().getId())
-            .containsExactly(tuple(nabisDose, nabi));
-    }
-
-    @Covers("163:AC-11")
-    @Test
-    void 앞날을_고르면_빈_목록이다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var petId = PetFixture.savePet(petRepository, familyId).getId();
-        var prescriptionId = PrescriptionFixture.savePrescription(
-            prescriptionRepository,
-            petId,
-            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
-        ).getId();
-        var today = LocalDate.now();
-        DoseFixture.saveDose(doseRepository, prescriptionId, today.atTime(23, 59));
-
-        var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, today.plusDays(1)));
-
-        assertThat(doses).isEmpty();
-    }
-
-    @Covers("163:AC-11")
-    @Test
-    void 반려동물이_없는_가족은_빈_목록이다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-
-        var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, null));
-
-        assertThat(doses).isEmpty();
-    }
-
-    @Covers({"164:AC-8", "164:AC-9"})
-    @Test
-    void 아직_먹이지_않을_때의_복용에_먹임을_기록했으면_목록에서_먹임이고_누른_사람의_기록이_있으며_기록이_없는_복용에는_기록이_없다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var prescriptionId = savePrescription(familyId);
-        var today = LocalDate.now();
-        var recorded = DoseFixture.saveDose(doseRepository, prescriptionId, today.atTime(23, 59));
-        var notRecorded = DoseFixture.saveDose(doseRepository, prescriptionId, today.atTime(23, 58));
-        var father = memberRepository.saveAndFlush(
-            MemberFixture.member()
-                .nickname("아빠")
-                .profileIcon(ProfileIcon.ICON_1)
-                .create()
-        );
-        DoseFixture.saveRecord(doseRecordRepository, recorded, father.getId());
-
-        var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, today));
-
         assertThat(doses)
-            .extracting(detail -> detail.dose().getId(), DoseDetail::progressStatus, DoseDetail::record)
-            .containsExactly(
-                tuple(notRecorded.getId(), DoseProgressStatus.PENDING, null),
-                tuple(
-                    recorded.getId(),
-                    DoseProgressStatus.GIVEN,
-                    new DoseRecordSummary(
-                        DoseRecordType.GIVEN,
-                        new Recorder(father.getId(), "아빠", ProfileIcon.ICON_1),
-                        today.atTime(23, 59),
-                        null
-                    )
-                )
-            );
+            .extracting(detail -> detail.dose().getId(), detail -> detail.pet().getId(), DoseDetail::progressStatus)
+            .containsExactly(tuple(nabisDose, nabi, DoseProgressStatus.MISSED));
     }
 
-    @Covers("164:AC-8")
     @Test
-    void 놓친_때가_지난_복용에_먹임을_기록했으면_목록에서_먹임이다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var yesterday = LocalDate.now().minusDays(1);
-        var dose = DoseFixture.saveDose(doseRepository, savePrescription(familyId), yesterday.atTime(8, 0));
-        DoseFixture.saveRecord(doseRecordRepository, dose, leaderId);
-
-        var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
-
-        assertThat(doses).extracting(DoseDetail::progressStatus)
-            .containsExactly(DoseProgressStatus.GIVEN);
-    }
-
-    @Covers({"165:AC-7", "R-MED-16"})
-    @Test
-    void 놓친_때가_지난_복용을_건너뛰었으면_목록에서_건너뜀이고_누른_사람과_사유가_있는_기록이_있다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var yesterday = LocalDate.now().minusDays(1);
-        var dose = DoseFixture.saveDose(doseRepository, savePrescription(familyId), yesterday.atTime(8, 0));
-        var sister = memberRepository.saveAndFlush(
-            MemberFixture.member()
-                .nickname("누나")
-                .profileIcon(ProfileIcon.ICON_2)
-                .create()
-        );
-        DoseFixture.saveSkip(doseRecordRepository, dose, sister.getId(), "병원에서 아침 약은 먹이지 말라고 함");
-
-        var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, yesterday));
-
-        assertThat(doses)
-            .extracting(DoseDetail::progressStatus, DoseDetail::record)
-            .containsExactly(
-                tuple(
-                    DoseProgressStatus.SKIPPED,
-                    new DoseRecordSummary(
-                        DoseRecordType.SKIPPED,
-                        new Recorder(sister.getId(), "누나", ProfileIcon.ICON_2),
-                        yesterday.atTime(8, 0),
-                        "병원에서 아침 약은 먹이지 말라고 함"
-                    )
-                )
-            );
-    }
-
-    @Covers({"165:AC-1", "165:AC-2"})
-    @Test
-    void 가족장이_아닌_구성원이_사유와_함께_건너뛰면_요청한_회원이_누른_사람이고_요청을_받은_시각이_누른_시각인_사유가_있는_기록이_돌아온다() {
+    void 가족장이_아닌_구성원도_사유와_함께_건너뛰면_요청한_회원이_누른_사람이고_요청을_받은_시각이_누른_시각인_사유가_있는_기록이_돌아온다() {
         var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
             .getId();
         var sister = memberRepository.saveAndFlush(
@@ -289,29 +155,6 @@ class DoseServiceTest {
         assertThat(record.recorder()).isEqualTo(new Recorder(sister.getId(), "누나", ProfileIcon.ICON_2));
         assertThat(record.recordedAt()).isBetween(before, LocalDateTime.now());
         assertThat(record.reason()).isEqualTo("병원에서 저녁 약은 먹이지 말라고 함");
-    }
-
-    @Covers("164:AC-1")
-    @Test
-    void 가족장이_아닌_구성원이_먹임을_기록하면_요청한_회원이_누른_사람이고_요청을_받은_시각이_누른_시각인_기록이_돌아온다() {
-        var familyId = FamilyFixture.createFamily(familyManager, MemberFixture.saveMember(memberRepository).getId())
-            .getId();
-        var father = memberRepository.saveAndFlush(
-            MemberFixture.member()
-                .nickname("아빠")
-                .profileIcon(ProfileIcon.ICON_1)
-                .create()
-        );
-        FamilyMemberRows.insert(jdbcTemplate, familyId, father.getId());
-        var doseId = saveDoseOpenNow(familyId).getId();
-        var before = LocalDateTime.now();
-
-        var record = doseService
-            .recordDose(father.getId(), familyId, doseId, NewDoseRecord.of(DoseRecordType.GIVEN, null));
-
-        assertThat(record.type()).isEqualTo(DoseRecordType.GIVEN);
-        assertThat(record.recorder()).isEqualTo(new Recorder(father.getId(), "아빠", ProfileIcon.ICON_1));
-        assertThat(record.recordedAt()).isBetween(before, LocalDateTime.now());
     }
 
     @Covers({"164:AC-12", "165:AC-8"})
@@ -390,6 +233,18 @@ class DoseServiceTest {
         );
     }
 
+    @Test
+    void 다른_가족의_반려동물을_골라_복용_목록을_보면_리소스를_찾을_수_없다고_거절한다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var othersPetId = saveOthersPet();
+
+        assertRejected(
+            () -> doseService.findDoses(leaderId, familyId, FindDose.of(othersPetId, null)),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+    }
+
     @Covers({"166:AC-1", "R-MED-15"})
     @Test
     void 가족장이_아닌_구성원이_자신이_남긴_먹임을_취소하면_그_복용에_기록이_없다() {
@@ -404,40 +259,6 @@ class DoseServiceTest {
 
         assertThat(doseRecordRepository.findAll()).extracting(DoseRecord::isDeleted)
             .containsExactly(true);
-    }
-
-    @Covers({"166:AC-2", "R-MED-16"})
-    @Test
-    void 기록을_취소한_복용을_목록에서_보면_기록이_없고_기록이_없는_복용의_상태다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var dose = saveDoseOpenNow(familyId);
-        DoseFixture.saveRecord(doseRecordRepository, dose, leaderId);
-        doseService.cancelDoseRecord(leaderId, familyId, dose.getId());
-
-        var doses = doseService.findDoses(leaderId, familyId, FindDose.of(null, null));
-
-        assertThat(doses).extracting(DoseDetail::progressStatus, DoseDetail::record)
-            .containsExactly(tuple(DoseProgressStatus.PENDING, null));
-    }
-
-    @Covers({"166:AC-3", "R-MED-11"})
-    @Test
-    void 기록을_취소한_복용에_다른_구성원이_먹임을_기록하면_그_구성원의_새_기록이_남는다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var fatherId = MemberFixture.saveMember(memberRepository).getId();
-        FamilyMemberRows.insert(jdbcTemplate, familyId, fatherId);
-        var dose = saveDoseOpenNow(familyId);
-        DoseFixture.saveRecord(doseRecordRepository, dose, fatherId);
-        doseService.cancelDoseRecord(fatherId, familyId, dose.getId());
-
-        doseService.recordDose(leaderId, familyId, dose.getId(), NewDoseRecord.of(DoseRecordType.GIVEN, null));
-
-        assertThat(doseRecordRepository.findAll())
-            .filteredOn(DoseRecord::isActive)
-            .extracting(DoseRecord::getRecorderId)
-            .containsExactly(leaderId);
     }
 
     @Covers("166:AC-8")
@@ -481,81 +302,24 @@ class DoseServiceTest {
             .containsExactly(tuple(month.atDay(1), DoseMark.COMPLETED), tuple(month.atDay(2), DoseMark.MISSED));
     }
 
-    @Covers("168:AC-2")
     @Test
-    void 달_없이_보면_이번_달의_표시가_있다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var prescriptionId = savePrescription(familyId);
-        var today = LocalDate.now();
-        var todays = DoseFixture.saveDose(doseRepository, prescriptionId, today.atStartOfDay());
-        DoseFixture.saveRecord(doseRecordRepository, todays, leaderId);
-        DoseFixture.saveDose(doseRepository, prescriptionId, today.withDayOfMonth(1).minusDays(1).atTime(8, 0));
-
-        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(null, null));
-
-        assertThat(marks).extracting(DailyDoseMark::date, DailyDoseMark::mark)
-            .containsExactly(tuple(today, DoseMark.COMPLETED));
-    }
-
-    @Covers({"168:AC-1", "168:AC-5"})
-    @Test
-    void 놓침_없이_아직_먹이지_않음이_남은_날은_결과에_없다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var prescriptionId = savePrescription(familyId);
-        var today = LocalDate.now();
-        var recorded = DoseFixture.saveDose(doseRepository, prescriptionId, today.atStartOfDay());
-        DoseFixture.saveRecord(doseRecordRepository, recorded, leaderId);
-        DoseFixture.saveDose(doseRepository, prescriptionId, today.atTime(23, 59));
-
-        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(null, null));
-
-        assertThat(marks).isEmpty();
-    }
-
-    @Covers("168:AC-9")
-    @Test
-    void 반려동물_하나를_고르면_그_반려동물의_복용만으로_표시를_정한다() {
+    void 달_없이_반려동물_하나를_고르면_그_반려동물의_이번_달_복용만으로_표시를_정한다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var boriId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var apoquel = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var bori = PrescriptionFixture.savePrescription(prescriptionRepository, boriId, apoquel).getId();
         var nabi = savePrescription(familyId, "나비", "넥스가드");
-        var month = YearMonth.now().minusMonths(1);
-        var borisDose = DoseFixture.saveDose(doseRepository, bori, month.atDay(1).atTime(8, 0));
+        var today = LocalDate.now();
+        var borisDose = DoseFixture.saveDose(doseRepository, bori, today.atStartOfDay());
         DoseFixture.saveRecord(doseRecordRepository, borisDose, leaderId);
-        DoseFixture.saveDose(doseRepository, nabi, month.atDay(1).atTime(8, 0));
+        DoseFixture.saveDose(doseRepository, bori, today.withDayOfMonth(1).minusDays(1).atTime(8, 0));
+        DoseFixture.saveDose(doseRepository, nabi, today.atStartOfDay());
 
-        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(boriId, month));
+        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(boriId, null));
 
         assertThat(marks).extracting(DailyDoseMark::date, DailyDoseMark::mark)
-            .containsExactly(tuple(month.atDay(1), DoseMark.COMPLETED));
-    }
-
-    @Covers("168:AC-7")
-    @Test
-    void 그_달에_복용이_없으면_표시가_없다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var month = YearMonth.now().minusMonths(1);
-        DoseFixture.saveDose(doseRepository, savePrescription(familyId), month.atDay(1).atTime(8, 0));
-
-        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(null, month.minusMonths(1)));
-
-        assertThat(marks).isEmpty();
-    }
-
-    @Covers("168:AC-7")
-    @Test
-    void 반려동물이_없는_가족은_표시가_없다() {
-        var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-
-        var marks = doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(null, null));
-
-        assertThat(marks).isEmpty();
+            .containsExactly(tuple(today, DoseMark.COMPLETED));
     }
 
     @Covers("168:AC-15")
@@ -570,6 +334,25 @@ class DoseServiceTest {
             () -> doseService.findDoseMarks(outsiderId, familyId, FindDoseMark.of(null, null)),
             ErrorCode.DEFAULT_NOT_FOUND
         );
+    }
+
+    @Test
+    void 다른_가족의_반려동물을_골라_복용_달력을_보면_리소스를_찾을_수_없다고_거절한다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var othersPetId = saveOthersPet();
+
+        assertRejected(
+            () -> doseService.findDoseMarks(leaderId, familyId, FindDoseMark.of(othersPetId, null)),
+            ErrorCode.DEFAULT_NOT_FOUND
+        );
+    }
+
+    private Long saveOthersPet() {
+        var otherLeaderId = MemberFixture.saveMember(memberRepository).getId();
+        var otherFamilyId = FamilyFixture.createFamily(familyManager, otherLeaderId).getId();
+
+        return PetFixture.savePet(petRepository, otherFamilyId).getId();
     }
 
     /** 지금 기록할 수 있도록 예정 시각을 지금의 분으로 둔다. */

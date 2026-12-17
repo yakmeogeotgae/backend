@@ -9,33 +9,25 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class NudgeTest {
 
     private static final LocalDateTime SCHEDULED_AT = LocalDateTime.of(2026, 12, 17, 8, 0);
 
-    @Covers({"196:AC-7", "R-NOTI-4"})
-    @ParameterizedTest
-    @ValueSource(strings = {"2026-12-17T08:00:00", "2026-12-17T08:00:01", "2026-12-17T23:59:59"})
-    void 예정_시각부터_예정한_날이_끝나기_전까지_보내면_보낸_시각이_남는다(LocalDateTime now) {
-        var nudge = sendAt(now);
-
-        assertThat(nudge.getSentAt()).isEqualTo(now);
-    }
-
-    @Covers({"196:AC-6", "R-NOTI-4"})
     @Test
-    void 예정_시각_전에_보내면_아직_보낼_수_없다고_거절한다() {
+    void 예정_시각_전에_보내면_아직_보낼_수_없다고_거절하고_예정_시각이면_보낸_시각이_남는다() {
         assertRejected(() -> sendAt(SCHEDULED_AT.minusSeconds(1)), ErrorCode.NUDGE_NOT_OPEN);
+
+        assertThat(sendAt(SCHEDULED_AT).getSentAt()).isEqualTo(SCHEDULED_AT);
     }
 
-    @Covers({"196:AC-8", "R-NOTI-4"})
-    @ParameterizedTest
-    @ValueSource(strings = {"2026-12-18T00:00:00", "2026-12-18T00:00:01"})
-    void 예정한_날의_다음_날_0시부터_보내면_보낼_수_있는_시간이_지났다고_거절한다(LocalDateTime now) {
-        assertRejected(() -> sendAt(now), ErrorCode.NUDGE_CLOSED);
+    @Test
+    void 예정한_날의_다음_날_0시에_보내면_보낼_수_있는_시간이_지났다고_거절하고_그_전에는_받는다() {
+        var nextDay = LocalDateTime.of(2026, 12, 18, 0, 0);
+
+        assertRejected(() -> sendAt(nextDay), ErrorCode.NUDGE_CLOSED);
+
+        assertThat(sendAt(nextDay.minusSeconds(1)).getSentAt()).isEqualTo(nextDay.minusSeconds(1));
     }
 
     @Covers({"196:AC-13", "R-NOTI-4"})

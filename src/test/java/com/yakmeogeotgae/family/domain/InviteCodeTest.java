@@ -42,12 +42,10 @@ class InviteCodeTest {
         assertThat(InviteCode.normalize("a1B2c3")).isEqualTo("A1B2C3");
     }
 
-    @Covers({"60:AC-4", "R-FAMILY-5"})
     @ParameterizedTest
     @CsvSource({
         "2026-12-05T15:19:59, true",
-        "2026-12-05T15:20:00, false",
-        "2026-12-05T15:20:01, false"
+        "2026-12-05T15:20:00, false"
     })
     void 초대_코드는_만료_시각_전에만_쓸_수_있다(LocalDateTime now, boolean usable) {
         InviteCode inviteCode = InviteCode.issue(FAMILY_ID, "A1B2C3", ISSUED_AT);

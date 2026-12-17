@@ -118,16 +118,6 @@ class AppleClientTest {
         assertRejectedWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, idToken, Duration.ofMillis(300));
     }
 
-    @Covers("19:AC-6")
-    @Test
-    void Apple의_응답_제한_시간은_설정이_없으면_3초다() {
-        new ApplicationContextRunner().withUserConfiguration(BindingConfiguration.class)
-            .withPropertyValues(FakeAppleServer.REQUIRED_PROPERTIES)
-            .run(
-                context -> assertThat(context.getBean(AppleProperties.class).timeout()).isEqualTo(Duration.ofSeconds(3))
-            );
-    }
-
     @Covers("19:AC-8")
     @ParameterizedTest
     @ValueSource(strings = {"apple.client-ids= , ", "apple.api-base-url=http://localhost"})

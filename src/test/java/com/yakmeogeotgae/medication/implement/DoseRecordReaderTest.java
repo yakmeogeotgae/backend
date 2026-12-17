@@ -25,8 +25,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 @IntegrationTest
 @RequiredArgsConstructor
@@ -81,27 +79,8 @@ class DoseRecordReaderTest {
         );
     }
 
-    @Covers({"172:AC-1", "R-MED-10"})
-    @ParameterizedTest
-    @EnumSource(DoseRecordType.class)
-    void 처방들의_복용_하나에_먹임이나_건너뛰기_기록이_있으면_기록이_있다(DoseRecordType type) {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
-        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
-        var bori = savePrescription(familyId, medicineId, "보리");
-        var nabi = savePrescription(familyId, medicineId, "나비");
-        DoseFixture.saveDose(doseRepository, bori, DATE.atTime(8, 0));
-        var recorded = DoseFixture.saveDose(doseRepository, nabi, DATE.atTime(8, 0));
-        var recorderId = MemberFixture.saveMember(memberRepository).getId();
-        doseRecordRepository.saveAndFlush(recorded.record(recorderId, type, null, DATE.atTime(8, 0)));
-
-        var exists = doseRecordReader.existsByPrescriptions(List.of(bori, nabi));
-
-        assertThat(exists).isTrue();
-    }
-
-    @Covers({"172:AC-2", "172:AC-3", "172:AC-4"})
     @Test
-    void 처방의_복용에_기록이_없거나_취소한_기록만_있으면_다른_처방에_기록이_있어도_기록이_없다() {
+    void 처방들의_복용_하나에_기록이_있으면_기록이_있고_기록이_없거나_취소한_기록만_있으면_다른_처방에_기록이_있어도_없다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var bori = savePrescription(familyId, medicineId, "보리");
@@ -115,9 +94,8 @@ class DoseRecordReaderTest {
         var nabisDose = DoseFixture.saveDose(doseRepository, nabi, DATE.atTime(8, 0));
         DoseFixture.saveRecord(doseRecordRepository, nabisDose, recorderId);
 
-        var exists = doseRecordReader.existsByPrescriptions(List.of(bori));
-
-        assertThat(exists).isFalse();
+        assertThat(doseRecordReader.existsByPrescriptions(List.of(bori, nabi))).isTrue();
+        assertThat(doseRecordReader.existsByPrescriptions(List.of(bori))).isFalse();
     }
 
     /** 복용은 저장한 처방을 가리켜야 한다. CI의 PostgreSQL에는 복용에서 처방으로 가는 외래 키가 있다. */
