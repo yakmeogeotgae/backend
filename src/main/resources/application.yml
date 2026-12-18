@@ -39,6 +39,24 @@ springdoc:
     enabled: ${API_DOCS_ENABLED:false}
   swagger-ui:
     enabled: ${API_DOCS_ENABLED:false}
+# 밖에서 부르는 서버 상태 확인(/actuator/health)만 연다. 서버가 답하고 DB에 연결되면 UP이다.
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      access: read-only
+      probes:
+        enabled: false
+  health:
+    defaults:
+      enabled: false
+    db:
+      enabled: true
 # 요청의 추적 id를 로그마다 보인다. 요청이 아닌 곳(시작, 스케줄 작업)의 로그에는 SYSTEM이 보인다.
 logging:
   pattern:
