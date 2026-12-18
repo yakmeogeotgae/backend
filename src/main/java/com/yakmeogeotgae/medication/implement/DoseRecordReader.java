@@ -35,7 +35,7 @@ public class DoseRecordReader {
     }
 
     public DoseRecordSummary findSummary(DoseRecord doseRecord) {
-        Member recorder = memberReader.findForRecords(List.of(doseRecord.getRecorderId()))
+        Member recorder = memberReader.findIncludingWithdrawn(List.of(doseRecord.getRecorderId()))
             .getFirst();
 
         return DoseRecordSummary.of(doseRecord, recorder);
@@ -48,7 +48,7 @@ public class DoseRecordReader {
             .map(DoseRecord::getRecorderId)
             .distinct()
             .toList();
-        Map<Long, Member> recorders = memberReader.findForRecords(recorderIds)
+        Map<Long, Member> recorders = memberReader.findIncludingWithdrawn(recorderIds)
             .stream()
             .collect(Collectors.toMap(Member::getId, Function.identity()));
 

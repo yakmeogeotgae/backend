@@ -58,11 +58,11 @@ class InviteCodeReaderTest {
         saveInviteCode(familyId, CODE, LocalDateTime.now());
         saveInviteCode(expiredFamilyId, EXPIRED_CODE, LocalDateTime.now().minusHours(25));
 
-        assertThat(inviteCodeReader.findForJoin(familyId, "a1b2c3")).get()
+        assertThat(inviteCodeReader.findUsableByFamily(familyId, "a1b2c3")).get()
             .extracting(InviteCode::getFamilyId)
             .isEqualTo(familyId);
-        assertThat(inviteCodeReader.findForJoin(expiredFamilyId, EXPIRED_CODE)).isEmpty();
-        assertThat(inviteCodeReader.findForJoin(expiredFamilyId, CODE)).isEmpty();
+        assertThat(inviteCodeReader.findUsableByFamily(expiredFamilyId, EXPIRED_CODE)).isEmpty();
+        assertThat(inviteCodeReader.findUsableByFamily(expiredFamilyId, CODE)).isEmpty();
     }
 
     @Test

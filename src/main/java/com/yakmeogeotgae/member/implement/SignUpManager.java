@@ -19,7 +19,7 @@ public class SignUpManager {
 
     @Transactional
     public TokenResponse signUp(Member newMember, SocialIdentity identity) {
-        socialAccountManager.rejectSignedUp(identity);
+        socialAccountManager.validateNotSignedUp(identity);
 
         Member member = memberManager.append(newMember);
         socialAccountManager.append(member.getId(), identity);

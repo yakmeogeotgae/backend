@@ -37,7 +37,7 @@ public class DoseService {
 
         familyValidator.validateMember(familyId, memberId);
 
-        List<Pet> pets = petReader.findForRecords(familyId, findDose.petId());
+        List<Pet> pets = petReader.findSelected(familyId, findDose.petId());
 
         return doseDetailReader.findOn(pets, date, now);
     }
@@ -48,7 +48,7 @@ public class DoseService {
 
         familyValidator.validateMember(familyId, memberId);
 
-        List<Pet> pets = petReader.findForRecords(familyId, findDoseMark.petId());
+        List<Pet> pets = petReader.findSelected(familyId, findDoseMark.petId());
 
         return doseReader.findMarksIn(pets, month, now);
     }

@@ -116,9 +116,9 @@ class PrescriptionReaderTest {
         );
         var nabis = PrescriptionFixture.savePrescription(prescriptionRepository, nabi, medicineId).getId();
 
-        assertThat(prescriptionReader.findOfPet(bori, active).getId()).isEqualTo(active);
+        assertThat(prescriptionReader.findInPet(bori, active).getId()).isEqualTo(active);
         for (Long prescriptionId : List.of(deleted, nabis)) {
-            assertRejected(() -> prescriptionReader.findOfPet(bori, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
+            assertRejected(() -> prescriptionReader.findInPet(bori, prescriptionId), ErrorCode.DEFAULT_NOT_FOUND);
         }
     }
 

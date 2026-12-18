@@ -169,7 +169,6 @@ class PetReaderTest {
         }
     }
 
-    @Covers({"163:AC-7", "168:AC-10"})
     @Test
     void 기록을_볼_반려동물을_고르지_않으면_가족과_함께_있는_반려동물만_있다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
@@ -185,7 +184,7 @@ class PetReaderTest {
                 .inStar()
         );
 
-        var pets = petReader.findForRecords(familyId, null);
+        var pets = petReader.findSelected(familyId, null);
 
         assertThat(pets).extracting(Pet::getId)
             .containsExactly(bori.getId());
@@ -217,10 +216,10 @@ class PetReaderTest {
                 .name("콩이")
         ).getId();
 
-        assertThat(petReader.findForRecords(familyId, inStar)).extracting(Pet::getId)
+        assertThat(petReader.findSelected(familyId, inStar)).extracting(Pet::getId)
             .containsExactly(inStar);
         for (Long petId : List.of(deleted, others)) {
-            assertRejected(() -> petReader.findForRecords(familyId, petId), ErrorCode.DEFAULT_NOT_FOUND);
+            assertRejected(() -> petReader.findSelected(familyId, petId), ErrorCode.DEFAULT_NOT_FOUND);
         }
     }
 

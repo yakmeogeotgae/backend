@@ -16,7 +16,7 @@ public class SocialAccountManager {
 
     private final SocialAccountRepository socialAccountRepository;
 
-    public void rejectSignedUp(SocialIdentity identity) {
+    public void validateNotSignedUp(SocialIdentity identity) {
         if (socialAccountRepository.existsByProviderAndSocialId(
             identity.provider(),
             identity.socialId()

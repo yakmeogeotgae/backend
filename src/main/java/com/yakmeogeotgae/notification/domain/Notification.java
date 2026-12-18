@@ -77,7 +77,7 @@ public record Notification(
         Long doseId
     ) {
         String title = "%s · %s".formatted(familyName, senderNickname);
-        String body = phrase.textFor(petName);
+        String body = phrase.fill(petName);
 
         return new Notification(title, body, NotificationType.NUDGE, familyId, scheduledAt, doseId);
     }

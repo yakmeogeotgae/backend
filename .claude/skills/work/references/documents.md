@@ -6,7 +6,7 @@
 2. 답이 없으면 spec을 쓸 수 없는 질문을 모아 한 번에 묻는다. 세부 케이스는 `docs/guide/documents.md`의 "spec"을 따른다.
 3. 초안을 한 번에 쓴다: domain(바뀔 때) → ADR(필요할 때) → spec → plan
    - spec의 `API`를 쓰기 전에 `.claude/rules/api-design.md`를 Read 도구로 읽는다. 기억이나 앞 대화에 기대면 어긋난 spec이 승인에 올라간다.
-   - plan의 구조 스케치를 쓰기 전에 `docs/architecture.md`의 "계층의 책임"과 "트랜잭션", `.claude/rules/conventions.md`의 "서비스와 구현 계층"을 Read 도구로 읽는다.
+   - plan의 구조 스케치를 쓰기 전에 `docs/architecture.md`의 "계층의 책임"과 "트랜잭션", `.claude/rules/conventions.md`의 "이름", "클래스의 이름", "서비스와 구현 계층", "DTO"를 Read 도구로 읽는다.
    - 위 파일이 이미 이 대화에 들어와 있으면 다시 읽지 않는다. Bash로 읽으면 자동으로 들어오는 규칙과 겹쳐 두 번 실린다.
    - 마이그레이션이 필요하면 버전을 `TZ=Asia/Seoul date +%Y%m%d%H%M`으로 구해 `데이터 변경`에 적는다(`.claude/rules/conventions.md`의 "마이그레이션").
 4. 스스로 확인한다.

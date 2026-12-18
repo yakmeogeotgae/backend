@@ -23,13 +23,12 @@ class SocialAccountManagerTest {
     private final SocialAccountRepository socialAccountRepository;
     private final MemberRepository memberRepository;
 
-    @Covers({"15:AC-14", "R-AUTH-1"})
     @Test
     void 이미_가입한_소셜_계정은_가입_확인에서_거절한다() {
         var identity = new SocialIdentity(SocialProvider.KAKAO, "1001");
         socialAccountManager.append(MemberFixture.saveMember(memberRepository).getId(), identity);
 
-        assertThatThrownBy(() -> socialAccountManager.rejectSignedUp(identity))
+        assertThatThrownBy(() -> socialAccountManager.validateNotSignedUp(identity))
             .isInstanceOfSatisfying(
                 CustomException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.MEMBER_ALREADY_SIGNED_UP)

@@ -58,10 +58,8 @@ public class Family extends BaseEntity {
     }
 
     /**
-     * @param nextLeaderId
-     *            다음 가족장의 회원 ID. 고르지 않았으면 {@code null}이다.
-     * @param members
-     *            이 가족의 구성원 전부. 탈퇴하는 구성원도 담는다.
+     * @param nextLeaderId 다음 가족장의 회원 ID. 고르지 않았으면 {@code null}이다.
+     * @param members 이 가족의 구성원 전부. 탈퇴하는 구성원도 담는다.
      */
     public void leave(Long memberId, Long nextLeaderId, List<FamilyMember> members, LocalDateTime now) {
         List<Long> otherMemberIds = members.stream()

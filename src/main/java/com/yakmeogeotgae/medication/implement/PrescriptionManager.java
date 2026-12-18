@@ -45,7 +45,7 @@ public class PrescriptionManager {
         );
         List<DoseTime> doseTimes = toDoseTimes(newPrescription.doseTimes());
 
-        rejectAlreadyActive(petId, medicine.getId());
+        validateNotActive(petId, medicine.getId());
         LocalDateTime now = LocalDateTime.now();
 
         Prescription prescription = prescriptionRepository.save(
@@ -87,7 +87,7 @@ public class PrescriptionManager {
 
     @Transactional
     public void delete(Long petId, Long prescriptionId) {
-        Prescription prescription = prescriptionReader.findOfPet(petId, prescriptionId);
+        Prescription prescription = prescriptionReader.findInPet(petId, prescriptionId);
         boolean recorded = doseRecordReader.existsByPrescriptions(List.of(prescription.getId()));
         LocalDateTime now = LocalDateTime.now();
 
@@ -111,12 +111,12 @@ public class PrescriptionManager {
     @Transactional
     public void reactivate(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findEnded(petId, prescriptionId);
-        rejectAlreadyActive(petId, prescription.getMedicineId());
+        validateNotActive(petId, prescription.getMedicineId());
 
         prescription.reactivate(LocalDate.now());
     }
 
-    private void rejectAlreadyActive(Long petId, Long medicineId) {
+    private void validateNotActive(Long petId, Long medicineId) {
         boolean alreadyActive = prescriptionRepository.existsByPetIdAndMedicineIdAndProgressStatusAndStatus(
             petId,
             medicineId,

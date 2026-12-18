@@ -9,12 +9,12 @@ public record SignUpConsent(
 ) {
 
     public SignUpConsent {
-        require(termsAgreed, "termsAgreed", "이용약관에 동의해야 합니다.");
-        require(privacyAgreed, "privacyAgreed", "개인정보 수집에 동의해야 합니다.");
-        require(ageConfirmed, "ageConfirmed", "만 14세 이상임을 확인해야 합니다.");
+        validateAgreed(termsAgreed, "termsAgreed", "이용약관에 동의해야 합니다.");
+        validateAgreed(privacyAgreed, "privacyAgreed", "개인정보 수집에 동의해야 합니다.");
+        validateAgreed(ageConfirmed, "ageConfirmed", "만 14세 이상임을 확인해야 합니다.");
     }
 
-    private static void require(boolean agreed, String field, String reason) {
+    private static void validateAgreed(boolean agreed, String field, String reason) {
         if (!agreed) {
             throw CustomException.validation(field, reason);
         }

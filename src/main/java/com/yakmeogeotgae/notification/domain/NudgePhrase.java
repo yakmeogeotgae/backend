@@ -13,7 +13,7 @@ public enum NudgePhrase {
     private final String template;
 
     /** 반려동물의 이름이 없는 문구는 이름을 쓰지 않는다. */
-    public String textFor(String petName) {
+    public String fill(String petName) {
         return template.formatted(petName);
     }
 

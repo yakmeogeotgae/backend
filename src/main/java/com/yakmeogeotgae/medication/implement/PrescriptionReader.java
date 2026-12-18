@@ -26,7 +26,7 @@ public class PrescriptionReader {
     private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
     private final MedicineReader medicineReader;
 
-    public Prescription findOfPet(Long petId, Long prescriptionId) {
+    public Prescription findInPet(Long petId, Long prescriptionId) {
         return prescriptionRepository.findByIdAndPetIdAndStatus(prescriptionId, petId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
