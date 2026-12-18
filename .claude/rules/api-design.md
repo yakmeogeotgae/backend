@@ -33,6 +33,7 @@ paths:
 
 | 상황 | 응답 |
 |---|---|
+| nginx의 요청 횟수 제한에 걸렸다. 서버에 전달하지 않는다 | 429 `DEFAULT_TOO_MANY_REQUESTS` |
 | enum 필드에 상수가 아닌 값이 왔다 | 400 `DEFAULT_VALIDATION_FAILED`와 그 필드의 이름 |
 | 초대 코드 입력 제한에 걸렸다 | 429 `FAMILY_INVITE_ATTEMPT_LIMITED`. 자원이 없어도 같다 |
 | 가족장만 하는 일을 가족장이 아닌 구성원이 요청했다. 구성원이 아닌 회원이면 아래의 404다 | 403 `DEFAULT_FORBIDDEN` |
