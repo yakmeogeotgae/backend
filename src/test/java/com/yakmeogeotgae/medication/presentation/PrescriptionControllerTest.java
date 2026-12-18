@@ -27,7 +27,6 @@ import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -219,14 +218,13 @@ class PrescriptionControllerTest {
 
     private MvcTestResult update(String body) {
         return mvcTester.put()
-            .uri("/v1/families/1/pets/5/prescriptions/10")
+            .uri("/api/v1/families/1/pets/5/prescriptions/10")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
             .exchange();
     }
 
-    @Covers("124:AC-1")
     @Test
     void 처방_목록을_보면_경로의_가족과_반려동물을_넘기고_처방마다_상태와_약이_돌아온다() {
         given(prescriptionService.findPrescriptions(7L, 1L, 5L)).willReturn(
@@ -251,7 +249,7 @@ class PrescriptionControllerTest {
 
         assertThat(
             mvcTester.get()
-                .uri("/v1/families/1/pets/5/prescriptions")
+                .uri("/api/v1/families/1/pets/5/prescriptions")
                 .with(accessTokenOf(tokenIssuer, 7L))
         )
             .apply(print())
@@ -268,11 +266,10 @@ class PrescriptionControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("128:AC-1")
     @Test
     void 처방을_삭제하면_경로의_가족과_반려동물과_처방을_넘기고_빈_데이터가_돌아온다() {
         MvcTestResult result = mvcTester.delete()
-            .uri("/v1/families/1/pets/5/prescriptions/10")
+            .uri("/api/v1/families/1/pets/5/prescriptions/10")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
 
@@ -300,11 +297,10 @@ class PrescriptionControllerTest {
         verify(prescriptionService).endPrescription(7L, 1L, 5L, 10L);
     }
 
-    @Covers("127:AC-1")
     @Test
     void 처방을_다시_활성화하면_경로의_가족과_반려동물과_처방을_넘기고_빈_데이터가_돌아온다() {
         MvcTestResult result = mvcTester.delete()
-            .uri("/v1/families/1/pets/5/ended-prescriptions/10")
+            .uri("/api/v1/families/1/pets/5/ended-prescriptions/10")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
 
@@ -320,7 +316,7 @@ class PrescriptionControllerTest {
 
     private MvcTestResult endPrescription(String body) {
         return mvcTester.post()
-            .uri("/v1/families/1/pets/5/ended-prescriptions")
+            .uri("/api/v1/families/1/pets/5/ended-prescriptions")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
@@ -329,7 +325,7 @@ class PrescriptionControllerTest {
 
     private MvcTestResult prescribe(String body) {
         return mvcTester.post()
-            .uri("/v1/families/1/pets/5/prescriptions")
+            .uri("/api/v1/families/1/pets/5/prescriptions")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)

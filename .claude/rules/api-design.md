@@ -8,9 +8,9 @@ paths:
 클라이언트가 보는 API의 약속이다. 결정의 이유는 ADR-0005에, 컨트롤러와 DTO의 코드 모양은 `.claude/rules/conventions.md`에 있다. 공통 응답, 오류 코드, 전역 예외 처리기의 모양은 `shared/`의 코드가, API 문서의 모양은 `member/presentation/`의 코드가 기준이다.
 
 ## 경로와 메서드
-- 경로는 `/v1`로 시작한다. 서버 상태 확인인 경우에는 `/actuator/health`를 쓰고, 응답을 `ApiResponse`로 감싸지 않는다.
-- 경로는 자원을 가리키는 복수형 명사로 쓰고, 행위는 HTTP 메서드로 나타낸다. 예: `/v1/families/{id}/members`. 이렇게 나타내기 어려운 경우에는 다르게 쓰고 이유를 spec의 `API`에 적는다.
-- 동사가 필요해 보이는 행위는 그 결과로 생기는 자원을 만드는 POST로 나타낸다. 예: 초대 코드를 다시 발급하는 행위는 `POST /v1/families/{id}/invite-code`
+- 경로는 `/api/v1`로 시작한다. 서버 상태 확인인 경우에는 `/actuator/health`를 쓰고, 응답을 `ApiResponse`로 감싸지 않는다.
+- 경로는 자원을 가리키는 복수형 명사로 쓰고, 행위는 HTTP 메서드로 나타낸다. 예: `/api/v1/families/{id}/members`. 이렇게 나타내기 어려운 경우에는 다르게 쓰고 이유를 spec의 `API`에 적는다.
+- 동사가 필요해 보이는 행위는 그 결과로 생기는 자원을 만드는 POST로 나타낸다. 예: 초대 코드를 다시 발급하는 행위는 `POST /api/v1/families/{id}/invite-code`
 
 ## PATCH
 | 보낸 값 | 처리 |
@@ -36,5 +36,5 @@ paths:
 | enum 필드에 상수가 아닌 값이 왔다 | 400 `DEFAULT_VALIDATION_FAILED`와 그 필드의 이름 |
 | 초대 코드 입력 제한에 걸렸다 | 429 `FAMILY_INVITE_ATTEMPT_LIMITED`. 자원이 없어도 같다 |
 | 가족장만 하는 일을 가족장이 아닌 구성원이 요청했다. 구성원이 아닌 회원이면 아래의 404다 | 403 `DEFAULT_FORBIDDEN` |
-| 회원이 볼 수 있는 자원 아래에 많아야 하나 있는 자원을 조회했는데 없다. 예: 초대 코드를 만든 적이 없는 가족의 가족장이 부른 `GET /v1/families/{id}/invite-code` | 200과 `null`인 `data` |
+| 회원이 볼 수 있는 자원 아래에 많아야 하나 있는 자원을 조회했는데 없다. 예: 초대 코드를 만든 적이 없는 가족의 가족장이 부른 `GET /api/v1/families/{id}/invite-code` | 200과 `null`인 `data` |
 | 자원이 없거나, 삭제됐거나, 다른 가족의 자원이다. 구성원이 아닌 회원에게는 그 가족도 다른 가족의 자원이다 | 404 `DEFAULT_NOT_FOUND`. 자원이 있는지를 숨긴다 |

@@ -13,7 +13,6 @@ import com.yakmeogeotgae.auth.dto.request.AuthReissueRequest;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest;
 import com.yakmeogeotgae.member.dto.response.SignUpResponse;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ERequests;
 import com.yakmeogeotgae.shared.E2ETest;
 import lombok.RequiredArgsConstructor;
@@ -47,27 +46,24 @@ class AccountJourneyE2ETest {
         providers.appleAuthorization().confirm(ID_TOKEN, APPLE_MEMBER_ID, CLIENT_ID);
     }
 
-    @Covers({"96:AC-7", "17:AC-1", "17:AC-6", "17:AC-9", "19:AC-1", "19:AC-2", "20:AC-1", "20:AC-3", "20:AC-5",
-        "20:AC-7",
-        "68:AC-1", "R-MEMBER-5"})
     @Test
     void 두_기기에서_쓰던_회원이_한_기기에서_로그아웃하고_탈퇴한_뒤_다시_가입하면_새_회원이_된다() {
         var phone = signUp();
         var login = new AuthLoginRequest(SocialProvider.APPLE, ID_TOKEN);
-        var loggedIn = requests.send(HttpMethod.POST, "/v1/auth/login", null, requests.json(login), 200);
+        var loggedIn = requests.send(HttpMethod.POST, "/api/v1/auth/login", null, requests.json(login), 200);
         var tablet = dataOf(objectMapper, loggedIn, TokenResponse.class);
         var body = reissue(tablet.refreshToken(), 200);
         var reissued = dataOf(objectMapper, body, TokenResponse.class);
         var logout = new AuthLogoutRequest(reissued.refreshToken());
-        requests.send(HttpMethod.POST, "/v1/auth/logout", null, requests.json(logout), 200);
+        requests.send(HttpMethod.POST, "/api/v1/auth/logout", null, requests.json(logout), 200);
 
         reissue(reissued.refreshToken(), 401);
-        requests.send(HttpMethod.GET, "/v1/members/me", reissued.accessToken(), null, 200);
+        requests.send(HttpMethod.GET, "/api/v1/members/me", reissued.accessToken(), null, 200);
 
         var withdraw = new MemberWithdrawRequest(CODE, ID_TOKEN, null);
-        requests.send(HttpMethod.DELETE, "/v1/members/me", phone.accessToken(), requests.json(withdraw), 200);
+        requests.send(HttpMethod.DELETE, "/api/v1/members/me", phone.accessToken(), requests.json(withdraw), 200);
         reissue(phone.refreshToken(), 401);
-        requests.send(HttpMethod.GET, "/v1/members/me", phone.accessToken(), null, 404);
+        requests.send(HttpMethod.GET, "/api/v1/members/me", phone.accessToken(), null, 404);
         var again = signUp();
 
         assertThat(providers.appleAuthorization().revocations()).containsExactly(new Revocation(CLIENT_ID, CODE));
@@ -79,7 +75,7 @@ class AccountJourneyE2ETest {
             .provider(SocialProvider.APPLE)
             .providerToken(ID_TOKEN)
             .create();
-        var body = requests.send(HttpMethod.POST, "/v1/members", null, requests.json(request), 201);
+        var body = requests.send(HttpMethod.POST, "/api/v1/members", null, requests.json(request), 201);
 
         return dataOf(objectMapper, body, SignUpResponse.class);
     }
@@ -87,7 +83,7 @@ class AccountJourneyE2ETest {
     private String reissue(String refreshToken, int expectedStatus) {
         var request = new AuthReissueRequest(refreshToken);
 
-        return requests.send(HttpMethod.POST, "/v1/auth/reissue", null, requests.json(request), expectedStatus);
+        return requests.send(HttpMethod.POST, "/api/v1/auth/reissue", null, requests.json(request), expectedStatus);
     }
 
 }

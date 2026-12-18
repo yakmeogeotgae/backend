@@ -90,7 +90,7 @@ class MedicineControllerTest {
 
     private MvcTestResult findMedicines() {
         return mvcTester.get()
-            .uri("/v1/families/3/medicines")
+            .uri("/api/v1/families/3/medicines")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
     }
@@ -114,12 +114,11 @@ class MedicineControllerTest {
             .hasPathSatisfying("$.data.memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"));
     }
 
-    @Covers("130:AC-1")
     @Test
     void 약을_삭제하면_경로의_가족과_약을_넘긴다() {
         assertThat(
             mvcTester.delete()
-                .uri("/v1/families/3/medicines/1")
+                .uri("/api/v1/families/3/medicines/1")
                 .with(accessTokenOf(tokenIssuer, 7L))
         )
             .apply(print())
@@ -132,7 +131,7 @@ class MedicineControllerTest {
 
     private MvcTestResult update(String body) {
         return mvcTester.put()
-            .uri("/v1/families/3/medicines/1")
+            .uri("/api/v1/families/3/medicines/1")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
@@ -141,7 +140,7 @@ class MedicineControllerTest {
 
     private MvcTestResult register(String body) {
         return mvcTester.post()
-            .uri("/v1/families/3/medicines")
+            .uri("/api/v1/families/3/medicines")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)

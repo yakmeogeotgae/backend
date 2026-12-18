@@ -7,7 +7,6 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import com.yakmeogeotgae.shared.response.ApiResponse;
@@ -32,6 +31,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -62,11 +62,10 @@ class GlobalExceptionHandlerLogTest {
         handlerLogger.detachAppender(handlerLogs);
     }
 
-    @Covers("10:AC-10")
     @ParameterizedTest
     @CsvSource({"DEFAULT_CONFLICT, INFO", "DEFAULT_FORBIDDEN, WARN", "DEFAULT_INTERNAL_ERROR, ERROR"})
     void 공통_예외는_오류_코드의_로그_수준으로_한_번_남는다(ErrorCode errorCode, String level) {
-        mvcTester.get().uri("/v1/samples/errors/{code}", errorCode).exchange();
+        mvcTester.get().uri("/api/v1/samples/errors/{code}", errorCode).exchange();
 
         assertThat(handlerLogs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.toLevel(level));
@@ -74,10 +73,9 @@ class GlobalExceptionHandlerLogTest {
         });
     }
 
-    @Covers("10:AC-10")
     @Test
     void 처리하지_못한_예외는_원인과_함께_오류_수준으로_한_번_남는다() {
-        mvcTester.get().uri("/v1/samples/crash").exchange();
+        mvcTester.get().uri("/api/v1/samples/crash").exchange();
 
         assertThat(handlerLogs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.ERROR);
@@ -85,10 +83,9 @@ class GlobalExceptionHandlerLogTest {
         });
     }
 
-    @Covers("10:AC-10")
     @Test
     void 표준_예외의_서버_오류는_원인과_함께_오류_수준으로_한_번_남는다() {
-        mvcTester.get().uri("/v1/samples/status/{status}?memo={memo}", 503, "원인").exchange();
+        mvcTester.get().uri("/api/v1/samples/status/{status}?memo={memo}", 503, "원인").exchange();
 
         assertThat(handlerLogs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.ERROR);
@@ -96,17 +93,16 @@ class GlobalExceptionHandlerLogTest {
         });
     }
 
-    @Covers({"10:AC-10", "10:AC-11"})
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-        본문 검증 실패          | POST | /v1/samples                               | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED
-        본문과 파라미터 검증    | POST | /v1/samples/with-parameter-rule?size=1    | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED
-        깨진 JSON               | POST | /v1/samples                               | {"name": 010-1234-5678}               | DEFAULT_MALFORMED_REQUEST
-        enum 필드의 상수가 아님 | POST | /v1/samples                               | {"kind": "010-1234-5678"}           | DEFAULT_VALIDATION_FAILED
-        파라미터 타입 불일치    | GET  | /v1/samples?size=010-1234-5678            | ''                                    | DEFAULT_MALFORMED_REQUEST
-        파라미터 검증 실패      | GET  | /v1/samples?size=-1&memo=010-1234-5678    | ''                                    | DEFAULT_MALFORMED_REQUEST
-        지원하지 않는 요청 방식 | PUT  | /v1/samples?memo=010-1234-5678            | ''                                    | DEFAULT_METHOD_NOT_ALLOWED
-        그 밖의 4xx             | GET  | /v1/samples/status/406?memo=010-1234-5678 | ''                                    | DEFAULT_MALFORMED_REQUEST
+        본문 검증 실패          | POST | /api/v1/samples                               | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED
+        본문과 파라미터 검증    | POST | /api/v1/samples/with-parameter-rule?size=1    | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED
+        깨진 JSON               | POST | /api/v1/samples                               | {"name": 010-1234-5678}               | DEFAULT_MALFORMED_REQUEST
+        enum 필드의 상수가 아님 | POST | /api/v1/samples                               | {"kind": "010-1234-5678"}           | DEFAULT_VALIDATION_FAILED
+        파라미터 타입 불일치    | GET  | /api/v1/samples?size=010-1234-5678            | ''                                    | DEFAULT_MALFORMED_REQUEST
+        파라미터 검증 실패      | GET  | /api/v1/samples?size=-1&memo=010-1234-5678    | ''                                    | DEFAULT_MALFORMED_REQUEST
+        지원하지 않는 요청 방식 | PUT  | /api/v1/samples?memo=010-1234-5678            | ''                                    | DEFAULT_METHOD_NOT_ALLOWED
+        그 밖의 4xx             | GET  | /api/v1/samples/status/406?memo=010-1234-5678 | ''                                    | DEFAULT_MALFORMED_REQUEST
         """)
     void 요청을_거절한_로그는_한_번_남고_보낸_값이_없다(
         String description,
@@ -130,6 +126,7 @@ class GlobalExceptionHandlerLogTest {
     }
 
     @RestController
+    @RequestMapping("/api/v1")
     static class SampleController {
 
         @PostMapping("/samples")

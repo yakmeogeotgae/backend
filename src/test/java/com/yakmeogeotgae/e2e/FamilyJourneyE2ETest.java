@@ -27,7 +27,6 @@ import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.domain.PetType;
 import com.yakmeogeotgae.pet.dto.request.PetRegisterRequest;
 import com.yakmeogeotgae.pet.dto.response.PetResponse;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ERequests;
 import com.yakmeogeotgae.shared.E2ETest;
 import java.math.BigDecimal;
@@ -66,25 +65,25 @@ class FamilyJourneyE2ETest {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나").accessToken();
 
         var create = new FamilyCreateRequest("우리 가족");
-        var created = requests.send(HttpMethod.POST, "/v1/families", leader, requests.json(create), 201);
+        var created = requests.send(HttpMethod.POST, "/api/v1/families", leader, requests.json(create), 201);
         assertThat(new JsonContent(created))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
             .hasPathSatisfying("$.data.leader", v -> v.assertThat().isEqualTo(true));
         var familyId = dataOf(objectMapper, created, FamilyResponse.class).id();
 
-        var inviteCodePath = "/v1/families/%s/invite-code".formatted(familyId);
+        var inviteCodePath = "/api/v1/families/%s/invite-code".formatted(familyId);
         var issued = requests.send(HttpMethod.POST, inviteCodePath, leader, null, 201);
         var code = dataOf(objectMapper, issued, InviteCodeResponse.class).code();
 
         var invitee = signUp("kakao-token-2", "12345", "콩이 형").accessToken();
         var entered = code.toLowerCase(Locale.ROOT);
         var check = new InviteCodeCheckRequest(entered);
-        var checked = requests.send(HttpMethod.POST, "/v1/invite-code-checks", invitee, requests.json(check), 200);
+        var checked = requests.send(HttpMethod.POST, "/api/v1/invite-code-checks", invitee, requests.json(check), 200);
         assertThat(new JsonContent(checked))
             .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("우리 가족"))
             .hasPathSatisfying("$.data.joined", v -> v.assertThat().isEqualTo(false));
 
-        var membersPath = "/v1/families/%s/members".formatted(familyId);
+        var membersPath = "/api/v1/families/%s/members".formatted(familyId);
         var join = new FamilyJoinRequest(entered);
         var joined = requests.send(HttpMethod.POST, membersPath, invitee, requests.json(join), 201);
         assertThat(new JsonContent(joined))
@@ -96,7 +95,7 @@ class FamilyJourneyE2ETest {
             .asArray()
             .containsExactlyInAnyOrder("콩이 누나", "콩이 형");
 
-        var petsPath = "/v1/families/%s/pets".formatted(familyId);
+        var petsPath = "/api/v1/families/%s/pets".formatted(familyId);
         var bori = new PetRegisterRequest(PetType.DOG, "보리", PetIcon.ICON_1);
         var registeredPet = requests.send(HttpMethod.POST, petsPath, leader, requests.json(bori), 201);
         assertThat(new JsonContent(registeredPet))
@@ -105,7 +104,7 @@ class FamilyJourneyE2ETest {
             .hasPathSatisfying("$.data.icon", v -> v.assertThat().isEqualTo("ICON_1"));
         var boriId = dataOf(objectMapper, registeredPet, PetResponse.class).id();
 
-        var medicinesPath = "/v1/families/%s/medicines".formatted(familyId);
+        var medicinesPath = "/api/v1/families/%s/medicines".formatted(familyId);
         var apoquel = new MedicineRegisterRequest("아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기");
         var registeredMedicine = requests
             .send(HttpMethod.POST, medicinesPath, invitee, requests.json(apoquel), 201);
@@ -136,7 +135,7 @@ class FamilyJourneyE2ETest {
             .hasPathSatisfying("$.data.doseTimes[0].time", v -> v.assertThat().isEqualTo(doseTime.toString()));
         var prescriptionId = dataOf(objectMapper, prescribed, PrescriptionResponse.class).id();
 
-        var dosesPath = "/v1/families/%s/doses".formatted(familyId);
+        var dosesPath = "/api/v1/families/%s/doses".formatted(familyId);
         var doses = requests.send(HttpMethod.GET, dosesPath, invitee, null, 200);
         assertThat(new JsonContent(doses))
             .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(1))
@@ -156,7 +155,6 @@ class FamilyJourneyE2ETest {
         requests.send(HttpMethod.POST, endedPrescriptionsPath, invitee, requests.json(end), 200);
     }
 
-    @Covers("65:AC-3")
     @Test
     void 가족장이_다음_가족장을_골라_탈퇴하면_남은_회원이_가족장이_된다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나").accessToken();
@@ -165,39 +163,38 @@ class FamilyJourneyE2ETest {
 
         var nextLeader = new NextLeader(familyId, invitee.member().id());
         var withdraw = new MemberWithdrawRequest(null, null, List.of(nextLeader));
-        requests.send(HttpMethod.DELETE, "/v1/members/me", leader, requests.json(withdraw), 200);
+        requests.send(HttpMethod.DELETE, "/api/v1/members/me", leader, requests.json(withdraw), 200);
 
-        var families = requests.send(HttpMethod.GET, "/v1/families", invitee.accessToken(), null, 200);
+        var families = requests.send(HttpMethod.GET, "/api/v1/families", invitee.accessToken(), null, 200);
         assertThat(new JsonContent(families))
             .hasPathSatisfying("$.data[*].id", v -> v.assertThat().asArray().containsExactly(familyId.intValue()))
             .hasPathSatisfying("$.data[0].leader", v -> v.assertThat().isEqualTo(true));
 
-        var membersPath = "/v1/families/%s/members".formatted(familyId);
+        var membersPath = "/api/v1/families/%s/members".formatted(familyId);
         var members = requests.send(HttpMethod.GET, membersPath, invitee.accessToken(), null, 200);
         assertThat(new JsonContent(members)).extractingPath("$.data[*].nickname")
             .asArray()
             .containsExactly("콩이 형");
     }
 
-    @Covers({"64:AC-8", "64:AC-9"})
     @Test
     void 내보내진_회원은_그_가족이_삭제돼도_안내를_보고_확인한다() {
         var leader = signUp("kakao-token-1", "98765", "콩이 누나").accessToken();
         var removed = signUp("kakao-token-2", "12345", "콩이 형");
         var familyId = createFamilyOfTwo(leader, removed.accessToken(), "우리 가족");
 
-        var membersPath = "/v1/families/%s/members".formatted(familyId);
+        var membersPath = "/api/v1/families/%s/members".formatted(familyId);
         var removedPath = membersPath + "/" + removed.member().id();
         requests.send(HttpMethod.DELETE, removedPath, leader, null, 200);
-        requests.send(HttpMethod.DELETE, "/v1/families/" + familyId, leader, null, 200);
+        requests.send(HttpMethod.DELETE, "/api/v1/families/" + familyId, leader, null, 200);
 
-        var notices = requests.send(HttpMethod.GET, "/v1/removal-notices", removed.accessToken(), null, 200);
+        var notices = requests.send(HttpMethod.GET, "/api/v1/removal-notices", removed.accessToken(), null, 200);
         assertThat(new JsonContent(notices)).extractingPath("$.data[*].familyName")
             .asArray()
             .containsExactly("우리 가족");
 
-        requests.send(HttpMethod.DELETE, "/v1/removal-notices/" + familyId, removed.accessToken(), null, 200);
-        var afterConfirm = requests.send(HttpMethod.GET, "/v1/removal-notices", removed.accessToken(), null, 200);
+        requests.send(HttpMethod.DELETE, "/api/v1/removal-notices/" + familyId, removed.accessToken(), null, 200);
+        var afterConfirm = requests.send(HttpMethod.GET, "/api/v1/removal-notices", removed.accessToken(), null, 200);
         assertThat(new JsonContent(afterConfirm)).extractingPath("$.data")
             .asArray()
             .isEmpty();
@@ -217,21 +214,21 @@ class FamilyJourneyE2ETest {
             .providerToken(providerToken)
             .nickname(nickname)
             .create();
-        var body = requests.send(HttpMethod.POST, "/v1/members", null, requests.json(request), 201);
+        var body = requests.send(HttpMethod.POST, "/api/v1/members", null, requests.json(request), 201);
 
         return dataOf(objectMapper, body, SignUpResponse.class);
     }
 
     private Long createFamilyOfTwo(String leader, String invitee, String name) {
         var create = new FamilyCreateRequest(name);
-        var created = requests.send(HttpMethod.POST, "/v1/families", leader, requests.json(create), 201);
+        var created = requests.send(HttpMethod.POST, "/api/v1/families", leader, requests.json(create), 201);
         var familyId = dataOf(objectMapper, created, FamilyResponse.class).id();
 
-        var inviteCodePath = "/v1/families/%s/invite-code".formatted(familyId);
+        var inviteCodePath = "/api/v1/families/%s/invite-code".formatted(familyId);
         var issued = requests.send(HttpMethod.POST, inviteCodePath, leader, null, 201);
         var code = dataOf(objectMapper, issued, InviteCodeResponse.class).code();
 
-        var membersPath = "/v1/families/%s/members".formatted(familyId);
+        var membersPath = "/api/v1/families/%s/members".formatted(familyId);
         var join = new FamilyJoinRequest(code);
         requests.send(HttpMethod.POST, membersPath, invitee, requests.json(join), 201);
 

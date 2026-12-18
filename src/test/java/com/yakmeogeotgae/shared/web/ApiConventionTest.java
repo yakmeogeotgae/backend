@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.shared.web;
 
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,6 +16,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,17 +30,9 @@ class ApiConventionTest {
         this.mvcTester = mvcTester;
     }
 
-    @Covers("10:AC-12")
-    @Test
-    void 컨트롤러의_경로는_v1을_붙여야_열린다() {
-        mvcTester.get().uri("/v1/samples").assertThat().hasStatus(HttpStatus.OK);
-        mvcTester.get().uri("/samples").assertThat().hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Covers("10:AC-13")
     @Test
     void 응답의_값이_없는_필드는_내보내지_않는다() {
-        mvcTester.get().uri("/v1/samples").assertThat().bodyJson().isEqualTo("""
+        mvcTester.get().uri("/api/v1/samples").assertThat().bodyJson().isEqualTo("""
             {
               "result": "SUCCESS",
               "data": {"name": "콩이", "children": [{"name": "보리"}]},
@@ -49,14 +41,13 @@ class ApiConventionTest {
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("10:AC-14")
     @ParameterizedTest
     @CsvSource({
         "2026-11-21T08:00:00.999999999, 2026-11-21T08:00:00",
         "2026-11-21T00:00, 2026-11-21T00:00:00"})
     void 응답의_시각은_초까지만_내보낸다(String time, String expected) {
         mvcTester.get()
-            .uri("/v1/samples/time?at={at}", time)
+            .uri("/api/v1/samples/time?at={at}", time)
             .assertThat()
             .hasStatus(HttpStatus.OK)
             .bodyJson()
@@ -64,11 +55,10 @@ class ApiConventionTest {
             .isEqualTo(expected);
     }
 
-    @Covers("10:AC-15")
     @Test
     void 오프셋이_없는_본문의_시각은_적힌_그대로_받는다() {
         mvcTester.post()
-            .uri("/v1/samples/time")
+            .uri("/api/v1/samples/time")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {"at": "2026-11-21T08:30:15"}
@@ -80,12 +70,11 @@ class ApiConventionTest {
             .isEqualTo("2026-11-21T08:30:15");
     }
 
-    @Covers("10:AC-16")
     @ParameterizedTest
     @ValueSource(strings = {"2026-11-21T08:00:00Z", "2026-11-21T08:00:00+09:00"})
     void 오프셋이_붙은_본문의_시각은_거절된다(String time) {
         mvcTester.post()
-            .uri("/v1/samples/time")
+            .uri("/api/v1/samples/time")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {"at": "%s"}
@@ -98,6 +87,7 @@ class ApiConventionTest {
     }
 
     @RestController
+    @RequestMapping("/api/v1")
     static class SampleController {
 
         @GetMapping("/samples")

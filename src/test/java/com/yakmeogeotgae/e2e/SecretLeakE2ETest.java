@@ -14,7 +14,6 @@ import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest;
 import com.yakmeogeotgae.member.dto.response.SignUpResponse;
 import com.yakmeogeotgae.notification.dto.request.DeviceTokenRegisterRequest;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.E2ERequests;
 import com.yakmeogeotgae.shared.E2ETest;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -68,55 +67,53 @@ class SecretLeakE2ETest {
         providers.appleAuthorization().confirm(OTHER_APPLE_TOKEN, "001234.apple-member.0002", CLIENT_ID);
     }
 
-    @Covers({"96:AC-8", "15:AC-19", "16:AC-2", "16:AC-4", "212:AC-2", "16:AC-6", "16:AC-9", "17:AC-14", "19:AC-7",
-        "21:AC-10", "68:AC-8", "193:AC-7", "193:AC-10"})
     @Test
     void 성공하거나_실패한_요청의_비밀_값은_로그와_DB에_남지_않고_인증_거절의_응답은_모두_같다(CapturedOutput output) {
         var kakao = signUp(SocialProvider.KAKAO, KAKAO_TOKEN);
         var apple = signUp(SocialProvider.APPLE, APPLE_TOKEN);
         var otherApple = signUp(SocialProvider.APPLE, OTHER_APPLE_TOKEN);
-        post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "콩이 누나"), 409);
-        post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "ㅋㅋ"), 400);
+        post("/api/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "콩이 누나"), 409);
+        post("/api/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "ㅋㅋ"), 400);
 
-        var loggedIn = post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 200);
+        var loggedIn = post("/api/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 200);
         var login = dataOf(objectMapper, loggedIn, TokenResponse.class);
-        var appleLoggedIn = post("/v1/auth/login", loginBody(SocialProvider.APPLE, APPLE_TOKEN), 200);
+        var appleLoggedIn = post("/api/v1/auth/login", loginBody(SocialProvider.APPLE, APPLE_TOKEN), 200);
         var appleLogin = dataOf(objectMapper, appleLoggedIn, TokenResponse.class);
-        post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN).replace("KAKAO\"", "GOOGLE\""), 400);
+        post("/api/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN).replace("KAKAO\"", "GOOGLE\""), 400);
         providers.kakao().confirm(KAKAO_TOKEN, "11111");
-        post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 404);
+        post("/api/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 404);
         providers.kakao().fail(ErrorCode.DEFAULT_UNAUTHENTICATED);
-        var providerRejected = post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 401);
-        post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "콩이 누나"), 401);
+        var providerRejected = post("/api/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 401);
+        post("/api/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "콩이 누나"), 401);
         providers.kakao().fail(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
-        post("/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 503);
-        post("/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "콩이 누나"), 503);
+        post("/api/v1/auth/login", loginBody(SocialProvider.KAKAO, KAKAO_TOKEN), 503);
+        post("/api/v1/members", signUpBody(SocialProvider.KAKAO, KAKAO_TOKEN, "콩이 누나"), 503);
         providers.apple().fail(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
-        post("/v1/auth/login", loginBody(SocialProvider.APPLE, APPLE_TOKEN), 503);
+        post("/api/v1/auth/login", loginBody(SocialProvider.APPLE, APPLE_TOKEN), 503);
 
-        var body = post("/v1/auth/reissue", reissueBody(kakao.refreshToken()), 200);
+        var body = post("/api/v1/auth/reissue", reissueBody(kakao.refreshToken()), 200);
         var reissued = dataOf(objectMapper, body, TokenResponse.class);
-        var replaced = post("/v1/auth/reissue", reissueBody(kakao.refreshToken()), 401);
-        var accessAsRefresh = post("/v1/auth/reissue", reissueBody(reissued.accessToken()), 401);
-        post("/v1/auth/reissue", "{\"refreshToken\": \"%s\"".formatted(reissued.refreshToken()), 400);
-        post("/v1/auth/reissue", "{\"refreshToken\": [\"%s\"]}".formatted(reissued.refreshToken()), 400);
-        post("/v1/auth/logout", "{\"refreshToken\": \"%s\"".formatted(reissued.refreshToken()), 400);
-        post("/v1/auth/logout", logoutBody(reissued.refreshToken()), 200);
-        post("/v1/auth/logout", logoutBody(reissued.refreshToken()), 200);
-        var loggedOut = post("/v1/auth/reissue", reissueBody(reissued.refreshToken()), 401);
+        var replaced = post("/api/v1/auth/reissue", reissueBody(kakao.refreshToken()), 401);
+        var accessAsRefresh = post("/api/v1/auth/reissue", reissueBody(reissued.accessToken()), 401);
+        post("/api/v1/auth/reissue", "{\"refreshToken\": \"%s\"".formatted(reissued.refreshToken()), 400);
+        post("/api/v1/auth/reissue", "{\"refreshToken\": [\"%s\"]}".formatted(reissued.refreshToken()), 400);
+        post("/api/v1/auth/logout", "{\"refreshToken\": \"%s\"".formatted(reissued.refreshToken()), 400);
+        post("/api/v1/auth/logout", logoutBody(reissued.refreshToken()), 200);
+        post("/api/v1/auth/logout", logoutBody(reissued.refreshToken()), 200);
+        var loggedOut = post("/api/v1/auth/reissue", reissueBody(reissued.refreshToken()), 401);
 
         var device = deviceTokenBody(apple.refreshToken());
-        requests.send(HttpMethod.PUT, "/v1/device-token", null, device, 200);
-        requests.send(HttpMethod.PUT, "/v1/device-token", null, device.substring(1), 400);
+        requests.send(HttpMethod.PUT, "/api/v1/device-token", null, device, 200);
+        requests.send(HttpMethod.PUT, "/api/v1/device-token", null, device.substring(1), 400);
         var loggedOutDevice = requests
-            .send(HttpMethod.PUT, "/v1/device-token", null, deviceTokenBody(reissued.refreshToken()), 401);
+            .send(HttpMethod.PUT, "/api/v1/device-token", null, deviceTokenBody(reissued.refreshToken()), 401);
 
         var expiredToken = expiredAccessToken();
-        var myInfo = requests.send(HttpMethod.GET, "/v1/members/me", apple.accessToken(), null, 200);
-        var noHeader = requests.send(HttpMethod.GET, "/v1/members/me", null, null, 401);
-        var garbage = requests.send(HttpMethod.GET, "/v1/members/me", GARBAGE_TOKEN, null, 401);
-        var expired = requests.send(HttpMethod.GET, "/v1/members/me", expiredToken, null, 401);
-        var refreshAsAccess = requests.send(HttpMethod.GET, "/v1/members/me", apple.refreshToken(), null, 401);
+        var myInfo = requests.send(HttpMethod.GET, "/api/v1/members/me", apple.accessToken(), null, 200);
+        var noHeader = requests.send(HttpMethod.GET, "/api/v1/members/me", null, null, 401);
+        var garbage = requests.send(HttpMethod.GET, "/api/v1/members/me", GARBAGE_TOKEN, null, 401);
+        var expired = requests.send(HttpMethod.GET, "/api/v1/members/me", expiredToken, null, 401);
+        var refreshAsAccess = requests.send(HttpMethod.GET, "/api/v1/members/me", apple.refreshToken(), null, 401);
 
         var serverTokens = Stream.of(
             List.of(kakao.accessToken(), kakao.refreshToken()),
@@ -143,12 +140,12 @@ class SecretLeakE2ETest {
         assertNotStored(notStored);
 
         var withdraw = requests.json(new MemberWithdrawRequest(CODE, APPLE_TOKEN, null));
-        requests.send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw.substring(1), 400);
-        requests.send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 200);
-        var withdrawnAgain = requests.send(HttpMethod.DELETE, "/v1/members/me", apple.accessToken(), withdraw, 404);
+        requests.send(HttpMethod.DELETE, "/api/v1/members/me", apple.accessToken(), withdraw.substring(1), 400);
+        requests.send(HttpMethod.DELETE, "/api/v1/members/me", apple.accessToken(), withdraw, 200);
+        var withdrawnAgain = requests.send(HttpMethod.DELETE, "/api/v1/members/me", apple.accessToken(), withdraw, 404);
         providers.appleAuthorization().failRevoke(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
         var otherWithdraw = requests.json(new MemberWithdrawRequest(CODE, OTHER_APPLE_TOKEN, null));
-        requests.send(HttpMethod.DELETE, "/v1/members/me", otherApple.accessToken(), otherWithdraw, 200);
+        requests.send(HttpMethod.DELETE, "/api/v1/members/me", otherApple.accessToken(), otherWithdraw, 200);
 
         notStored.add(DEVICE_TOKEN);
         assertNotStored(notStored);
@@ -163,7 +160,7 @@ class SecretLeakE2ETest {
             .contains("[MemberService] 탈퇴 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 실패 - memberId=")
-            .contains("[AccessTokenAuthenticationFilter] 액세스 토큰 거절 - path=/v1/members/me")
+            .contains("[AccessTokenAuthenticationFilter] 액세스 토큰 거절 - path=/api/v1/members/me")
             .contains("[GlobalExceptionHandler] 예외 응답 - code=AUTH_PROVIDER_UNAVAILABLE")
             .doesNotContain(secrets);
         assertThat(new JsonContent(noHeader)).extractingPath("$.error.code").isEqualTo("DEFAULT_UNAUTHENTICATED");
@@ -184,7 +181,7 @@ class SecretLeakE2ETest {
     }
 
     private SignUpResponse signUp(SocialProvider provider, String providerToken) {
-        var body = post("/v1/members", signUpBody(provider, providerToken, "콩이 누나"), 201);
+        var body = post("/api/v1/members", signUpBody(provider, providerToken, "콩이 누나"), 201);
 
         return dataOf(objectMapper, body, SignUpResponse.class);
     }

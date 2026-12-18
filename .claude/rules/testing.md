@@ -87,7 +87,7 @@ var request = new OrderCreateRequest("사료", 2);
 
 assertThat(
     mvcTester.post()
-        .uri("/v1/orders")
+        .uri("/api/v1/orders")
         .with(accessTokenOf(tokenIssuer, 7L))
         .contentType(MediaType.APPLICATION_JSON)
         .content(objectMapper.writeValueAsString(request))

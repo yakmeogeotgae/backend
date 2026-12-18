@@ -15,7 +15,6 @@ import com.yakmeogeotgae.auth.dto.request.AuthLogoutRequest;
 import com.yakmeogeotgae.auth.dto.request.AuthReissueRequest;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -34,7 +33,6 @@ class AuthControllerTest {
     @MockitoBean
     private AuthService authService;
 
-    @Covers("21:AC-1")
     @Test
     void 로그인하면_서버_토큰_두_개가_돌아온다() {
         given(authService.login(LoginCredential.of(SocialProvider.KAKAO, "kakao-token-1")))
@@ -44,7 +42,7 @@ class AuthControllerTest {
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/auth/login")
+                .uri("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -57,7 +55,6 @@ class AuthControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("17:AC-1")
     @Test
     void 재발급하면_새_서버_토큰_두_개가_돌아온다() {
         given(authService.reissue(ReissueRefreshToken.from("refresh-1")))
@@ -67,7 +64,7 @@ class AuthControllerTest {
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/auth/reissue")
+                .uri("/api/v1/auth/reissue")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -80,14 +77,13 @@ class AuthControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("17:AC-6")
     @Test
     void 로그아웃하면_보낸_리프레시_토큰으로_로그아웃하고_값_없이_성공한다() {
         var request = new AuthLogoutRequest("refresh-1");
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/auth/logout")
+                .uri("/api/v1/auth/logout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )

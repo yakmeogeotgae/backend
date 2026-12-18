@@ -38,12 +38,12 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> {
             auth.requestMatchers(
                 HttpMethod.POST,
-                "/v1/members",
-                "/v1/auth/login",
-                "/v1/auth/reissue",
-                "/v1/auth/logout"
+                "/api/v1/members",
+                "/api/v1/auth/login",
+                "/api/v1/auth/reissue",
+                "/api/v1/auth/logout"
             ).permitAll();
-            auth.requestMatchers(HttpMethod.PUT, "/v1/device-token").permitAll();
+            auth.requestMatchers(HttpMethod.PUT, "/api/v1/device-token").permitAll();
             auth.requestMatchers(API_DOCS_PATHS).permitAll();
             auth.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll();
             auth.anyRequest().authenticated();

@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.shared.web;
 
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.response.ApiResponse;
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
@@ -32,6 +31,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -46,9 +46,8 @@ class GlobalExceptionHandlerTest {
         this.mvcTester = mvcTester;
     }
 
-    @Covers("10:AC-3")
     @ParameterizedTest
-    @CsvSource({"/v1/samples", "/v1/samples/with-parameter-rule?size=1"})
+    @CsvSource({"/api/v1/samples", "/api/v1/samples/with-parameter-rule?size=1"})
     void 요청_본문이_검증에_실패하면_실패한_필드마다_사유가_응답된다(String uri) {
         mvcTester.post()
             .uri(uri)
@@ -68,12 +67,11 @@ class GlobalExceptionHandlerTest {
             );
     }
 
-    @Covers("10:AC-3")
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-        클래스 단위 제약                       | /v1/samples/range                            | {"from": 2, "to": 1}
-        클래스 단위 제약과 파라미터 검증       | /v1/samples/range-with-parameter-rule?size=1 | {"from": 2, "to": 1}
-        목록 원소의 제약                       | /v1/samples/names                            | [""]
+        클래스 단위 제약                       | /api/v1/samples/range                            | {"from": 2, "to": 1}
+        클래스 단위 제약과 파라미터 검증       | /api/v1/samples/range-with-parameter-rule?size=1 | {"from": 2, "to": 1}
+        목록 원소의 제약                       | /api/v1/samples/names                            | [""]
         """)
     void 필드_오류가_아닌_본문_검증_실패도_검증_실패로_응답된다(String description, String uri, String body) {
         mvcTester.post()
@@ -97,14 +95,13 @@ class GlobalExceptionHandlerTest {
                 """, JsonCompareMode.STRICT);
     }
 
-    @Covers("10:AC-5")
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-        깨진 JSON          | POST | /v1/samples                  | {"name":
-        파라미터 타입 불일치 | GET | /v1/samples?size=many       | ''
-        필수 파라미터 누락 | GET  | /v1/samples                  | ''
-        파라미터 검증 실패 | GET  | /v1/samples?size=0           | ''
-        파라미터 객체의 검증 실패 | GET | /v1/samples/filtered?size=0 | ''
+        깨진 JSON          | POST | /api/v1/samples                  | {"name":
+        파라미터 타입 불일치 | GET | /api/v1/samples?size=many       | ''
+        필수 파라미터 누락 | GET  | /api/v1/samples                  | ''
+        파라미터 검증 실패 | GET  | /api/v1/samples?size=0           | ''
+        파라미터 객체의 검증 실패 | GET | /api/v1/samples/filtered?size=0 | ''
         """)
     void 요청의_형식이_틀리면_형식_오류로_거절된다(String description, String method, String uri, String body) {
         mvcTester.method(HttpMethod.valueOf(method))
@@ -117,7 +114,6 @@ class GlobalExceptionHandlerTest {
             .isEqualTo(errorBody(400, "DEFAULT_MALFORMED_REQUEST", "요청 형식이 올바르지 않습니다."), JsonCompareMode.STRICT);
     }
 
-    @Covers({"10:AC-6", "10:AC-7", "10:AC-9"})
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
         404 | DEFAULT_NOT_FOUND              | 요청한 리소스를 찾을 수 없습니다.
@@ -128,25 +124,23 @@ class GlobalExceptionHandlerTest {
         """)
     void 표준_예외는_상태를_유지하고_상태에_맞는_오류_코드로_응답된다(int status, String code, String message) {
         mvcTester.get()
-            .uri("/v1/samples/status/{status}", status)
+            .uri("/api/v1/samples/status/{status}", status)
             .assertThat()
             .hasStatus(status)
             .bodyJson()
             .isEqualTo(errorBody(status, code, message), JsonCompareMode.STRICT);
     }
 
-    @Covers({"10:AC-8", "10:AC-9"})
     @Test
     void 처리하지_못한_예외는_내부_정보_없이_서버_오류로_응답된다() {
         mvcTester.get()
-            .uri("/v1/samples/crash")
+            .uri("/api/v1/samples/crash")
             .assertThat()
             .hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
             .bodyJson()
             .isEqualTo(errorBody(500, "DEFAULT_INTERNAL_ERROR", "서버 내부 오류가 발생했습니다."), JsonCompareMode.STRICT);
     }
 
-    @Covers({"15:AC-7", "19:AC-9", "19:AC-10"})
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
         없는 상수     | {"name": "콩이", "kind": "UNKNOWN"}
@@ -156,7 +150,7 @@ class GlobalExceptionHandlerTest {
         """)
     void enum_필드에_상수가_아닌_값이_오면_그_필드와_사유로_검증_실패를_응답한다(String description, String body) {
         mvcTester.post()
-            .uri("/v1/samples/kinds")
+            .uri("/api/v1/samples/kinds")
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
             .assertThat()
@@ -176,11 +170,10 @@ class GlobalExceptionHandlerTest {
                 """, JsonCompareMode.STRICT);
     }
 
-    @Covers("19:AC-11")
     @Test
     void enum_필드와_다른_필드가_함께_틀리면_enum_필드_하나만_응답한다() {
         mvcTester.post()
-            .uri("/v1/samples/kinds")
+            .uri("/api/v1/samples/kinds")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {"name": "", "kind": "UNKNOWN"}
@@ -204,6 +197,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @RestController
+    @RequestMapping("/api/v1")
     static class SampleController {
 
         @PostMapping("/samples")

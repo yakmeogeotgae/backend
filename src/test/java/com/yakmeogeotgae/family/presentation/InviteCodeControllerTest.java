@@ -44,13 +44,12 @@ class InviteCodeControllerTest {
     @MockitoBean
     private InviteCodeService inviteCodeService;
 
-    @Covers({"60:AC-1", "89:AC-3"})
     @Test
     void 초대_코드를_만들면_토큰의_회원과_경로의_가족을_넘기고_코드와_만료_시각이_돌아온다() {
         given(inviteCodeService.issueInviteCode(MEMBER_ID, FAMILY_ID)).willReturn(inviteCode());
 
         MvcTestResult result = mvcTester.post()
-            .uri("/v1/families/3/invite-code")
+            .uri("/api/v1/families/3/invite-code")
             .with(accessTokenOf(tokenIssuer, MEMBER_ID))
             .exchange();
 
@@ -79,7 +78,6 @@ class InviteCodeControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"61:AC-1", "159:AC-2"})
     @Test
     void 코드를_확인하면_토큰의_회원과_본문의_코드를_넘기고_가족과_참여_여부가_돌아온다() {
         given(inviteCodeService.findInvitedFamily(MEMBER_ID, CheckInviteCode.from("a1b2c3")))
@@ -89,7 +87,7 @@ class InviteCodeControllerTest {
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/invite-code-checks")
+                .uri("/api/v1/invite-code-checks")
                 .with(accessTokenOf(tokenIssuer, MEMBER_ID))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -106,7 +104,7 @@ class InviteCodeControllerTest {
 
     private MvcTestResult findInviteCode() {
         return mvcTester.get()
-            .uri("/v1/families/3/invite-code")
+            .uri("/api/v1/families/3/invite-code")
             .with(accessTokenOf(tokenIssuer, MEMBER_ID))
             .exchange();
     }
