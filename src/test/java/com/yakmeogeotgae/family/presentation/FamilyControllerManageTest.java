@@ -61,11 +61,10 @@ class FamilyControllerManageTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("64:AC-5")
     @Test
     void 가족을_삭제하면_경로의_가족과_토큰의_회원을_넘기고_데이터_없이_성공한다() {
         MvcTestResult result = mvcTester.delete()
-            .uri("/v1/families/1")
+            .uri("/api/v1/families/1")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
 
@@ -81,7 +80,7 @@ class FamilyControllerManageTest {
 
     private MvcTestResult rename(String body) {
         return mvcTester.patch()
-            .uri("/v1/families/1")
+            .uri("/api/v1/families/1")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)

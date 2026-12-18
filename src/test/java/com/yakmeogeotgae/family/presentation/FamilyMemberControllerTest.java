@@ -18,7 +18,6 @@ import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
@@ -49,7 +48,6 @@ class FamilyMemberControllerTest {
     @MockitoBean
     private FamilyMemberService familyMemberService;
 
-    @Covers({"59:AC-1", "159:AC-1"})
     @Test
     void 구성원_목록은_경로의_가족과_토큰의_회원을_넘기고_구성원마다_닉네임과_프로필_아이콘과_가족장인지가_돌아온다() {
         Family family = family(3L, "우리 가족", 7L);
@@ -60,7 +58,7 @@ class FamilyMemberControllerTest {
         given(familyMemberService.findMembers(7L, 3L)).willReturn(FamilyWithMembers.of(family, members));
 
         MvcTestResult result = mvcTester.get()
-            .uri("/v1/families/3/members")
+            .uri("/api/v1/families/3/members")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
 
@@ -81,7 +79,6 @@ class FamilyMemberControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"61:AC-5", "159:AC-2"})
     @Test
     void 코드로_참여하면_토큰의_회원과_경로의_가족과_본문의_코드를_넘기고_참여한_가족이_돌아온다() {
         given(familyMemberService.joinFamily(MEMBER_ID, JoinFamily.of(FAMILY_ID, "a1b2c3")))
@@ -91,7 +88,7 @@ class FamilyMemberControllerTest {
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/families/3/members")
+                .uri("/api/v1/families/3/members")
                 .with(accessTokenOf(tokenIssuer, MEMBER_ID))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -106,7 +103,6 @@ class FamilyMemberControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("63:AC-2")
     @Test
     void 입력_제한에_걸린_참여는_제한_오류와_풀리는_시각이_돌아온다() {
         given(familyMemberService.joinFamily(MEMBER_ID, JoinFamily.of(FAMILY_ID, "a1b2c3"))).willThrow(
@@ -120,7 +116,7 @@ class FamilyMemberControllerTest {
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/families/3/members")
+                .uri("/api/v1/families/3/members")
                 .with(accessTokenOf(tokenIssuer, MEMBER_ID))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -133,12 +129,11 @@ class FamilyMemberControllerTest {
             .hasPathSatisfying("$.error.data.blockedUntil", v -> v.assertThat().isEqualTo("2026-12-05T10:22:00"));
     }
 
-    @Covers("62:AC-1")
     @Test
     void 구성원을_내보내면_토큰의_회원과_경로의_가족과_내보낼_회원을_넘기고_빈_데이터가_돌아온다() {
         assertThat(
             mvcTester.delete()
-                .uri("/v1/families/3/members/8")
+                .uri("/api/v1/families/3/members/8")
                 .with(accessTokenOf(tokenIssuer, MEMBER_ID))
         )
             .apply(print())
@@ -150,7 +145,6 @@ class FamilyMemberControllerTest {
         verify(familyMemberService).removeMember(MEMBER_ID, 3L, 8L);
     }
 
-    @Covers({"62:AC-8", "159:AC-1"})
     @Test
     void 내보낸_사람_목록은_토큰의_회원과_경로의_가족을_넘기고_회원마다_id와_닉네임과_프로필_아이콘이_돌아온다() {
         given(familyMemberService.findBannedMembers(MEMBER_ID, 3L)).willReturn(
@@ -165,7 +159,7 @@ class FamilyMemberControllerTest {
 
         assertThat(
             mvcTester.get()
-                .uri("/v1/families/3/bans")
+                .uri("/api/v1/families/3/bans")
                 .with(accessTokenOf(tokenIssuer, MEMBER_ID))
         )
             .apply(print())
@@ -177,12 +171,11 @@ class FamilyMemberControllerTest {
             .hasPathSatisfying("$.data[0].profileIcon", v -> v.assertThat().isEqualTo("ICON_1"));
     }
 
-    @Covers("62:AC-9")
     @Test
     void 차단을_풀면_토큰의_회원과_경로의_가족과_차단을_풀_회원을_넘기고_빈_데이터가_돌아온다() {
         assertThat(
             mvcTester.delete()
-                .uri("/v1/families/3/bans/8")
+                .uri("/api/v1/families/3/bans/8")
                 .with(accessTokenOf(tokenIssuer, MEMBER_ID))
         )
             .apply(print())
@@ -193,7 +186,6 @@ class FamilyMemberControllerTest {
         verify(familyMemberService).unbanMember(MEMBER_ID, 3L, 8L);
     }
 
-    @Covers({"62:AC-12", "159:AC-2"})
     @Test
     void 내보내짐_안내_목록은_토큰의_회원을_넘기고_안내마다_가족의_id와_이름이_돌아온다() {
         given(familyMemberService.findRemovalNotices(MEMBER_ID)).willReturn(
@@ -207,7 +199,7 @@ class FamilyMemberControllerTest {
 
         assertThat(
             mvcTester.get()
-                .uri("/v1/removal-notices")
+                .uri("/api/v1/removal-notices")
                 .with(accessTokenOf(tokenIssuer, MEMBER_ID))
         )
             .apply(print())
@@ -218,12 +210,11 @@ class FamilyMemberControllerTest {
             .hasPathSatisfying("$.data[0].familyName", v -> v.assertThat().isEqualTo("우리 가족"));
     }
 
-    @Covers("62:AC-15")
     @Test
     void 내보내짐_안내를_확인하면_토큰의_회원과_경로의_가족을_넘기고_빈_데이터가_돌아온다() {
         assertThat(
             mvcTester.delete()
-                .uri("/v1/removal-notices/3")
+                .uri("/api/v1/removal-notices/3")
                 .with(accessTokenOf(tokenIssuer, MEMBER_ID))
         )
             .apply(print())

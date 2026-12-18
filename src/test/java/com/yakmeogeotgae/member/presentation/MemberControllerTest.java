@@ -56,7 +56,6 @@ class MemberControllerTest {
     @MockitoBean
     private MemberService memberService;
 
-    @Covers({"15:AC-1", "159:AC-1"})
     @Test
     void 가입하면_서버_토큰_두_개와_회원이_돌아온다() {
         given(memberService.signUp(CONSENT, SOCIAL, PROFILE))
@@ -70,7 +69,7 @@ class MemberControllerTest {
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/members")
+                .uri("/api/v1/members")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -86,14 +85,13 @@ class MemberControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"16:AC-1", "159:AC-1"})
     @Test
     void 내_정보를_조회하면_토큰의_회원의_ID_닉네임_프로필_아이콘이_돌아온다() {
         given(memberService.findMember(7L)).willReturn(member(7L));
 
         assertThat(
             mvcTester.get()
-                .uri("/v1/members/me")
+                .uri("/api/v1/members/me")
                 .with(accessTokenOf(tokenIssuer, 7L))
         )
             .apply(print())
@@ -127,11 +125,10 @@ class MemberControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"20:AC-1", "68:AC-3"})
     @Test
     void 본문_없이_탈퇴하면_토큰의_회원을_해지할_값_없이_탈퇴시키고_빈_데이터가_돌아온다() {
         MvcTestResult result = mvcTester.delete()
-            .uri("/v1/members/me")
+            .uri("/api/v1/members/me")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
 
@@ -154,7 +151,7 @@ class MemberControllerTest {
         );
 
         MvcTestResult result = mvcTester.delete()
-            .uri("/v1/members/me")
+            .uri("/api/v1/members/me")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(request))
@@ -176,7 +173,7 @@ class MemberControllerTest {
 
     private MvcTestResult update(String body) {
         return mvcTester.patch()
-            .uri("/v1/members/me")
+            .uri("/api/v1/members/me")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
@@ -184,11 +181,10 @@ class MemberControllerTest {
     }
 
     /** 본문이 비어 요청 검증이 거절한다. 인증이 먼저 거절하지 않고 컨트롤러까지 온 것을 확인한다. */
-    @Covers("16:AC-8")
     @Test
     void 가입은_유효하지_않은_토큰이_붙어_있어도_인증을_요구하지_않는다() {
         MvcTestResult result = mvcTester.post()
-            .uri("/v1/members")
+            .uri("/api/v1/members")
             .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{}")

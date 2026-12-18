@@ -79,7 +79,6 @@ class NudgeControllerTest {
             .hasPathSatisfying("$.error.data[0].availableAt", v -> v.assertThat().isEqualTo("2026-12-17T08:15:00"));
     }
 
-    @Covers({"197:AC-1", "197:AC-2"})
     @Test
     void 받을_구성원을_보면_경로의_가족을_넘기고_대기_중인_구성원에게만_다시_보낼_수_있는_시각을_알려_준다() {
         var sister = new ReceiverToNudge(4L, "누나", "ICON_1", null);
@@ -88,7 +87,7 @@ class NudgeControllerTest {
 
         assertThat(
             mvcTester.get()
-                .uri("/v1/families/1/nudge-receivers")
+                .uri("/api/v1/families/1/nudge-receivers")
                 .with(accessTokenOf(tokenIssuer, 7L))
         )
             .apply(print())
@@ -105,7 +104,7 @@ class NudgeControllerTest {
 
     private MvcTestResult sendNudge(String body) {
         return mvcTester.post()
-            .uri("/v1/families/1/doses/41/nudges")
+            .uri("/api/v1/families/1/doses/41/nudges")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)

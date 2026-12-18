@@ -30,7 +30,6 @@ import com.yakmeogeotgae.pet.domain.PetIcon;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.math.BigDecimal;
@@ -110,7 +109,7 @@ class DoseControllerTest {
 
         assertThat(
             mvcTester.get()
-                .uri("/v1/families/1/doses?date=2026-12-14&petId=7")
+                .uri("/api/v1/families/1/doses?date=2026-12-14&petId=7")
                 .with(accessTokenOf(tokenIssuer, 5L))
         )
             .apply(print())
@@ -265,12 +264,11 @@ class DoseControllerTest {
             );
     }
 
-    @Covers("166:AC-1")
     @Test
     void 기록을_취소하면_토큰의_회원과_경로의_가족과_복용을_넘기고_데이터_없이_성공한다() {
         assertThat(
             mvcTester.delete()
-                .uri("/v1/families/1/doses/101/record")
+                .uri("/api/v1/families/1/doses/101/record")
                 .with(accessTokenOf(tokenIssuer, 5L))
         )
             .apply(print())
@@ -282,7 +280,6 @@ class DoseControllerTest {
         verify(doseService).cancelDoseRecord(5L, 1L, 101L);
     }
 
-    @Covers("168:AC-1")
     @Test
     void 복용_달력을_보면_경로의_가족과_고른_반려동물과_달을_넘기고_날짜와_표시가_돌아온다() {
         given(doseService.findDoseMarks(5L, 1L, FindDoseMark.of(7L, YearMonth.of(2026, 12)))).willReturn(
@@ -294,7 +291,7 @@ class DoseControllerTest {
 
         assertThat(
             mvcTester.get()
-                .uri("/v1/families/1/dose-marks?month=2026-12&petId=7")
+                .uri("/api/v1/families/1/dose-marks?month=2026-12&petId=7")
                 .with(accessTokenOf(tokenIssuer, 5L))
         )
             .apply(print())
@@ -310,7 +307,7 @@ class DoseControllerTest {
 
     private MvcTestResult skipDose(String body) {
         return mvcTester.post()
-            .uri("/v1/families/1/doses/101/skip")
+            .uri("/api/v1/families/1/doses/101/skip")
             .with(accessTokenOf(tokenIssuer, 5L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
@@ -319,7 +316,7 @@ class DoseControllerTest {
 
     private MvcTestResult recordDose(String body) {
         return mvcTester.post()
-            .uri("/v1/families/1/doses/101/record")
+            .uri("/api/v1/families/1/doses/101/record")
             .with(accessTokenOf(tokenIssuer, 5L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)

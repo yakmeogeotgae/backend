@@ -13,7 +13,6 @@ import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.TokenIssuer;
 import com.yakmeogeotgae.shared.ControllerSliceSecurity;
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.web.AuthMember;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -46,12 +45,11 @@ class SecurityTest {
     @MockitoBean
     private AuthService authService;
 
-    @Covers("16:AC-1")
     @Test
     void 유효한_액세스_토큰으로_요청하면_컨트롤러가_그_회원의_ID를_받는다() {
         assertThat(
             mvcTester.get()
-                .uri("/v1/probe")
+                .uri("/api/v1/probe")
                 .with(accessTokenOf(tokenIssuer, 7L))
         )
             .apply(print())
@@ -60,12 +58,11 @@ class SecurityTest {
             .isEqualTo("7");
     }
 
-    @Covers("16:AC-2")
     @Test
     void 인증이_필요한_경로에_토큰_없이_요청하면_로그인이_필요하다고_거절한다() {
         assertThat(
             mvcTester.get()
-                .uri("/v1/probe")
+                .uri("/api/v1/probe")
         )
             .apply(print())
             .hasStatus(HttpStatus.UNAUTHORIZED)
@@ -75,13 +72,12 @@ class SecurityTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
     }
 
-    @Covers("16:AC-3")
     @ParameterizedTest
     @ValueSource(strings = {"Basic dXNlcjpwYXNz", "Bearer ", "bearer token"})
     void 헤더가_Bearer_형식이_아니거나_토큰이_비었으면_로그인이_필요하다고_거절한다(String header) {
         assertThat(
             mvcTester.get()
-                .uri("/v1/probe")
+                .uri("/api/v1/probe")
                 .header(HttpHeaders.AUTHORIZATION, header)
         )
             .apply(print())
@@ -90,12 +86,11 @@ class SecurityTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
     }
 
-    @Covers("16:AC-4")
     @Test
     void 유효하지_않은_토큰으로_요청하면_로그인이_필요하다고_거절한다() {
         assertThat(
             mvcTester.get()
-                .uri("/v1/probe")
+                .uri("/api/v1/probe")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
         )
             .apply(print())
@@ -104,7 +99,6 @@ class SecurityTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
     }
 
-    @Covers("17:AC-2")
     @Test
     void 재발급은_유효하지_않은_액세스_토큰이_붙어_있어도_처리한다() {
         given(authService.reissue(any())).willReturn(TokenResponse.of("access-2", "refresh-2"));
@@ -113,7 +107,7 @@ class SecurityTest {
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/auth/reissue")
+                .uri("/api/v1/auth/reissue")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -122,14 +116,13 @@ class SecurityTest {
             .hasStatus(HttpStatus.OK);
     }
 
-    @Covers("17:AC-10")
     @Test
     void 로그아웃은_유효하지_않은_액세스_토큰이_붙어_있어도_처리한다() {
         var request = new AuthLogoutRequest("refresh-1");
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/auth/logout")
+                .uri("/api/v1/auth/logout")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -139,7 +132,7 @@ class SecurityTest {
     }
 
     @RestController
-    @RequestMapping("/probe")
+    @RequestMapping("/api/v1/probe")
     static class ProbeController {
 
         @GetMapping

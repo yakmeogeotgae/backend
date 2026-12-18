@@ -112,12 +112,11 @@ class PetControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("108:AC-5")
     @Test
     void 반려동물을_삭제하면_토큰의_회원과_경로의_가족과_반려동물을_넘기고_데이터_없이_성공한다() {
         assertThat(
             mvcTester.delete()
-                .uri("/v1/families/3/pets/1")
+                .uri("/api/v1/families/3/pets/1")
                 .with(accessTokenOf(tokenIssuer, 7L))
         )
             .apply(print())
@@ -129,7 +128,6 @@ class PetControllerTest {
         verify(petService).deletePet(7L, 3L, 1L);
     }
 
-    @Covers({"109:AC-1", "159:AC-3"})
     @Test
     void 반려동물을_별로_보내면_토큰의_회원과_경로의_가족과_보낸_반려동물을_넘기고_별로_보낸_반려동물이_돌아온다() {
         given(petService.sendPetToStar(7L, 3L, 1L)).willReturn(pet(1L, PetType.DOG, "보리", PetIcon.ICON_1));
@@ -138,7 +136,7 @@ class PetControllerTest {
 
         assertThat(
             mvcTester.post()
-                .uri("/v1/families/3/star-pets")
+                .uri("/api/v1/families/3/star-pets")
                 .with(accessTokenOf(tokenIssuer, 7L))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -154,14 +152,13 @@ class PetControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers({"109:AC-2", "159:AC-3"})
     @Test
     void 별로_보낸_반려동물_목록은_토큰의_회원과_경로의_가족을_넘기고_반려동물마다_종류와_이름과_아이콘이_돌아온다() {
         given(petService.findStarPets(7L, 3L)).willReturn(List.of(pet(1L, PetType.DOG, "보리", PetIcon.ICON_1)));
 
         assertThat(
             mvcTester.get()
-                .uri("/v1/families/3/star-pets")
+                .uri("/api/v1/families/3/star-pets")
                 .with(accessTokenOf(tokenIssuer, 7L))
         )
             .apply(print())
@@ -176,12 +173,11 @@ class PetControllerTest {
             .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
     }
 
-    @Covers("109:AC-4")
     @Test
     void 별로_보낸_반려동물을_되돌리면_토큰의_회원과_경로의_가족과_반려동물을_넘기고_데이터_없이_성공한다() {
         assertThat(
             mvcTester.delete()
-                .uri("/v1/families/3/star-pets/1")
+                .uri("/api/v1/families/3/star-pets/1")
                 .with(accessTokenOf(tokenIssuer, 7L))
         )
             .apply(print())
@@ -195,7 +191,7 @@ class PetControllerTest {
 
     private MvcTestResult update(String body) {
         return mvcTester.patch()
-            .uri("/v1/families/3/pets/1")
+            .uri("/api/v1/families/3/pets/1")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
@@ -204,7 +200,7 @@ class PetControllerTest {
 
     private MvcTestResult register(String body) {
         return mvcTester.post()
-            .uri("/v1/families/3/pets")
+            .uri("/api/v1/families/3/pets")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
@@ -213,7 +209,7 @@ class PetControllerTest {
 
     private MvcTestResult findPets() {
         return mvcTester.get()
-            .uri("/v1/families/3/pets")
+            .uri("/api/v1/families/3/pets")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
     }

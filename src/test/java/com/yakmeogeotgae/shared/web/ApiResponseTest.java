@@ -1,7 +1,6 @@
 package com.yakmeogeotgae.shared.web;
 
 import com.yakmeogeotgae.shared.ControllerSliceTest;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import com.yakmeogeotgae.shared.response.ApiResponse;
@@ -11,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @ControllerSliceTest(ApiResponseTest.SampleController.class)
@@ -23,36 +23,38 @@ class ApiResponseTest {
         this.mvcTester = mvcTester;
     }
 
-    @Covers("10:AC-1")
     @Test
     void 성공하면_결과의_값이_틀에_담겨_응답된다() {
-        mvcTester.get().uri("/v1/samples/value").assertThat().hasStatus(HttpStatus.OK).bodyJson().isEqualTo("""
+        mvcTester.get().uri("/api/v1/samples/value").assertThat().hasStatus(HttpStatus.OK).bodyJson().isEqualTo("""
             {"result": "SUCCESS", "data": {"name": "콩이"}, "error": null}
             """, JsonCompareMode.STRICT);
     }
 
-    @Covers("10:AC-2")
     @Test
     void 공통_예외를_던지면_오류_코드의_상태와_틀로_응답된다() {
-        mvcTester.get().uri("/v1/samples/conflict").assertThat().hasStatus(HttpStatus.CONFLICT).bodyJson().isEqualTo("""
-            {
-              "result": "ERROR",
-              "data": null,
-              "error": {
-                "status": 409,
-                "code": "DEFAULT_CONFLICT",
-                "message": "요청이 현재 상태와 충돌합니다.",
-                "data": null
-              }
-            }
-            """, JsonCompareMode.STRICT);
+        mvcTester.get()
+            .uri("/api/v1/samples/conflict")
+            .assertThat()
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .isEqualTo("""
+                {
+                  "result": "ERROR",
+                  "data": null,
+                  "error": {
+                    "status": 409,
+                    "code": "DEFAULT_CONFLICT",
+                    "message": "요청이 현재 상태와 충돌합니다.",
+                    "data": null
+                  }
+                }
+                """, JsonCompareMode.STRICT);
     }
 
-    @Covers("10:AC-4")
     @Test
     void 필드와_사유를_담은_검증_실패를_던지면_그_목록이_응답된다() {
         mvcTester.get()
-            .uri("/v1/samples/invalid-field")
+            .uri("/api/v1/samples/invalid-field")
             .assertThat()
             .hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
@@ -71,6 +73,7 @@ class ApiResponseTest {
     }
 
     @RestController
+    @RequestMapping("/api/v1")
     static class SampleController {
 
         @GetMapping("/samples/value")

@@ -81,7 +81,7 @@ class FamilyControllerTest {
 
     private MvcTestResult create(String body) {
         return mvcTester.post()
-            .uri("/v1/families")
+            .uri("/api/v1/families")
             .with(accessTokenOf(tokenIssuer, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
@@ -90,7 +90,7 @@ class FamilyControllerTest {
 
     private MvcTestResult findFamilies() {
         return mvcTester.get()
-            .uri("/v1/families")
+            .uri("/api/v1/families")
             .with(accessTokenOf(tokenIssuer, 7L))
             .exchange();
     }
