@@ -39,7 +39,8 @@ jobs:
 
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          # 서버 이미지의 Java와 같은 배포판을 쓴다.
+          distribution: liberica
           java-version: '25'
 
       - uses: gradle/actions/setup-gradle@v5
