@@ -45,6 +45,7 @@ public class SecurityConfig {
             ).permitAll();
             auth.requestMatchers(HttpMethod.PUT, "/v1/device-token").permitAll();
             auth.requestMatchers(API_DOCS_PATHS).permitAll();
+            auth.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll();
             auth.anyRequest().authenticated();
         });
 
