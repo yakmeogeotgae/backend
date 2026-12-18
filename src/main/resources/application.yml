@@ -1,4 +1,5 @@
-# 접속 정보는 환경 변수(SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD)로 받는다.
+# 접속 정보는 SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD로 받는다.
+# 비밀 값은 여기에 적지 않는다. 운영에서는 파일로 받는다(deploy/compose.yaml).
 # Flyway가 스키마를 만들고 JPA는 검증만 한다.
 spring:
   application:
@@ -19,18 +20,18 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-# 서버 토큰의 서명 비밀 값. 환경 변수 JWT_SECRET으로만 받고, 없거나 32바이트보다 짧으면 앱이 시작하지 못한다.
+# 서버 토큰의 서명 비밀 값. JWT_SECRET으로 받고, 없거나 32바이트보다 짧으면 앱이 시작하지 못한다.
 jwt:
   secret: ${JWT_SECRET:}
 # Apple ID 토큰의 대상으로 받을 앱 ID의 목록. 환경 변수 APPLE_CLIENT_IDS로 쉼표로 나눠 받는다.
-# 탈퇴할 때 Apple 토큰을 해지하는 키의 Team ID, Key ID, .p8 파일 내용은 환경 변수로만 받는다.
+# 탈퇴할 때 Apple 토큰을 해지하는 키의 Team ID, Key ID, .p8 파일 내용은 APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY로 받는다.
 # 값이 없거나 개인 키를 읽지 못하면 앱이 시작하지 못한다.
 apple:
   client-ids: ${APPLE_CLIENT_IDS:}
   team-id: ${APPLE_TEAM_ID:}
   key-id: ${APPLE_KEY_ID:}
   private-key: ${APPLE_PRIVATE_KEY:}
-# 푸시를 보내는 Firebase 서비스 계정 키 JSON 파일의 내용. 환경 변수 FIREBASE_CREDENTIALS로만 받고, 없거나 읽지 못하면 앱이 시작하지 못한다.
+# 푸시를 보내는 Firebase 서비스 계정 키 JSON 파일의 내용. FIREBASE_CREDENTIALS로 받고, 없거나 읽지 못하면 앱이 시작하지 못한다.
 firebase:
   credentials: ${FIREBASE_CREDENTIALS:}
 # API 문서는 기본으로 닫는다. 볼 곳에서만 API_DOCS_ENABLED=true로 켠다.
