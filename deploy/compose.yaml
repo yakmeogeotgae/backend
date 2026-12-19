@@ -1,0 +1,141 @@
+# 운영의 Docker Compose 설정. 서버, nginx, PostgreSQL, Cloudflare Tunnel 컨테이너를 함께 띄운다.
+# 요청은 터널 → nginx → 서버 → DB 순서로 간다. 네트워크를 나눠, 건너뛴 곳은 이름으로 찾지 못한다.
+# 실행: docker compose --env-file <저장소 밖 파일> -f deploy/compose.yaml up -d
+# 환경 변수와 비밀 값 파일의 이름은 deploy/.env.example에 있다.
+
+# 실행하는 폴더가 달라도 같은 볼륨을 쓰게 이름을 정한다.
+name: yakmeogeotgae
+
+services:
+  server:
+    image: ${SERVER_IMAGE:?}
+    restart: unless-stopped
+    # 앱이 남은 요청(30초)과 비동기 작업(실행기 둘이 10초씩)을 기다리는 시간보다 길게 둔다.
+    stop_grace_period: 60s
+    mem_limit: 2g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # 포트를 열지 않는다. 밖의 요청은 nginx를 거친다.
+    networks:
+      app:
+      db:
+        # DB는 이 주소에서 온 접속만 받는다. deploy/db/pg_hba.conf와 같은 값이다.
+        ipv4_address: 172.31.242.10
+    environment:
+      # /run/secrets의 파일 이름을 설정 이름으로, 내용을 값으로 읽는다.
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      # Flyway의 연결은 application.yml의 연결 풀 설정을 받지 않는다. 주소에 적어야 마이그레이션이 실패해도
+      # 저장하려던 값이 로그에 남지 않는다.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/yakmeogeotgae?logServerErrorDetail=false
+      # 연결 풀은 데이터만 다루는 계정을, Flyway는 테이블을 바꾸는 계정을 쓴다.
+      SPRING_DATASOURCE_USERNAME: yakmeogeotgae_app
+      SPRING_FLYWAY_USER: yakmeogeotgae_migrator
+      KAKAO_APP_ID: ${KAKAO_APP_ID:?}
+      APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:?}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:?}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:?}
+    secrets:
+      - source: db_app_password
+        target: spring.datasource.password
+      - source: db_migration_password
+        target: spring.flyway.password
+      - source: jwt_secret
+        target: JWT_SECRET
+      - source: apple_private_key
+        target: APPLE_PRIVATE_KEY
+      - source: firebase_credentials
+        target: FIREBASE_CREDENTIALS
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.30.6-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    ports:
+      # 터널은 Compose의 네트워크로 접속한다. 밖에는 열지 않고 맥미니에서 확인할 때 쓴다.
+      - "127.0.0.1:8080:8080"
+    networks: [edge, app]
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  db:
+    image: postgres:18.7
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    networks: [db]
+    # 접속 규칙을 저장소의 파일로 바꾼다.
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    environment:
+      # 관리자 계정은 postgres다. 서버는 이 계정을 쓰지 않는다.
+      POSTGRES_DB: yakmeogeotgae
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+      - db_app_password
+      - db_migration_password
+    volumes:
+      # PostgreSQL 18의 이미지는 이 경로 아래의 버전 폴더에 데이터를 둔다.
+      - db-data:/var/lib/postgresql
+      # 빈 볼륨으로 처음 만들 때만 실행한다.
+      - ./db/accounts.sh:/docker-entrypoint-initdb.d/accounts.sh:ro
+      - ./db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    healthcheck:
+      # 처음 만들 때의 임시 서버는 TCP를 열지 않는다. TCP가 열렸는지 먼저 봐야 초기화 중에 통과하지 않는다.
+      # TCP로 접속을 시도하면 접속 규칙이 거절해 확인할 때마다 로그가 남아, 상태는 소켓으로 묻는다.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5432 && pg_isready -q -U postgres -d yakmeogeotgae"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [edge]
+    # 터널이 요청을 보낼 주소는 http://nginx:8080이고, Cloudflare의 설정에 적는다.
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/tunnel_token"]
+    secrets:
+      - tunnel_token
+
+networks:
+  edge:
+    ipam:
+      config:
+        # nginx는 이 대역에서 온 CF-Connecting-IP만 믿는다. deploy/nginx/default.conf와 같은 값이다.
+        - subnet: 172.31.241.0/24
+  app:
+  db:
+    # 이 네트워크에서는 인터넷에 접속하지 못한다.
+    internal: true
+    # 서버의 주소를 고정하려면 대역이 정해져 있어야 한다.
+    ipam:
+      config:
+        - subnet: 172.31.242.0/24
+
+secrets:
+  postgres_password:
+    file: ${SECRETS_DIR:?}/postgres_password
+  db_app_password:
+    file: ${SECRETS_DIR:?}/db_app_password
+  db_migration_password:
+    file: ${SECRETS_DIR:?}/db_migration_password
+  jwt_secret:
+    file: ${SECRETS_DIR:?}/jwt_secret
+  apple_private_key:
+    file: ${SECRETS_DIR:?}/apple_private_key
+  firebase_credentials:
+    file: ${SECRETS_DIR:?}/firebase_credentials
+  tunnel_token:
+    file: ${SECRETS_DIR:?}/tunnel_token
+
+volumes:
+  db-data:
