@@ -19,7 +19,7 @@
 - 작업 `ci`: `ci.yml`을 불러 실행한다. `image`는 이 작업이 통과해야 돈다. 다른 워크플로가 끝난 뒤에 실행하는 `workflow_run`은 쓰지 않는다. 경로를 고르지 못하고, 실행 기록의 SHA가 CI를 돌린 커밋과 다른 경우가 있어 맥미니가 마지막 빌드를 잘못 읽는다.
 - 작업 `image`: `ubuntu-24.04-arm`에서 Liberica 25로 `./gradlew bootJar`를 하고, 캐시 없이 베이스 이미지를 새로 받아 이미지를 만들어 올린다. GHCR 로그인은 `GITHUB_TOKEN`으로 한다. 이미지에 라벨 `org.opencontainers.image.source`를 붙여 패키지를 저장소에 잇는다.
 - 작업 `notify-failure`: `image`가 성공하지 못했을 때만 돈다. 비밀 값 `DISCORD_DEPLOY_WEBHOOK_URL`은 이 작업만 받는다.
-- `ci.yml`에는 다른 워크플로가 부르는 `workflow_call`만 더한다. `develop`의 push에서 지금처럼 따로도 돌아, 서버를 바꾼 병합에서는 CI가 두 번 돈다. 하나로 줄이면 문서만 바꾼 병합에서 CI가 돌지 않는다.
+- `ci.yml`은 PR과 `cd-dev.yml`의 호출에서만 돈다. `develop`의 push를 빼서 병합한 뒤에 CI가 두 번 돌지 않게 한다. 이미지를 만들지 않는 병합에서는 CI가 돌지 않는다. PR에서 최신 `develop`을 반영하고 이미 검사했다(담당자 결정).
 
 ### 맥미니의 파일
 | 위치 | 내용 |
