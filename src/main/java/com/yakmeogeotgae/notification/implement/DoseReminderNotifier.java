@@ -17,12 +17,15 @@ public class DoseReminderNotifier {
     private final DoseReader doseReader;
     private final DoseReminderSender doseReminderSender;
 
-    public void notifyReminders(LocalDateTime now) {
+    /** 보내기로 한 알림의 수를 돌려준다. 다른 스레드에서 보내므로 실제로 보낸 수와 다를 수 있다. */
+    public int notifyReminders(LocalDateTime now) {
         Map<ReminderKey, List<DoseToRemind>> reminders = doseReader.findToRemind(now)
             .stream()
             .collect(Collectors.groupingBy(ReminderKey::from, LinkedHashMap::new, Collectors.toList()));
 
         reminders.forEach((key, doses) -> doseReminderSender.send(key.familyId(), doses));
+
+        return reminders.size();
     }
 
     private record ReminderKey(

@@ -1,0 +1,4 @@
+# 로컬에서 실행할 때의 설정. SPRING_PROFILES_ACTIVE=local ./gradlew bootRun처럼 명령 앞에 붙여 켠다.
+# 셸에 export하면 테스트도 이 프로필로 실행돼 실패한다.
+logging:
+  config: classpath:logback-local.xml

@@ -67,8 +67,10 @@ jobs:
 
       # 빈 DB에 Flyway를 적용하고 스키마 검증을 켠 앱이 시작하는지 확인한다.
       # spring.context.exit=onRefresh는 시작을 마치면 앱을 끝낸다. 시작에 실패하면 이 단계가 실패한다.
+      # 운영의 로그 설정을 읽지 못하는 것도 찾게 prod 프로필로 시작한다.
       - name: Migration check (PostgreSQL)
         env:
+          SPRING_PROFILES_ACTIVE: prod
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/yakmeogeotgae
           SPRING_DATASOURCE_USERNAME: yakmeogeotgae
           SPRING_DATASOURCE_PASSWORD: ci-only

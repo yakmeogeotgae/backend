@@ -1,0 +1,3 @@
+# 운영의 설정. deploy/compose.yaml이 켠다.
+logging:
+  config: classpath:logback-prod.xml

@@ -6,10 +6,18 @@
 # 실행하는 폴더가 달라도 같은 볼륨을 쓰게 이름을 정한다.
 name: yakmeogeotgae
 
+# 컨테이너마다 Docker 로그를 10MB 파일 3개까지 둔다. 넘으면 오래된 것부터 지운다.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   server:
     image: ${SERVER_IMAGE:?}
     restart: unless-stopped
+    logging: *logging
     # 앱이 남은 요청(30초)과 비동기 작업(실행기 둘이 10초씩)을 기다리는 시간보다 길게 둔다.
     stop_grace_period: 60s
     mem_limit: 2g
@@ -22,6 +30,7 @@ services:
         # DB는 이 주소에서 온 접속만 받는다. deploy/db/pg_hba.conf와 같은 값이다.
         ipv4_address: 172.31.242.10
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       # /run/secrets의 파일 이름을 설정 이름으로, 내용을 값으로 읽는다.
       SPRING_CONFIG_IMPORT: configtree:/run/secrets/
       # Flyway의 연결은 application.yml의 연결 풀 설정을 받지 않는다. 주소에 적어야 마이그레이션이 실패해도
@@ -52,6 +61,7 @@ services:
   nginx:
     image: nginxinc/nginx-unprivileged:1.30.6-alpine-slim
     restart: unless-stopped
+    logging: *logging
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     ports:
@@ -60,15 +70,11 @@ services:
     networks: [edge, app]
     volumes:
       - ./nginx:/etc/nginx/conf.d:ro
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
 
   db:
     image: postgres:18.7
     restart: unless-stopped
+    logging: *logging
     security_opt: ["no-new-privileges:true"]
     networks: [db]
     # 접속 규칙을 저장소의 파일로 바꾼다.
@@ -98,6 +104,7 @@ services:
   tunnel:
     image: cloudflare/cloudflared:2026.12.2
     restart: unless-stopped
+    logging: *logging
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     networks: [edge]

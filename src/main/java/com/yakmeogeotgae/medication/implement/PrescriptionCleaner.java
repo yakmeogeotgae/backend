@@ -28,7 +28,7 @@ public class PrescriptionCleaner {
     private final DoseManager doseManager;
 
     @Transactional
-    public void endAllPastEndDate() {
+    public int endAllPastEndDate() {
         LocalDateTime now = LocalDateTime.now();
 
         List<Prescription> prescriptions = prescriptionRepository.findAllByEndDateBeforeAndProgressStatusAndStatus(
@@ -38,6 +38,8 @@ public class PrescriptionCleaner {
         );
 
         prescriptions.forEach(prescription -> prescription.end(now));
+
+        return prescriptions.size();
     }
 
     @EventListener

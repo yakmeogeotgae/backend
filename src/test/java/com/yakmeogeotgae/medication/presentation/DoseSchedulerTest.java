@@ -1,0 +1,61 @@
+package com.yakmeogeotgae.medication.presentation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.medication.domain.DoseTime;
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
+import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
+import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
+import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.pet.fixture.PetFixture;
+import com.yakmeogeotgae.pet.infrastructure.PetRepository;
+import com.yakmeogeotgae.shared.IntegrationTest;
+import java.math.BigDecimal;
+import java.time.LocalTime;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+
+@IntegrationTest
+@ExtendWith(OutputCaptureExtension.class)
+@RequiredArgsConstructor
+class DoseSchedulerTest {
+
+    private final DoseScheduler doseScheduler;
+    private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+    private final MedicineRepository medicineRepository;
+    private final PetRepository petRepository;
+    private final FamilyRepository familyRepository;
+    private final MemberRepository memberRepository;
+
+    @Test
+    void 오늘의_복용을_만들면_만든_건수를_만들_것이_없으면_0건을_로그에_남긴다(CapturedOutput output) {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
+        var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(prescriptionRepository, petId, medicineId).getId();
+        PrescriptionFixture.saveDoseTimes(
+            prescriptionDoseTimeRepository,
+            prescriptionId,
+            new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE),
+            new DoseTime(LocalTime.of(20, 0), BigDecimal.ONE)
+        );
+
+        doseScheduler.scheduleToday();
+        doseScheduler.scheduleToday();
+
+        assertThat(output.getOut().lines().filter(line -> line.contains("[DoseScheduler]")))
+            .satisfiesExactly(
+                first -> assertThat(first).endsWith("count=2"),
+                second -> assertThat(second).endsWith("count=0")
+            );
+    }
+
+}
