@@ -44,7 +44,7 @@ jobs:
           distribution: liberica
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
 
       # 마이그레이션 확인은 빈 DB에서 시작해야 해서 테스트의 DB를 나눈다.
       - name: Create test database
