@@ -1,0 +1,84 @@
+# 개발 서버의 Docker Compose 설정. 운영의 설정(deploy/compose.yaml)을 받아 다른 값만 적는다.
+# 실행: docker compose --env-file <저장소 밖 파일> -f deploy/dev/compose.yaml up -d
+# 운영의 파일과 함께 -f로 넘기지 않는다. 환경 변수와 비밀 값 파일의 이름은 deploy/.env.example에 있다.
+
+# 컨테이너, 네트워크, 볼륨의 이름 앞에 붙는다. 운영과 달라야 서로의 것을 바꾸지 않는다.
+name: yakmeogeotgae-dev
+
+services:
+  server:
+    extends:
+      file: ../compose.yaml
+      service: server
+    mem_limit: 1g
+    cpus: 1
+    networks:
+      db:
+        # deploy/dev/db/pg_hba.conf와 같은 값이다.
+        ipv4_address: 172.31.244.10
+    environment:
+      API_DOCS_ENABLED: "true"
+      # API 문서에 적히는 서버 주소를 nginx가 넘긴 호스트와 https로 만든다.
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+
+  nginx:
+    extends:
+      file: ../compose.yaml
+      service: nginx
+    mem_limit: 128m
+    cpus: 0.25
+    # !override가 없으면 운영의 포트도 함께 연다.
+    ports: !override
+      - "127.0.0.1:8081:8080"
+    volumes:
+      # deploy/nginx/default.conf의 server 블록이 이 폴더를 읽는다.
+      - ./nginx:/etc/nginx/server.d:ro
+
+  db:
+    extends:
+      file: ../compose.yaml
+      service: db
+    mem_limit: 512m
+    cpus: 0.5
+    volumes:
+      - ./db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+
+  tunnel:
+    extends:
+      file: ../compose.yaml
+      service: tunnel
+    mem_limit: 128m
+    cpus: 0.25
+
+# 아래의 선언은 extends가 옮기지 않아 다시 적는다.
+networks:
+  edge:
+    ipam:
+      config:
+        # deploy/dev/nginx/real-ip.conf와 같은 값이다.
+        - subnet: 172.31.243.0/24
+  app:
+  db:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.244.0/24
+
+secrets:
+  postgres_password:
+    file: ${SECRETS_DIR:?}/postgres_password
+  db_app_password:
+    file: ${SECRETS_DIR:?}/db_app_password
+  db_migration_password:
+    file: ${SECRETS_DIR:?}/db_migration_password
+  jwt_secret:
+    file: ${SECRETS_DIR:?}/jwt_secret
+  apple_private_key:
+    file: ${SECRETS_DIR:?}/apple_private_key
+  firebase_credentials:
+    file: ${SECRETS_DIR:?}/firebase_credentials
+  tunnel_token:
+    file: ${SECRETS_DIR:?}/tunnel_token
+
+volumes:
+  db-data:
