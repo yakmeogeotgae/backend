@@ -35,7 +35,7 @@ public class DoseManager {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public void scheduleToday() {
+    public int scheduleToday() {
         LocalDate today = LocalDate.now();
         List<Long> prescriptionIds = prescriptionReader.findDoseDay(today)
             .stream()
@@ -44,6 +44,8 @@ public class DoseManager {
         List<Dose> doses = newDoses(prescriptionIds, today);
 
         doseRepository.saveAll(doses);
+
+        return doses.size();
     }
 
     @Transactional
