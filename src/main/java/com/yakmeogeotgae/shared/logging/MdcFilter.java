@@ -5,7 +5,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.UUID;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
@@ -24,22 +23,14 @@ class MdcFilter extends OncePerRequestFilter {
         @NonNull HttpServletResponse response,
         @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
-        // application.yml의 로그 형식이 같은 이름으로 읽는다.
-        MDC.put("traceId", generateTraceId());
+        // application.yml과 logback 설정 파일의 로그 형식이 같은 이름으로 읽는다.
+        MDC.put("traceId", TraceId.generate());
         try {
             filterChain.doFilter(request, response);
         } finally {
             // 요청을 처리하며 넣은 다른 값도 남지 않게 모두 비운다.
             MDC.clear();
         }
-    }
-
-    /** 로그 한 줄이 길어지지 않게 UUID의 앞 16자만 쓴다. */
-    private static String generateTraceId() {
-        return UUID.randomUUID()
-            .toString()
-            .replace("-", "")
-            .substring(0, 16);
     }
 
 }
