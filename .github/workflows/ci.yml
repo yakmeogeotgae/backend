@@ -3,8 +3,8 @@ name: CI
 on:
   # 대상 브랜치를 좁히지 않는다. 스택 PR은 대상이 develop이 아니라 앞 티켓의 작업 브랜치다.
   pull_request:
-  push:
-    branches: [develop]
+  # 병합한 뒤에는 cd-dev.yml이 이미지를 만들기 전에 부른다.
+  workflow_call:
 
 permissions:
   contents: read
