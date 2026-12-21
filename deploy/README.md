@@ -1,6 +1,6 @@
 # 운영 런북
 
-운영 환경과 개발 서버를 처음 만들고, 비밀 값을 바꾸고, 공격하는 IP를 차단하는 순서다. "개발 서버" 절을 뺀 명령은 운영의 것이다. 구성의 이유는 ADR-0028에, 환경 변수와 비밀 값 파일의 목록은 `deploy/.env.example`에 있다.
+운영 환경과 개발 서버를 처음 만들고, 비밀 값을 바꾸고, 개발 서버에 배포하고 되돌리고, 공격하는 IP를 차단하는 순서다. "개발 서버" 절을 뺀 명령은 운영의 것이다. 구성의 이유는 ADR-0028에, 환경 변수와 비밀 값 파일의 목록은 `deploy/.env.example`에 있다.
 
 - 이 저장소는 공개다. 비밀 값과 맥미니의 이름, 주소, 계정 이름을 이 파일에 적지 않는다. `<…>`는 실행할 때 바꿔 적는다.
 - "노트북에서"라고 적지 않은 명령은 맥미니에서 서버 전용 사용자의 로그인 셸(zsh)로 실행한다. SSH로 명령 하나만 실행하면 `docker`를 찾지 못한다.
@@ -15,7 +15,8 @@
 └── dev/             개발 서버. 700
     ├── repo/        개발 서버의 체크아웃. Compose는 repo/deploy/dev/compose.yaml을 읽는다
     ├── env          환경 변수 파일. 600
-    └── secrets/     비밀 값 파일 일곱. 700, 파일은 600
+    ├── secrets/     비밀 값 파일 일곱. 700, 파일은 600
+    └── deploy/      자동 배포의 웹훅 주소와 상태. 700
 ```
 
 ## 셸을 열 때마다
@@ -475,8 +476,141 @@ curl -s http://127.0.0.1:8081/actuator/health
 ```
 기대 결과: `{"status":"UP"}`이 나온다. 서버가 시작하는 동안에는 nginx가 502를 낸다. 데이터는 그대로다.
 
+### 개발 서버의 배포
+서버나 설정을 바꾼 PR을 `develop`에 병합하면 GitHub Actions(`.github/workflows/server-image.yml`)가 이미지를 GHCR에 올리고, 맥미니의 launchd가 5분마다 `yakdev-deploy --auto`로 새 버전을 배포한다. 새 버전이 90초 안에 `UP`이 되지 않으면 이전 버전으로 되돌린다. 결과는 Discord로 온다.
+
+자동 배포는 밤 11시 50분부터 0시 10분까지, 서버 컨테이너를 멈췄을 때, 고정했을 때는 배포하지 않는다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `yakdev-deploy <SHA>` | 그 커밋의 버전을 배포한다. 고정 중이어도 배포한다 |
+| `yakdev-deploy --pin` | 자동 배포를 쉬게 한다. 배포하는 중이면 끝날 때까지 기다린다 |
+| `yakdev-deploy --unpin` | 자동 배포를 다시 켠다 |
+| `yakdev-deploy --auto` | launchd가 쓴다. 사람은 5분을 기다리지 않을 때만 쓴다 |
+
+#### 자동 배포 켜기
+처음 한 번 한다.
+
+1. Discord의 배포·개발 채널에서 웹훅을 만들고, 주소를 비밀번호 관리자와 GitHub 저장소의 Settings > Secrets and variables > Actions의 `DISCORD_DEPLOY_WEBHOOK_URL`에 넣는다.
+2. 맥미니에도 넣는다. 둘째 명령에 주소를 붙여 넣고 Enter와 Ctrl-D를 누른다.
+   ```bash
+   mkdir -p -m 700 ~/yakmeogeotgae/dev/deploy
+   ```
+   ```bash
+   cat > ~/yakmeogeotgae/dev/deploy/discord_webhook
+   ```
+   확인:
+   ```bash
+   stat -f '%Lp %N' ~/yakmeogeotgae/dev/deploy ~/yakmeogeotgae/dev/deploy/discord_webhook
+   sed 's/.*/url = "&"/' ~/yakmeogeotgae/dev/deploy/discord_webhook | curl -s -o /dev/null -w '%{http_code}\n' -K - -H 'Content-Type: application/json' -d '{"content":"개발 서버의 배포 알림 시험"}'
+   ```
+   기대 결과: 폴더는 700, 파일은 600이다. `204`가 나오고 채널에 "개발 서버의 배포 알림 시험"이 온다. GitHub의 Actions secrets 목록에 `DISCORD_DEPLOY_WEBHOOK_URL`이 있고 바뀐 시각이 방금이다.
+3. 첫 이미지가 올라간 뒤 GHCR의 패키지를 공개로 바꾼다. 조직의 Packages > `server` > Package settings > Change visibility에서 Public을 고른다. 다시 비공개로 바꾸지 못한다. Public을 고르지 못하면 조직의 Settings > Packages에서 공개 패키지를 허용한다.
+
+   확인:
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' 'https://ghcr.io/token?scope=repository:yakmeogeotgae/server:pull'
+   ```
+   기대 결과: `200`이 나온다. 비공개이면 `403`이다.
+4. 배포 스크립트와 launchd 설정을 설치한다. 스크립트가 바뀌었을 때도 이 명령으로 다시 설치한다. 자동 배포는 스크립트를 바꾸지 않는다.
+   ```bash
+   mkdir -p ~/.local/bin ~/Library/LaunchAgents
+   git -C ~/yakmeogeotgae/dev/repo fetch -q origin develop
+   git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/dev/deploy.sh > ~/.local/bin/yakdev-deploy.new
+   chmod 700 ~/.local/bin/yakdev-deploy.new
+   mv ~/.local/bin/yakdev-deploy.new ~/.local/bin/yakdev-deploy
+   git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/dev/yakmeogeotgae-dev-deploy.plist > ~/Library/LaunchAgents/yakmeogeotgae-dev-deploy.plist
+   ```
+   확인:
+   ```bash
+   command -v yakdev-deploy
+   git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/dev/deploy.sh | cmp - ~/.local/bin/yakdev-deploy && echo same
+   plutil -lint ~/Library/LaunchAgents/yakmeogeotgae-dev-deploy.plist
+   ```
+   기대 결과: `/.local/bin/yakdev-deploy`로 끝나는 경로, `same`, `OK`가 나온다. 경로가 나오지 않으면 `~/.zprofile`에 `export PATH="$HOME/.local/bin:$PATH"`를 더하고 셸을 새로 연다.
+5. 마지막 이미지의 버전을 손으로 한 번 배포한다("손으로 배포하기").
+6. launchd에 등록한다. launchd 설정이 바뀌었을 때는 아래의 명령 앞에 `yakdev-deploy --pin`과 `launchctl bootout gui/$(id -u)/yakmeogeotgae-dev-deploy`를, 뒤에 `yakdev-deploy --unpin`을 실행한다. 고정하지 않으면 도는 배포가 끊겨 확인하지 않은 버전이 남는다. 이미 고정되어 있었으면 풀지 않는다.
+   ```bash
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/yakmeogeotgae-dev-deploy.plist
+   ```
+   확인 (5분 뒤):
+   ```bash
+   launchctl print gui/$(id -u)/yakmeogeotgae-dev-deploy | grep -E 'runs =|last exit code'
+   ```
+   기대 결과: `runs`가 1 이상이고 `last exit code = 0`이다.
+
+#### 손으로 배포하기
+밤 11시 50분부터 0시 10분까지는 하지 않는다("모든 값에 같은 것"). 손으로 하는 배포는 시각을 보지 않는다. 시작한 배포는 Ctrl-C로 멈추지 않고, 확인과 되돌리기까지 마친다.
+
+이미지가 있는 버전은 저장소의 Actions > Server image에서 성공한 실행의 커밋이다. `<SHA>`는 40자를 모두 적는다.
+```bash
+yakdev-deploy <SHA>
+```
+확인:
+```bash
+docker inspect yakmeogeotgae-dev-server-1 --format '{{.Config.Image}} {{.State.Status}}'
+grep '^SERVER_IMAGE=' ~/yakmeogeotgae/dev/env
+curl -s http://127.0.0.1:8081/actuator/health
+docker ps --format '{{.Names}} {{.Status}}'
+```
+기대 결과: `배포했다: <SHA>`가 나오고 Discord로 알림이 온다. 두 이미지의 태그가 `<SHA>`이고 `{"status":"UP"}`이 나온다. 운영과 다른 서비스의 컨테이너는 `Up` 시간이 배포 전부터다.
+
+#### 버전을 지정해 되돌리기
+고정하지 않으면 5분 안에 자동 배포가 마지막 버전으로 다시 바꾼다. 이미 적용한 마이그레이션은 되돌아가지 않아, 이전 버전이 뜨지 않는 경우가 있다. 그 경우에는 스크립트가 되돌리기 전의 버전으로 돌아간다.
+```bash
+yakdev-deploy --pin
+yakdev-deploy <되돌릴 SHA>
+```
+확인: "손으로 배포하기"와 같다. 5분 뒤에도 `docker inspect`의 태그가 그대로다.
+
+고친 버전이 `develop`에 병합되면 고정을 푼다.
+```bash
+yakdev-deploy --unpin
+```
+확인 (5분 뒤):
+```bash
+tail -5 ~/Library/Logs/yakmeogeotgae-dev-deploy.log
+```
+기대 결과: 마지막 줄이 `배포했다: <마지막 이미지의 SHA>`다.
+
+#### 기록 보기
+```bash
+tail -50 ~/Library/Logs/yakmeogeotgae-dev-deploy.log
+ls ~/yakmeogeotgae/dev/deploy
+```
+기대 결과: 배포마다 `배포한다`와 `배포했다` 또는 `되돌렸다`가 있다. 할 일이 없는 확인은 기록하지 않는다. 고정 중이면 `pinned`가 있다. `failed`는 되돌린 SHA의 목록이고, 자동 배포는 그 SHA를 다시 배포하지 않는다.
+
+병합했는데 10분이 지나도 배포되지 않고 알림도 없으면 아래를 차례로 본다.
+
+| 볼 것 | 뜻 |
+|---|---|
+| 저장소의 Actions > Server image | 그 커밋의 실행이 없으면 서버나 설정을 바꾸지 않은 PR이다 |
+| 기록의 `GitHub에 마지막 빌드를 묻지 못했다` | 5분마다 다시 묻는다. 계속 나오면 맥미니의 인터넷과 GitHub의 상태를 본다 |
+| `pinned` | 고정 중이다 |
+| `yakdev ps -a` | 서버가 `Exited`나 `Created`면 자동 배포가 쉰다 |
+| 위의 `launchctl print` | 출력이 없으면 등록되지 않았다 |
+
+#### 알림을 받았을 때
+| 알림 | 할 일 |
+|---|---|
+| 배포했습니다 | 없다 |
+| 되돌렸습니다 | 개발 서버는 이전 버전으로 돈다. 기록의 `뜨지 않았다` 아래에 그 버전의 서버와, 설정이 바뀐 nginx나 DB의 마지막 로그가 50줄씩 있다. 원인을 고친 PR을 병합한다. 코드가 아니라 맥미니의 문제였으면 "손으로 배포하기"로 같은 SHA를 다시 배포한다 |
+| 개발 서버가 멈춰 있습니다 | `yakdev ps -a`와 `yakdev logs --tail 50 server db`를 본다. 마이그레이션이 원인이면 고친 PR을 병합하거나 "DB 비우기"를 한다. 서버가 `Created`면 자동 배포가 쉬므로, 고친 버전을 "손으로 배포하기"로 배포한다 |
+| 이미지를 받지 못했습니다 | 같은 SHA로는 한 번만 온다. 자동 배포가 5분마다 다시 받는다. 기록의 오류와 패키지가 공개인지("자동 배포 켜기"의 3) 본다 |
+| 이미지를 만들지 못했습니다 | 알림의 주소에서 실패한 단계를 본다. GitHub의 문제였으면 Re-run failed jobs를 누른다 |
+
+#### 웹훅 주소 바꾸기
+주소를 아는 사람은 채널에 글을 쓴다. 유출되면 Discord에서 옛 웹훅을 먼저 지운다. 새 웹훅으로 "자동 배포 켜기"의 1과 2를 다시 한다.
+
+확인: 2의 확인과 같다.
+
 ### DB 비우기
-개발 서버의 데이터가 모두 지워지고 되돌리지 못한다. 지울 대상이 개발 서버인지 먼저 확인한다.
+개발 서버의 데이터가 모두 지워지고 되돌리지 못한다. 먼저 자동 배포를 고정하고, 지울 대상이 개발 서버인지 확인한다. 이미 고정되어 있었으면 끝난 뒤에 풀지 않는다.
+```bash
+ls ~/yakmeogeotgae/dev/deploy/pinned
+yakdev-deploy --pin
+```
+기대 결과: 고정되어 있지 않았으면 `No such file or directory`가 나온다. 둘째 명령은 `고정했다`로 시작하는 줄을 낸다.
 ```bash
 yakdev config --format json | grep -m1 '"name"'
 docker volume ls -q | grep yakmeogeotgae
@@ -496,6 +630,12 @@ yakdev exec -T db psql -U postgres -d yakmeogeotgae -Atc 'select count(*) from m
 curl -s http://127.0.0.1:8080/actuator/health
 ```
 기대 결과: 두 서버가 모두 `{"status":"UP"}`이고, 개발 서버의 회원은 `0`이다. 서버가 시작하는 동안에는 nginx가 502를 내고 `member`가 없다는 오류가 난다. `< /dev/null`이 없으면 함께 붙여 넣은 다음 줄이 실행되지 않는다.
+
+이 절차에서 고정했으면 푼다.
+```bash
+yakdev-deploy --unpin
+```
+기대 결과: `고정을 풀었다`로 시작하는 줄이 나온다.
 
 ### 비밀 값 바꾸기 (개발 서버)
 운영의 "비밀 값 바꾸기"를 따르고 아래만 바꾼다. 명령을 실행하기 전에 표의 왼쪽 값이 남지 않았는지 본다. 남으면 운영의 비밀 값을 덮어쓴다.
