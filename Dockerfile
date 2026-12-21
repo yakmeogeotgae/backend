@@ -1,6 +1,8 @@
 # 서버 이미지를 만드는 파일.
 # 이미지를 만들기 전에 ./gradlew bootJar로 jar를 만든다.
 FROM bellsoft/liberica-openjre-debian:25
+# 베이스 이미지가 새로 나오기 전에도 Debian이 고친 패키지를 받는다. 빌드 캐시를 쓰면 다시 받지 않는다.
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY build/libs/*.jar app.jar
 USER 10001:10001

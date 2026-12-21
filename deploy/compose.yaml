@@ -50,7 +50,7 @@ services:
         condition: service_healthy
 
   nginx:
-    image: nginxinc/nginx-unprivileged:1.30.6-alpine
+    image: nginxinc/nginx-unprivileged:1.30.6-alpine-slim
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
