@@ -16,6 +16,8 @@ on:
       - '.dockerignore'
       - 'deploy/**'
       - '!deploy/**/*.md'
+      # 로그 수집기는 개발 서버와 따로 띄운다.
+      - '!deploy/monitoring/**'
       - '.github/workflows/cd-dev.yml'
 
 permissions:
