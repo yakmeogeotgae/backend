@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  # job의 이름 build와 secret-scan이 develop 브랜치 보호의 필수 검사다. 이름을 바꾸면 보호 설정도 바꾼다.
+  # job의 이름 build와 secret-scan, vulnerability.yml의 vulnerability-scan이 develop 브랜치 보호의 필수 검사다.
+  # 이름을 바꾸면 보호 설정도 바꾼다.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20

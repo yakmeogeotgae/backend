@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.springframework.boot") version "4.1.3"
+    id("org.springframework.boot") version "4.1.4"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.12.0"
 }
@@ -22,9 +22,15 @@ val archunitVersion = "1.5.1"
 val springdocVersion = "3.2.1"
 val jjwtVersion = "0.13.0"
 val firebaseAdminVersion = "9.12.0"
+val guavaVersion = "33.8.0-jre"
 val lombok = "org.projectlombok:lombok"
 
 dependencies {
+    // firebase-admin이 가져오는 Guava의 취약점 때문에 버전을 올려 둔다. firebase-admin이 이 이상을 가져오면 지운다.
+    constraints {
+        implementation("com.google.guava:guava:$guavaVersion")
+    }
+
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-security")

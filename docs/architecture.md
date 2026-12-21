@@ -6,7 +6,7 @@
 | 항목 | 값 |
 |---|---|
 | 언어 | Java 25 |
-| 프레임워크 | Spring Boot 4.1.3 |
+| 프레임워크 | Spring Boot 4.1 |
 | 빌드 | Gradle |
 | 포맷 | Spotless와 Eclipse 포매터 |
 | 보일러플레이트 | Lombok |
