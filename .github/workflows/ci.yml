@@ -5,6 +5,8 @@ on:
   pull_request:
   push:
     branches: [develop]
+  # cd-dev.yml이 이미지를 만들기 전에 부른다.
+  workflow_call:
 
 permissions:
   contents: read

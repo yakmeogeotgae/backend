@@ -477,7 +477,7 @@ curl -s http://127.0.0.1:8081/actuator/health
 기대 결과: `{"status":"UP"}`이 나온다. 서버가 시작하는 동안에는 nginx가 502를 낸다. 데이터는 그대로다.
 
 ### 개발 서버의 배포
-서버나 설정을 바꾼 PR을 `develop`에 병합하면 GitHub Actions(`.github/workflows/server-image.yml`)가 이미지를 GHCR에 올리고, 맥미니의 launchd가 5분마다 `yakdev-deploy --auto`로 새 버전을 배포한다. 새 버전이 90초 안에 `UP`이 되지 않으면 이전 버전으로 되돌린다. 결과는 Discord로 온다.
+서버나 설정을 바꾼 PR을 `develop`에 병합하면 GitHub Actions(`.github/workflows/cd-dev.yml`)가 CI가 통과한 뒤 이미지를 GHCR에 올리고, 맥미니의 launchd가 5분마다 `yakdev-deploy --auto`로 새 버전을 배포한다. 새 버전이 90초 안에 `UP`이 되지 않으면 이전 버전으로 되돌린다. 결과는 Discord로 온다.
 
 자동 배포는 밤 11시 50분부터 0시 10분까지, 서버 컨테이너를 멈췄을 때, 고정했을 때는 배포하지 않는다.
 
@@ -542,7 +542,7 @@ curl -s http://127.0.0.1:8081/actuator/health
 #### 손으로 배포하기
 밤 11시 50분부터 0시 10분까지는 하지 않는다("모든 값에 같은 것"). 손으로 하는 배포는 시각을 보지 않는다. 시작한 배포는 Ctrl-C로 멈추지 않고, 확인과 되돌리기까지 마친다.
 
-이미지가 있는 버전은 저장소의 Actions > Server image에서 성공한 실행의 커밋이다. `<SHA>`는 40자를 모두 적는다.
+이미지가 있는 버전은 저장소의 Actions > CD (dev)에서 성공한 실행의 커밋이다. `<SHA>`는 40자를 모두 적는다.
 ```bash
 yakdev-deploy <SHA>
 ```
@@ -584,7 +584,7 @@ ls ~/yakmeogeotgae/dev/deploy
 
 | 볼 것 | 뜻 |
 |---|---|
-| 저장소의 Actions > Server image | 그 커밋의 실행이 없으면 서버나 설정을 바꾸지 않은 PR이다 |
+| 저장소의 Actions > CD (dev) | 그 커밋의 실행이 없으면 서버나 설정을 바꾸지 않은 PR이다 |
 | 기록의 `GitHub에 마지막 빌드를 묻지 못했다` | 5분마다 다시 묻는다. 계속 나오면 맥미니의 인터넷과 GitHub의 상태를 본다 |
 | `pinned` | 고정 중이다 |
 | `yakdev ps -a` | 서버가 `Exited`나 `Created`면 자동 배포가 쉰다 |
@@ -597,7 +597,7 @@ ls ~/yakmeogeotgae/dev/deploy
 | 되돌렸습니다 | 개발 서버는 이전 버전으로 돈다. 기록의 `뜨지 않았다` 아래에 그 버전의 서버와, 설정이 바뀐 nginx나 DB의 마지막 로그가 50줄씩 있다. 원인을 고친 PR을 병합한다. 코드가 아니라 맥미니의 문제였으면 "손으로 배포하기"로 같은 SHA를 다시 배포한다 |
 | 개발 서버가 멈춰 있습니다 | `yakdev ps -a`와 `yakdev logs --tail 50 server db`를 본다. 마이그레이션이 원인이면 고친 PR을 병합하거나 "DB 비우기"를 한다. 서버가 `Created`면 자동 배포가 쉬므로, 고친 버전을 "손으로 배포하기"로 배포한다 |
 | 이미지를 받지 못했습니다 | 같은 SHA로는 한 번만 온다. 자동 배포가 5분마다 다시 받는다. 기록의 오류와 패키지가 공개인지("자동 배포 켜기"의 3) 본다 |
-| 이미지를 만들지 못했습니다 | 알림의 주소에서 실패한 단계를 본다. GitHub의 문제였으면 Re-run failed jobs를 누른다 |
+| CI가 실패했거나 이미지를 만들지 못했습니다 | 알림의 주소에서 실패한 단계를 본다. GitHub의 문제였으면 Re-run failed jobs를 누른다 |
 
 #### 웹훅 주소 바꾸기
 주소를 아는 사람은 채널에 글을 쓴다. 유출되면 Discord에서 옛 웹훅을 먼저 지운다. 새 웹훅으로 "자동 배포 켜기"의 1과 2를 다시 한다.

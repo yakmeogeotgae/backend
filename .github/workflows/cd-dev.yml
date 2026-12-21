@@ -1,6 +1,6 @@
-name: Server image
+name: CD (dev)
 
-# develop에 병합된 서버를 이미지로 만들어 GHCR에 올린다.
+# develop에 병합된 서버를 CI가 통과한 뒤 이미지로 만들어 GHCR에 올린다. 개발 서버에 배포하는 것은 맥미니다.
 # 맥미니의 배포 스크립트(deploy/dev/deploy.sh)가 이 파일의 이름으로 마지막으로 성공한 실행을 묻는다.
 on:
   push:
@@ -16,13 +16,17 @@ on:
       - '.dockerignore'
       - 'deploy/**'
       - '!deploy/**/*.md'
-      - '.github/workflows/server-image.yml'
+      - '.github/workflows/cd-dev.yml'
 
 permissions:
   contents: read
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   image:
+    needs: ci
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     permissions:
@@ -68,7 +72,7 @@ jobs:
 
   notify-failure:
     needs: image
-    # failure()는 시간 초과와 취소를 놓친다.
+    # CI가 실패하면 image는 건너뛴다(skipped). failure()는 시간 초과와 취소를 놓친다.
     if: always() && needs.image.result != 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -80,5 +84,5 @@ jobs:
           DISCORD_DEPLOY_WEBHOOK_URL: ${{ secrets.DISCORD_DEPLOY_WEBHOOK_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          jq -n --arg content "⚠️ 개발 서버의 이미지를 만들지 못했습니다: $GITHUB_SHA. 개발 서버는 지금 버전으로 돌고 있습니다. $RUN_URL" '{content: $content}' |
+          jq -n --arg content "⚠️ 개발 서버의 CI가 실패했거나 이미지를 만들지 못했습니다: $GITHUB_SHA. 개발 서버는 지금 버전으로 돌고 있습니다. $RUN_URL" '{content: $content}' |
             curl -sSf -m 10 -H 'Content-Type: application/json' -d @- "$DISCORD_DEPLOY_WEBHOOK_URL"

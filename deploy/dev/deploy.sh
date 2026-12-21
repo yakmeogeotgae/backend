@@ -17,7 +17,7 @@ state="$base/deploy"
 log_file="$HOME/Library/Logs/yakmeogeotgae-dev-deploy.log"
 image=ghcr.io/yakmeogeotgae/server
 server_container=yakmeogeotgae-dev-server-1
-builds_url='https://api.github.com/repos/yakmeogeotgae/backend/actions/workflows/server-image.yml/runs?branch=develop&event=push&status=success&per_page=1'
+builds_url='https://api.github.com/repos/yakmeogeotgae/backend/actions/workflows/cd-dev.yml/runs?branch=develop&event=push&status=success&per_page=1'
 health_url=http://127.0.0.1:8081/actuator/health
 health_timeout=90
 keep_images=3
