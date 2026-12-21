@@ -15,6 +15,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # 마이너와 메이저는 ADR-0001을 고치며 사람이 올린다.
+      - dependency-name: org.springframework.boot
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
