@@ -16,3 +16,4 @@ Java 25, Spring Boot 4.1, Gradle, Spring Data JPA, PostgreSQL 18, Flyway를 쓴�
 
 ## 변경
 - 2026-12-21 #253: Spring Boot의 패치 버전은 적지 않는다. 패치는 Dependabot의 PR이 올리고, 그 PR은 문서를 고치지 않는다.
+- 2026-12-21: Dependabot을 쓰지 않는다. 패치 버전은 사람이 올린다.
