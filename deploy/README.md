@@ -12,6 +12,7 @@
 ├── repo/            이 저장소. Compose는 repo/deploy/compose.yaml을 읽는다
 ├── env              환경 변수 파일. 600
 ├── secrets/         비밀 값 파일 일곱. 700, 파일은 600
+├── block/           IP 차단의 API 키, Cloudflare의 ID, 예외 IP. 700, 파일은 600
 └── dev/             개발 서버. 700
     ├── repo/        개발 서버의 체크아웃. Compose는 repo/deploy/dev/compose.yaml을 읽는다
     ├── env          환경 변수 파일. 600
@@ -166,25 +167,20 @@ yak up -d
 
 | 메뉴 | 값 |
 |---|---|
-| Security rules > Create rule > Custom rules | 이름 `block-unknown-path`. Edit expression에 아래 식을 넣고 Action은 Block |
 | Security rules > Create rule > Rate limiting rules | 이름 `limit-per-ip`. URI Path가 `/`로 시작하는 요청, IP마다 10초에 100번을 넘으면 Block, Duration 10초 |
 | SSL/TLS > Edge Certificates > Always Use HTTPS | 켠다 |
 | SSL/TLS > Edge Certificates > Minimum TLS Version | TLS 1.2 |
 | Security > Settings > Bot Fight Mode | 끈다. 켜면 앱의 API 호출에 사람 확인이 끼어든다 |
-
-```
-not starts_with(http.request.uri.path, "/api/") and http.request.uri.path ne "/actuator/health" and not (http.host eq "api-dev.<도메인>" and (starts_with(http.request.uri.path, "/swagger-ui/") or starts_with(http.request.uri.path, "/v3/api-docs")))
-```
 
 확인:
 ```bash
 yak ps -a --format '{{.Service}} {{.Status}}'
 yak logs tunnel | grep 'Registered tunnel connection'
 ```
-기대 결과: 네 컨테이너가 모두 `Up`이고, 연결의 기록이 나온다. 설정은 7단계에서 확인한다.
+기대 결과: 네 컨테이너가 모두 `Up`이고, 연결의 기록이 나온다. 설정은 7단계에서 확인한다. IP 차단은 7단계를 마친 뒤에 켠다("차단 켜기").
 
 ### 7. 접속 확인
-노트북에서 실행한다. 앞의 확인이 뒤의 횟수에 들어가지 않게, 429를 받은 뒤에는 1분을 기다린다.
+노트북에서 실행한다. IP 차단을 켠 뒤에는 예외 IP에서만 실행한다("예외 IP 적기"). 다른 IP에서 실행하면 그 IP가 차단된다. 앞의 확인이 뒤의 횟수에 들어가지 않게, 429를 받은 뒤에는 1분을 기다린다.
 ```bash
 api=api.<도메인>
 ```
@@ -194,7 +190,7 @@ api=api.<도메인>
 | 접속 | `curl -si https://$api/actuator/health` | 200과 `{"status":"UP"}` |
 | HTTPS로 옮김 | `curl -sI http://$api/actuator/health` | 301, `Location`은 `https`의 같은 주소 |
 | 옛 TLS 거절 | `curl -sS --tlsv1.1 --tls-max 1.1 https://$api/actuator/health` | `alert protocol version` 오류 |
-| 없는 경로 거절 | `curl -si https://$api/.env`, `curl -si https://$api/` | 둘 다 403. nginx의 접속 로그에 없다 |
+| 없는 경로 거절 | `curl -si https://$api/.env`, `curl -si https://$api/` | 둘 다 404. nginx의 접속 로그에 있다 |
 | 접속 로그의 IP | `curl -4 -s -H 'X-Forwarded-For: 203.0.113.9' https://$api/actuator/health` | nginx의 접속 로그에 노트북의 공인 IP가 있고 `203.0.113.9`는 없다 |
 
 노트북의 공인 IP는 `curl -4 -s https://1.1.1.1/cdn-cgi/trace | grep '^ip='`로, 접속 로그는 맥미니에서 `yak logs --no-log-prefix --since 5m nginx`로 본다.
@@ -227,7 +223,7 @@ curl -si https://api.<도메인>/actuator/health
 
 ## 비밀 값 바꾸기
 ### 유출된 때
-깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 일곱씩 모두 바꾼다.
+깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 일곱씩 모두 바꾸고, IP 차단의 API 키도 바꾼다.
 
 | 유출된 값 | 먼저 할 일 |
 |---|---|
@@ -236,6 +232,7 @@ curl -si https://api.<도메인>/actuator/health
 | `apple_private_key` | Apple 개발자 화면에서 옛 키를 지운다. 바꿀 때까지 탈퇴할 때 Apple 토큰을 해지하지 못한다 |
 | `jwt_secret` | 바로 바꾼다. 가진 사람은 어느 회원의 토큰이든 만든다 |
 | DB 비밀번호 셋 | 바로 바꾼다. DB는 서버 컨테이너의 주소에서 온 접속만 받는다 |
+| IP 차단의 API 키 | 바로 바꾼다("API 키 바꾸기"). 가진 사람은 차단 목록을 지우거나 회원의 IP를 차단한다 |
 
 ### 모든 값에 같은 것
 - "셸을 열 때마다"를 먼저 실행한다.
@@ -431,7 +428,6 @@ DB를 처음 만들다가 실패한 경우에는 원인을 고치고 "DB 비우�
    ```
 3. 개발 서버의 터널에 주소를 잇는다. Routes > Add route > Published application에서 Subdomain은 `api-dev`, Domain은 `<도메인>`, Service URL은 `http://nginx:8080`이다. 경로는 비운다.
 4. 도메인의 DNS > Records에서 `api-dev`가 개발 서버의 터널을 가리키고 Proxied인지 본다.
-5. Security rules의 `block-unknown-path`가 운영의 "6. Cloudflare"에 있는 식과 같은지 보고, 다르면 고친다.
 
 확인:
 ```bash
@@ -441,7 +437,7 @@ yakdev logs tunnel | grep 'Registered tunnel connection'
 기대 결과: 네 컨테이너가 모두 `Up`이고, 연결의 기록이 나온다.
 
 #### 6. 접속 확인
-노트북에서 실행한다.
+노트북에서 실행한다. IP 차단을 켠 뒤에는 예외 IP에서만 실행한다("예외 IP 적기").
 ```bash
 api=api.<도메인>
 dev=api-dev.<도메인>
@@ -450,8 +446,8 @@ dev=api-dev.<도메인>
 | 확인할 것 | 명령 | 기대 결과 |
 |---|---|---|
 | 접속 | `curl -4 -si https://$dev/actuator/health` | 200과 `{"status":"UP"}`. 개발 서버의 접속 로그에 노트북의 공인 IP가 있고, 운영의 접속 로그에는 이 요청이 없다 |
-| 없는 경로 거절 | `curl -si https://$dev/.env` | 403 |
-| 운영의 API 문서 거절 | `curl -si https://$api/swagger-ui/index.html`, `curl -si https://$api/v3/api-docs` | 둘 다 403 |
+| 없는 경로 거절 | `curl -si https://$dev/.env` | 404 |
+| 운영의 API 문서 거절 | `curl -si https://$api/swagger-ui/index.html`, `curl -si https://$api/v3/api-docs` | 둘 다 404 |
 | 개발 서버의 API 문서 | 브라우저에서 `https://api-dev.<도메인>/swagger-ui/index.html`을 열고 API 하나를 실행한다 | API 목록이 보인다. 요청이 `https://api-dev.<도메인>`으로 가고 서버의 응답이 화면에 나온다 |
 
 접속 로그는 맥미니에서 개발 서버는 `yakdev logs --no-log-prefix --since 5m nginx`로, 운영은 `yak logs --no-log-prefix --since 5m nginx`로 본다. 노트북의 공인 IP는 운영의 "7. 접속 확인"의 명령으로 본다.
@@ -657,7 +653,109 @@ yakdev-deploy --unpin
 기대 결과: `server`의 `Up` 시간이 방금부터이고 `{"status":"UP"}`이 나온다. `운영과 같음`이 나오지 않는다.
 
 ## IP 차단
-### 찾기
+맥미니의 launchd가 1분마다 `yak-block`으로 운영과 개발 서버의 접속 로그를 3분씩 보고, 아래 조건에 걸린 IP를 Cloudflare의 차단 목록 `blocked_ips`에 넣는다. 목록에 있는 IP의 요청은 운영과 개발 서버에서 모두 403을 받는다. 사람이 지울 때까지 풀리지 않는다.
+
+| 조건 | 차단하지 않는 것 |
+|---|---|
+| 없는 경로를 1번 부름. 예: `/.env` | `/`, `/favicon.ico`, `/robots.txt`, `/apple-touch-icon…`, `/.well-known/…`, 개발 서버의 API 문서 |
+| 10초에 100번을 넘게 부름 | |
+| 429를 1분에 30번 받음 | |
+
+통신사의 IP는 여러 사람이 함께 쓰는 경우가 있다. 차단하면 같은 IP의 다른 회원도 접속하지 못한다. IPv6는 앞의 64비트(`/64`)를 IP 하나로 본다.
+
+### 차단 켜기
+처음 한 번 한다. 메뉴의 이름이 다르면 설정의 이름으로 찾는다.
+
+1. Cloudflare에서 차단 목록을 만든다. 계정의 Manage Account > Configurations > Lists > Create a list에서 이름은 `blocked_ips`, 종류는 IP다. 무료 요금제는 목록이 1개다. 다른 목록이 이미 있으면 멈추고 담당자에게 묻는다.
+2. API 키를 만든다. My Profile > API Tokens > Create token > Start from scratch > Start with an Account policy에서 아래 값을 넣고, 키를 비밀번호 관리자에 넣는다. 키는 한 번만 보인다.
+
+   | 항목 | 값 |
+   |---|---|
+   | 권한 | Account Filter Lists의 Edit. 다른 권한은 더하지 않는다 |
+   | 대상 | Include, 이 계정 하나. 처음 값은 All accounts다 |
+   | Token expiration, Client IP address filtering | No expiration으로 두고 IP는 비운다. IP를 제한하면 집의 IP가 바뀔 때 차단이 멈춘다 |
+3. 키를 맥미니에 넣는다. "셸을 열 때마다"를 먼저 실행한다. 둘째 명령에 키를 붙여 넣고 Enter와 Ctrl-D를 누른다.
+   ```bash
+   mkdir -m 700 ~/yakmeogeotgae/block
+   ```
+   ```bash
+   cat > ~/yakmeogeotgae/block/cloudflare_token
+   ```
+4. 계정 ID를 넣고 목록 ID를 찾는다. 계정 ID는 Cloudflare의 도메인 화면(Overview)의 API에 있다.
+   ```bash
+   account=<계정 ID>
+   sed 's/.*/header = "Authorization: Bearer &"/' ~/yakmeogeotgae/block/cloudflare_token | curl -s -K - https://api.cloudflare.com/client/v4/accounts/$account/rules/lists | jq -r '.errors[], (.result[]? | "\(.id) \(.name) \(.kind)")'
+   ```
+   기대 결과: `<목록 ID> blocked_ips ip` 한 줄이 나온다. 그 ID를 적는다.
+   ```bash
+   printf 'ACCOUNT_ID=%s\nLIST_ID=%s\n' $account <목록 ID> > ~/yakmeogeotgae/block/env
+   ```
+5. 예외 IP를 적는다("예외 IP 적기"). 적을 IP가 없어도 파일은 만든다.
+   ```bash
+   touch ~/yakmeogeotgae/block/allow
+   ```
+   확인:
+   ```bash
+   stat -f '%Lp %z %N' ~/yakmeogeotgae/block ~/yakmeogeotgae/block/*
+   ```
+   기대 결과: 폴더는 700, 파일 셋은 600이다. `allow`를 뺀 파일의 크기(두 번째 값)가 0이 아니다.
+6. Cloudflare의 Security rules > Create rule > Custom rules에서 규칙을 만든다. 이름은 `block-ip`, Action은 Block이다. Edit expression에 아래 식을 넣는다.
+   ```
+   ip.src in $blocked_ips
+   ```
+7. 스크립트와 launchd 설정을 설치한다. 스크립트가 바뀌었을 때도 이 명령으로 다시 설치한다. 배포는 스크립트를 바꾸지 않는다.
+   ```bash
+   mkdir -p ~/.local/bin ~/Library/LaunchAgents
+   git -C ~/yakmeogeotgae/repo fetch -q origin develop
+   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/block/block.sh > ~/.local/bin/yak-block.new
+   chmod 700 ~/.local/bin/yak-block.new
+   mv ~/.local/bin/yak-block.new ~/.local/bin/yak-block
+   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/block/yakmeogeotgae-block.plist > ~/Library/LaunchAgents/yakmeogeotgae-block.plist
+   ```
+   확인:
+   ```bash
+   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/block/block.sh | cmp - ~/.local/bin/yak-block && echo same
+   plutil -lint ~/Library/LaunchAgents/yakmeogeotgae-block.plist
+   ```
+   기대 결과: `same`과 `OK`가 나온다.
+8. launchd에 등록한다. launchd 설정이 바뀌었을 때는 먼저 "차단 멈추기"를 한다.
+   ```bash
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/yakmeogeotgae-block.plist
+   ```
+   확인 (2분 뒤):
+   ```bash
+   launchctl print gui/$(id -u)/yakmeogeotgae-block | grep -E 'runs =|last exit code'
+   ```
+   기대 결과: `runs`가 1 이상이고 `last exit code = 0`이다.
+
+### 차단 멈추기
+이미 차단한 IP는 풀리지 않는다. 다시 켜는 명령은 "차단 켜기"의 8이다.
+```bash
+launchctl bootout gui/$(id -u)/yakmeogeotgae-block
+```
+확인: "차단 켜기"의 8에 있는 `launchctl print`가 `Could not find service`를 낸다.
+
+### 차단한 IP 보기
+Cloudflare의 Manage Account > Configurations > Lists > `blocked_ips`에서 본다. 자동으로 차단한 IP의 메모에는 차단한 시각, 서버, 걸린 조건이 있다. 예: `2026-12-21 15:30:05 운영 없는 경로 /.env`. 시각은 마지막으로 목록에 넣은 시각이다. 접속 로그에 3분 동안 남은 IP를 매번 다시 넣어, 처음 차단한 시각과 3분까지 다르고 기록에도 여러 번 남는다. 목록에 넣는 IP는 10,000개까지다. 가득 차면 새 IP가 차단되지 않는다.
+
+맥미니의 기록에는 차단한 수와 실패만 있다. 걸린 IP가 없는 확인은 기록하지 않는다.
+```bash
+tail -20 ~/Library/Logs/yakmeogeotgae-block.log
+```
+
+| 기록 | 할 일 |
+|---|---|
+| `차단했다` | 없다 |
+| `접속 로그를 읽지 못했다` | `docker ps -a`에 그 컨테이너가 있는지 본다. 다른 서버의 차단은 계속된다 |
+| `IPv6를 차단하지 않았다` | 맥미니의 IPv6 연결을 본다. IPv4의 차단은 계속된다 |
+| `접속 로그에서 IP를 찾지 못했다` | 그 서버의 차단이 멈춰 있다. 바로 위의 `jq` 오류를 보고 스크립트를 고친다 |
+| `예외 파일에 IP가 아닌 줄이 있다` | "예외 IP 적기"대로 고친다. 고칠 때까지 아무도 차단하지 않는다 |
+| `예외 IP를 알아내지 못했다` | 맥미니의 인터넷과 `allow` 파일이 있는지 본다. 그동안 아무도 차단하지 않는다 |
+| `Cloudflare에 요청하지 못했다` | 맥미니의 인터넷과 Cloudflare의 상태를 본다. 1분 뒤의 실행이 다시 넣는다 |
+| `Cloudflare의 오류` | `9106`이나 `10000`은 키가 틀린 것이다. "API 키 바꾸기"를 한다. 다른 번호는 Cloudflare의 문서에서 찾는다 |
+| `차단했는지 확인하지 못했다` | 목록이 가득 찼는지 본다. 1분 뒤의 실행이 다시 넣는다 |
+
+### 요청이 많은 IP 찾기
 최근 1시간에 요청이 많은 IP와, 그 IP가 부른 경로를 본다.
 ```bash
 yak logs --no-log-prefix --since 1h nginx | grep -o '"ip":"[^"]*"' | sort | uniq -c | sort -rn | head
@@ -665,20 +763,45 @@ yak logs --no-log-prefix --since 1h nginx | grep -F '"ip":"<IP>"' | tail -20
 ```
 Cloudflare가 거절한 요청은 nginx에 오지 않는다. 그 요청은 Cloudflare의 Security > Analytics에서 본다.
 
-통신사의 IP는 여러 사람이 함께 쓰는 경우가 있다. 차단하면 같은 IP의 다른 회원도 접속하지 못한다.
+### 손으로 차단하기
+`blocked_ips`에서 Add items를 누르고 IP와 이유를 적는다. IPv6는 `2001:db8:1:2::/64`처럼 앞의 네 칸과 `::/64`로 적는다.
 
-### 차단하기
-Cloudflare의 Security rules에서 Custom rules의 `block-ip`를 고친다. 없으면 만들고 Action은 Block으로 한다. Edit expression에 IP를 빈칸으로 나눠 적는다.
-```
-ip.src in {<IP> <IP>}
-```
-확인: 규칙이 켜져 있고, 1분 뒤 nginx의 접속 로그에 그 IP의 새 요청이 없다.
+확인: 1분 뒤 nginx의 접속 로그에 그 IP의 새 요청이 없다.
 ```bash
 yak logs --no-log-prefix --since 1m nginx | grep -cF '"ip":"<IP>"'
 ```
 기대 결과: `0`이 나온다.
 
 ### 풀기
-`block-ip`의 식에서 그 IP를 지운다. 남는 IP가 없으면 규칙을 끈다.
+1. 다시 걸리면 안 되는 IP면 먼저 예외에 적는다("예외 IP 적기").
+2. 메모의 시각에서 5분이 지난 뒤에 `blocked_ips`에서 그 IP를 지운다. 먼저 지우면 접속 로그에 남은 요청으로 다시 차단된다.
 
-확인: Security rules에서 `block-ip`의 식에 그 IP가 없거나 규칙이 꺼져 있다. 그 IP에서 `https://api.<도메인>/actuator/health`를 부르면 200이 온다.
+확인: 1분 뒤 그 IP에서 `https://api.<도메인>/actuator/health`를 부르면 200이 온다.
+
+### 예외 IP 적기
+맥미니와 같은 인터넷을 쓰는 기기는 적지 않아도 차단하지 않는다. 맥미니의 공인 IP가 바뀌어도 같다. 다른 곳에서 개발하는 사람의 IP를 `~/yakmeogeotgae/block/allow`에 한 줄에 하나씩 적는다. `#` 뒤는 설명이다.
+```
+203.0.113.9        # 사무실
+2001:db8:1:2::/64  # 사무실의 IPv6
+```
+IPv4는 `/24` 같은 범위를 적지 못한다. IP는 그곳에서 `curl -4 -s https://1.1.1.1/cdn-cgi/trace | grep '^ip='`로 본다. IPv6는 `curl -6 -s 'https://[2606:4700:4700::1111]/cdn-cgi/trace' | grep '^ip='`로 보고, 나오지 않으면 적지 않는다.
+
+확인:
+```bash
+sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' ~/yakmeogeotgae/block/allow
+```
+기대 결과: 적은 IP만 한 줄에 하나씩 나온다. 다음 실행부터 쓴다. 이미 차단된 IP는 "풀기"를 따로 한다.
+
+### API 키 바꾸기
+1. Cloudflare의 My Profile > API Tokens에서 그 키의 Roll을 누른다. 옛 키는 바로 멈춘다. 새 키를 비밀번호 관리자에 넣는다.
+2. 새 키를 붙여 넣고 Enter와 Ctrl-D를 누른다.
+   ```bash
+   cat > ~/yakmeogeotgae/block/cloudflare_token
+   ```
+3. 확인:
+   ```bash
+   . ~/yakmeogeotgae/block/env
+   sed 's/.*/header = "Authorization: Bearer &"/' ~/yakmeogeotgae/block/cloudflare_token | curl -s -K - https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/rules/lists | jq -r '.errors[], (.result[]? | "\(.id) \(.name) \(.kind)")'
+   ```
+   기대 결과: `<목록 ID> blocked_ips ip` 한 줄이 나온다.
+4. 유출된 경우에는 `blocked_ips`에 모르는 IP가 있거나 비어 있는지 본다.
