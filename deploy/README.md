@@ -1,6 +1,6 @@
 # 운영 런북
 
-운영 환경과 개발 서버를 처음 만들고, 비밀 값을 바꾸고, 개발 서버에 배포하고 되돌리고, 공격하는 IP를 차단하는 순서다. "개발 서버" 절을 뺀 명령은 운영의 것이다. 구성의 이유는 ADR-0028에, 환경 변수와 비밀 값 파일의 목록은 `deploy/.env.example`에 있다.
+운영 환경과 개발 서버를 처음 만들고, 비밀 값을 바꾸고, 개발 서버에 배포하고 되돌리고, 로그를 보고, 공격하는 IP를 차단하는 순서다. "개발 서버"와 "로그 보기" 절을 뺀 명령은 운영의 것이다. 구성의 이유는 ADR-0028과 ADR-0029에, 환경 변수와 비밀 값 파일의 목록은 `deploy/.env.example`에 있다.
 
 - 이 저장소는 공개다. 비밀 값과 맥미니의 이름, 주소, 계정 이름을 이 파일에 적지 않는다. `<…>`는 실행할 때 바꿔 적는다.
 - "노트북에서"라고 적지 않은 명령은 맥미니에서 서버 전용 사용자의 로그인 셸(zsh)로 실행한다. SSH로 명령 하나만 실행하면 `docker`를 찾지 못한다.
@@ -9,9 +9,9 @@
 ## 맥미니의 폴더
 ```
 ~/yakmeogeotgae/     700
-├── repo/            이 저장소. Compose는 repo/deploy/compose.yaml을 읽는다
+├── repo/            이 저장소. Compose는 repo/deploy/compose.yaml과 repo/deploy/monitoring/compose.yaml을 읽는다
 ├── env              환경 변수 파일. 600
-├── secrets/         비밀 값 파일 일곱. 700, 파일은 600
+├── secrets/         비밀 값 파일 열. 셋(grafana_admin_password, loki_tls_cert, loki_tls_key)은 수집기의 것이다. 700, 파일은 600
 ├── block/           IP 차단의 API 키, Cloudflare의 ID, 예외 IP. 700, 파일은 600
 └── dev/             개발 서버. 700
     ├── repo/        개발 서버의 체크아웃. Compose는 repo/deploy/dev/compose.yaml을 읽는다
@@ -34,6 +34,7 @@ yak() { docker compose --env-file ~/yakmeogeotgae/env -f ~/yakmeogeotgae/repo/de
 |---|---|
 | `docker volume prune`, `docker system prune`, `docker container prune` | 멈춰 있는 컨테이너나 그때 쓰지 않는 볼륨이 지워진다. 다른 서비스의 것도 포함한다 |
 | `docker compose down -v`, `yak down -v` | 이 서비스의 DB가 지워진다. 처음 구축하는 중이라 회원의 데이터가 없는 경우에는 5단계대로 써도 된다 |
+| `yakmon down -v` | 운영과 개발 서버의 보관한 로그가 모두 지워진다. 백업이 없어 되돌리지 못한다 |
 | `docker stop $(docker ps -q)`처럼 모든 컨테이너를 고르는 명령 | 다른 서비스도 멈춘다 |
 
 운영만 멈추는 명령은 `yak stop`이고, 다시 켜는 명령은 `yak up -d`다. 개발 서버의 명령은 "개발 서버"에 있다.
@@ -223,7 +224,7 @@ curl -si https://api.<도메인>/actuator/health
 
 ## 비밀 값 바꾸기
 ### 유출된 때
-깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 일곱씩 모두 바꾸고, IP 차단의 API 키도 바꾼다.
+깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 모두 바꾸고(운영은 열, 개발 서버는 일곱), IP 차단의 API 키도 바꾼다.
 
 | 유출된 값 | 먼저 할 일 |
 |---|---|
@@ -231,6 +232,8 @@ curl -si https://api.<도메인>/actuator/health
 | `firebase_credentials` | Google Cloud에서 옛 키를 지운다. 바꿀 때까지 푸시가 가지 않는다 |
 | `apple_private_key` | Apple 개발자 화면에서 옛 키를 지운다. 바꿀 때까지 탈퇴할 때 Apple 토큰을 해지하지 못한다 |
 | `jwt_secret` | 바로 바꾼다. 가진 사람은 어느 회원의 토큰이든 만든다 |
+| `grafana_admin_password` | 바로 바꾼다("로그 보기"의 "비밀번호 바꾸기"). Grafana는 맥미니 안에서만 열려 있다 |
+| `loki_tls_key` | 바로 바꾼다("로그 보기"의 "인증서 바꾸기"). 맥미니의 컨테이너에서만 Loki에 닿는다 |
 | DB 비밀번호 셋 | 바로 바꾼다. DB는 서버 컨테이너의 주소에서 온 접속만 받는다 |
 | IP 차단의 API 키 | 바로 바꾼다("API 키 바꾸기"). 가진 사람은 차단 목록을 지우거나 회원의 IP를 차단한다 |
 
@@ -609,12 +612,12 @@ yakdev-deploy --pin
 기대 결과: 고정되어 있지 않았으면 `No such file or directory`가 나온다. 둘째 명령은 `고정했다`로 시작하는 줄을 낸다.
 ```bash
 yakdev config --format json | grep -m1 '"name"'
-docker volume ls -q | grep yakmeogeotgae
+docker volume ls -q | grep 'yakmeogeotgae.*db-data'
 ```
 기대 결과: 첫 줄이 `"name": "yakmeogeotgae-dev"`다. 볼륨은 운영의 `yakmeogeotgae_db-data`와 개발 서버의 `yakmeogeotgae-dev_db-data`다. 첫 줄이 다르면 멈춘다.
 ```bash
 yakdev down -v
-docker volume ls -q | grep yakmeogeotgae
+docker volume ls -q | grep 'yakmeogeotgae.*db-data'
 yakdev up -d
 ```
 기대 결과: 지운 뒤에 `yakmeogeotgae_db-data`만 남는다.
@@ -651,6 +654,118 @@ yakdev-deploy --unpin
 확인: 서버를 다시 만든 뒤의 확인을 `yakdev`와 `8081`로 하고, "2. 비밀 값 파일"의 비교 명령을 실행한다.
 
 기대 결과: `server`의 `Up` 시간이 방금부터이고 `{"status":"UP"}`이 나온다. `운영과 같음`이 나오지 않는다.
+
+## 로그 보기
+Loki가 운영과 개발 서버의 로그를 함께 보관하고, Grafana로 찾는다. nginx의 로그는 92일, 서버의 로그는 30일이 지나면 지워진다. DB와 터널의 로그는 모으지 않아 `yak logs`로 본다.
+
+"셸을 열 때마다"를 실행하고 아래를 더한다. `yakmon`은 수집기다.
+```bash
+yakmon() { docker compose --env-file ~/yakmeogeotgae/env -f ~/yakmeogeotgae/repo/deploy/monitoring/compose.yaml "$@"; }
+```
+
+### 처음 띄우기
+저장소를 최신으로 받고, Grafana의 비밀번호와 Loki의 인증서를 만든 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다. `umask 022`가 없으면 새로 받은 설정 파일이 600이 된다.
+```bash
+(umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
+openssl rand -hex 32 > ~/yakmeogeotgae/secrets/grafana_admin_password
+openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=loki \
+  -addext subjectAltName=DNS:loki -addext extendedKeyUsage=serverAuth,clientAuth \
+  -keyout ~/yakmeogeotgae/secrets/loki_tls_key -out ~/yakmeogeotgae/secrets/loki_tls_cert
+docker ps --format '{{.Names}} {{.Status}}'
+yakmon up -d
+```
+확인:
+```bash
+stat -f '%Lp %Su %z %N' ~/yakmeogeotgae/secrets/{grafana_admin_password,loki_tls_cert,loki_tls_key}
+yakmon ps -a --format '{{.Service}} {{.Status}}'
+curl -s http://127.0.0.1:8082/api/health
+docker ps --format '{{.Names}} {{.Status}}'
+```
+기대 결과:
+- 파일 셋은 600이고 주인은 서버 전용 사용자다. 크기가 0이 아니다.
+- `loki`, `alloy`, `grafana`가 모두 `Up`이다. 1분 뒤에도 `Restarting`이 아니다.
+- `"database": "ok"`가 있는 JSON이 나온다.
+- 운영, 개발 서버와 다른 서비스의 컨테이너가 띄우기 전과 같이 떠 있다.
+
+서버와 nginx의 로그가 들어오는지는 "노트북에서 접속하기"의 확인으로 본다.
+
+### 노트북에서 접속하기
+노트북에서 실행하고, 로그를 보는 동안 SSH를 끊지 않는다.
+```bash
+ssh -L 8082:127.0.0.1:8082 <맥미니>
+```
+브라우저에서 `http://localhost:8082`를 열고 사용자 `admin`과 비밀번호 관리자의 비밀번호로 로그인한다. 왼쪽 메뉴의 Explore에서 데이터 소스가 `Loki`인지 보고, 오른쪽의 Builder를 Code로 바꿔 조회를 적고 Run query를 누른다.
+
+| 라벨 | 값 |
+|---|---|
+| `env` | `prod`(운영), `dev`(개발 서버) |
+| `service` | `server`, `nginx` |
+
+확인: 아래의 조회에 방금 부른 `/actuator/health`가 나온다.
+```
+{env="prod", service="nginx"}
+```
+
+### 추적 id로 찾기
+서버의 로그는 `시각 [레벨] [추적 id] [스레드]`로 시작한다. 오른쪽 위에서 찾을 기간을 고르고, 아래의 조회를 차례로 실행한다. 첫째로 오류를 찾아 추적 id를 복사하고, 둘째로 그 요청의 로그를 모두 본다.
+```
+{env="prod", service="server"} |= "[ERROR]"
+```
+```
+{env="prod", service="server"} |= "<추적 id>"
+```
+기대 결과: 그 추적 id의 로그가 나온다. 스택 트레이스는 로그 한 건 안에 있다.
+
+nginx의 접속 로그에는 추적 id가 없다. 같은 시각의 로그를 경로로 찾는다.
+```
+{env="prod", service="nginx"} | json | path="<경로>"
+```
+
+### 비밀번호 바꾸기
+Grafana의 화면에서 바꾼 비밀번호는 컨테이너를 다시 만들면 파일의 것으로 돌아간다. 파일을 바꾸고 다시 만든다. 새 값은 비밀번호 관리자에도 넣는다.
+```bash
+openssl rand -hex 32 > ~/yakmeogeotgae/secrets/grafana_admin_password
+yakmon up -d --no-deps --force-recreate grafana
+```
+확인: 옛 비밀번호로는 로그인되지 않고, 새 비밀번호로 로그인된다. 전의 로그가 그대로 보인다.
+
+### 인증서 바꾸기
+인증서는 만든 날부터 10년 동안 쓴다. 끝나는 날은 아래로 본다.
+```bash
+openssl x509 -noout -enddate -in ~/yakmeogeotgae/secrets/loki_tls_cert
+```
+Alloy를 먼저 멈추고 바꾼다. 멈추지 않으면 바꾸는 몇 초의 로그를 잃는 경우가 있다.
+```bash
+yakmon stop alloy
+openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=loki \
+  -addext subjectAltName=DNS:loki -addext extendedKeyUsage=serverAuth,clientAuth \
+  -keyout ~/yakmeogeotgae/secrets/loki_tls_key -out ~/yakmeogeotgae/secrets/loki_tls_cert
+yakmon up -d --force-recreate
+```
+확인: 위의 명령에 나온 날이 10년 뒤이고, Grafana에 전의 로그와 새 로그가 모두 보인다.
+
+### 설정을 바꿨을 때
+`deploy/monitoring/`의 파일이 바뀌면 받아서 컨테이너를 다시 만든다. 다시 만드는 동안의 로그는 다시 켠 뒤에 들어온다.
+```bash
+(umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
+yakmon up -d --force-recreate
+```
+확인: "처음 띄우기"의 확인과 같다.
+
+### 로그가 들어오지 않을 때
+`loki`가 `Up`이 아니면 원인을 고치고 `loki`만 먼저 켠다. `alloy`는 다시 시작하거나 다시 만들지 않는다. Loki가 멈춘 채 Alloy가 다시 시작하면 그동안의 로그가 Loki에 들어오지 않는다.
+```bash
+yakmon up -d --no-deps loki
+```
+확인: `yakmon ps -a`에서 `loki`가 `Up`이고, Grafana에 멈춘 동안의 로그가 있다. 밀린 로그는 길게는 5분 뒤에 들어온다.
+
+원인을 모르면 아래를 차례로 본다.
+```bash
+yakmon ps -a --format '{{.Service}} {{.Status}}'
+yakmon logs --since 1h alloy loki | grep -E 'level=(warn|error)' | tail -20
+docker inspect yakmeogeotgae-{server,nginx}-1 yakmeogeotgae-dev-{server,nginx}-1 --format '{{.Name}} {{.HostConfig.LogConfig.Config}}'
+```
+기대 결과: 세 컨테이너가 `Up`이고, 셋째 명령의 네 줄에 모두 `tag:{{.Name}}`이 있다. 없으면 이름표를 붙이기 전에 만든 컨테이너라 "모든 값에 같은 것"의 시각을 피해 운영은 `yak up -d`, 개발 서버는 `yakdev up -d`로 다시 만든다. 그동안의 로그는 `yak logs`와 `yakdev logs`로 본다. 서버와 nginx마다 3MB까지만 남는다.
 
 ## IP 차단
 맥미니의 launchd가 1분마다 `yak-block`으로 운영과 개발 서버의 접속 로그를 3분씩 보고, 아래 조건에 걸린 IP를 Cloudflare의 차단 목록 `blocked_ips`에 넣는다. 목록에 있는 IP의 요청은 운영과 개발 서버에서 모두 403을 받는다. 사람이 지울 때까지 풀리지 않는다.
@@ -756,10 +871,13 @@ tail -20 ~/Library/Logs/yakmeogeotgae-block.log
 | `차단했는지 확인하지 못했다` | 목록이 가득 찼는지 본다. 1분 뒤의 실행이 다시 넣는다 |
 
 ### 요청이 많은 IP 찾기
-최근 1시간에 요청이 많은 IP와, 그 IP가 부른 경로를 본다.
-```bash
-yak logs --no-log-prefix --since 1h nginx | grep -o '"ip":"[^"]*"' | sort | uniq -c | sort -rn | head
-yak logs --no-log-prefix --since 1h nginx | grep -F '"ip":"<IP>"' | tail -20
+Grafana의 Explore에서 본다("노트북에서 접속하기"). 요청이 많은 IP는 아래의 조회를 적은 뒤 Options의 Type을 Instant로 바꾸고 실행한다. 최근 1시간의 요청 수가 나온다.
+```
+topk(10, sum by (ip) (count_over_time({env="prod", service="nginx"} | json | ip!="" [1h])))
+```
+그 IP가 부른 경로는 아래로 본다.
+```
+{env="prod", service="nginx"} | json | ip="<IP>"
 ```
 Cloudflare가 거절한 요청은 nginx에 오지 않는다. 그 요청은 Cloudflare의 Security > Analytics에서 본다.
 
