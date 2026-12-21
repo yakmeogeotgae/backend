@@ -1,6 +1,6 @@
 # 운영 런북
 
-운영 환경을 처음 만들고, 비밀 값을 바꾸고, 공격하는 IP를 차단하는 순서다. 구성의 이유는 ADR-0028에, 환경 변수와 비밀 값 파일의 목록은 `deploy/.env.example`에 있다.
+운영 환경과 개발 서버를 처음 만들고, 비밀 값을 바꾸고, 공격하는 IP를 차단하는 순서다. "개발 서버" 절을 뺀 명령은 운영의 것이다. 구성의 이유는 ADR-0028에, 환경 변수와 비밀 값 파일의 목록은 `deploy/.env.example`에 있다.
 
 - 이 저장소는 공개다. 비밀 값과 맥미니의 이름, 주소, 계정 이름을 이 파일에 적지 않는다. `<…>`는 실행할 때 바꿔 적는다.
 - "노트북에서"라고 적지 않은 명령은 맥미니에서 서버 전용 사용자의 로그인 셸(zsh)로 실행한다. SSH로 명령 하나만 실행하면 `docker`를 찾지 못한다.
@@ -11,7 +11,11 @@
 ~/yakmeogeotgae/     700
 ├── repo/            이 저장소. Compose는 repo/deploy/compose.yaml을 읽는다
 ├── env              환경 변수 파일. 600
-└── secrets/         비밀 값 파일 일곱. 700, 파일은 600
+├── secrets/         비밀 값 파일 일곱. 700, 파일은 600
+└── dev/             개발 서버. 700
+    ├── repo/        개발 서버의 체크아웃. Compose는 repo/deploy/dev/compose.yaml을 읽는다
+    ├── env          환경 변수 파일. 600
+    └── secrets/     비밀 값 파일 일곱. 700, 파일은 600
 ```
 
 ## 셸을 열 때마다
@@ -30,7 +34,7 @@ yak() { docker compose --env-file ~/yakmeogeotgae/env -f ~/yakmeogeotgae/repo/de
 | `docker compose down -v`, `yak down -v` | 이 서비스의 DB가 지워진다. 처음 구축하는 중이라 회원의 데이터가 없는 경우에는 5단계대로 써도 된다 |
 | `docker stop $(docker ps -q)`처럼 모든 컨테이너를 고르는 명령 | 다른 서비스도 멈춘다 |
 
-이 서비스만 멈추는 명령은 `yak stop`이고, 다시 켜는 명령은 `yak up -d`다.
+운영만 멈추는 명령은 `yak stop`이고, 다시 켜는 명령은 `yak up -d`다. 개발 서버의 명령은 "개발 서버"에 있다.
 
 ## 처음 구축
 ### 1. 폴더와 저장소
@@ -168,7 +172,7 @@ yak up -d
 | Security > Settings > Bot Fight Mode | 끈다. 켜면 앱의 API 호출에 사람 확인이 끼어든다 |
 
 ```
-not starts_with(http.request.uri.path, "/api/") and http.request.uri.path ne "/actuator/health"
+not starts_with(http.request.uri.path, "/api/") and http.request.uri.path ne "/actuator/health" and not (http.host eq "api-dev.<도메인>" and (starts_with(http.request.uri.path, "/swagger-ui/") or starts_with(http.request.uri.path, "/v3/api-docs")))
 ```
 
 확인:
@@ -222,7 +226,7 @@ curl -si https://api.<도메인>/actuator/health
 
 ## 비밀 값 바꾸기
 ### 유출된 때
-깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 일곱을 모두 바꾼다.
+깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 일곱씩 모두 바꾼다.
 
 | 유출된 값 | 먼저 할 일 |
 |---|---|
@@ -330,6 +334,187 @@ yak up -d --no-deps --force-recreate server
    curl -si https://api.<도메인>/actuator/health
    ```
    기대 결과: 연결의 기록이 나오고, 200과 `{"status":"UP"}`이 나온다.
+
+## 개발 서버
+운영과 같은 맥미니에서 컨테이너, DB, 네트워크, 터널, 비밀 값을 나눠 돈다. DB를 백업하지 않는다.
+
+### 셸을 열 때마다 (개발 서버)
+위의 "셸을 열 때마다"를 실행하고 아래를 더한다. `yak`는 운영, `yakdev`는 개발 서버다.
+```bash
+yakdev() { docker compose --env-file ~/yakmeogeotgae/dev/env -f ~/yakmeogeotgae/dev/repo/deploy/dev/compose.yaml "$@"; }
+```
+확인 (3단계까지 마친 뒤):
+```bash
+yakdev config --format json | grep -m1 '"name"'
+```
+기대 결과: `"name": "yakmeogeotgae-dev"`가 나온다.
+
+### 처음 구축 (개발 서버)
+#### 1. 폴더와 저장소
+```bash
+mkdir -m 700 ~/yakmeogeotgae/dev ~/yakmeogeotgae/dev/secrets
+git clone https://github.com/yakmeogeotgae/backend.git ~/yakmeogeotgae/dev/repo
+```
+확인:
+```bash
+git -C ~/yakmeogeotgae/dev/repo status -sb
+```
+기대 결과: `## develop...origin/develop` 한 줄이 나온다.
+
+#### 2. 비밀 값 파일
+운영의 파일을 복사하지 않고 새로 만든다.
+```bash
+cd ~/yakmeogeotgae/dev/secrets
+for name in postgres_password db_app_password db_migration_password; do openssl rand -hex 32 > $name; done
+openssl rand -base64 48 > jwt_secret
+```
+
+나머지 셋(`apple_private_key`, `firebase_credentials`, `tunnel_token`)은 같은 셸에서 운영의 "2. 비밀 값 파일"에 있는 명령으로 만든다. 운영의 첫 블록은 실행하지 않는다. 운영의 폴더로 옮겨 운영의 비밀 값을 덮어쓴다. 명령마다 먼저 지금 폴더를 확인한다.
+```bash
+pwd
+```
+기대 결과: `/yakmeogeotgae/dev/secrets`로 끝난다. 다르면 멈춘다.
+
+`firebase_credentials`는 개발용 Firebase 프로젝트의 키다. 비밀번호 관리자에는 운영과 다른 항목으로 넣는다.
+
+확인:
+```bash
+stat -f '%Lp %Su %z %N' ~/yakmeogeotgae/dev/secrets ~/yakmeogeotgae/dev/secrets/*
+for file in ~/yakmeogeotgae/dev/secrets/*; do cmp -s $file ~/yakmeogeotgae/secrets/${file:t} && echo "운영과 같음: ${file:t}"; done
+```
+기대 결과: 폴더는 700, 파일 일곱은 600이고 크기가 0인 파일이 없다. `운영과 같음`이 나오지 않는다.
+
+#### 3. 환경 변수 파일
+서버 이미지와 카카오, Apple의 앱 ID, Team ID는 운영과 같은 값이라 운영의 파일을 복사해 고친다.
+```bash
+sed "s|^SECRETS_DIR=.*|SECRETS_DIR=$HOME/yakmeogeotgae/dev/secrets|" ~/yakmeogeotgae/env > ~/yakmeogeotgae/dev/env
+```
+`~/yakmeogeotgae/dev/env`의 `APPLE_KEY_ID`를 개발 서버의 `apple_private_key`의 Key ID로 고친다. 가짜 키인 경우에는 `placeholder`를 적는다.
+
+확인:
+```bash
+stat -f '%Lp %Su %N' ~/yakmeogeotgae/dev/env
+grep -E '^(SECRETS_DIR|APPLE_KEY_ID)=' ~/yakmeogeotgae/dev/env
+yakdev config --quiet && echo ok
+```
+기대 결과: 600이고 주인은 서버 전용 사용자다. `SECRETS_DIR`은 `dev/secrets`로 끝난다. `ok`가 나온다.
+
+#### 4. Compose 띄우기
+```bash
+docker ps --format '{{.Names}} {{.Status}}'
+yakdev up -d
+```
+확인:
+```bash
+yakdev ps -a --format '{{.Service}} {{.Status}}'
+curl -s http://127.0.0.1:8081/actuator/health
+docker inspect $(yakdev ps -aq) --format '{{.Name}} {{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}'
+docker ps --format '{{.Names}} {{.Status}}'
+```
+기대 결과:
+- `db`는 `Up … (healthy)`, `server`와 `nginx`는 `Up`이다. `tunnel`은 가짜 토큰이라 `Restarting`이고, 5단계를 마치면 `Up`이다.
+- `{"status":"UP"}`이 나온다. 서버가 시작하는 동안에는 nginx가 502를 낸다.
+- 네 컨테이너의 상한이 모두 0이 아니다. 앞의 수는 메모리의 바이트, 뒤의 수는 CPU 하나를 1000000000으로 센 값이다.
+- 운영과 다른 서비스의 컨테이너가 띄우기 전과 같이 떠 있다.
+
+DB를 처음 만들다가 실패한 경우에는 원인을 고치고 "DB 비우기"를 한다.
+
+#### 5. Cloudflare
+1. 운영의 "6. Cloudflare"의 3처럼 개발 서버의 터널을 새로 만들고, 토큰을 비밀번호 관리자에 넣는다. 운영의 터널에 주소를 더하지 않는다.
+2. 맥미니의 토큰을 바꾼다. 첫 명령에 토큰을 붙여 넣고 Enter와 Ctrl-D를 누른 뒤, 다음 명령을 실행한다.
+   ```bash
+   cat > ~/yakmeogeotgae/dev/secrets/tunnel_token
+   ```
+   ```bash
+   yakdev up -d --no-deps --force-recreate tunnel
+   ```
+3. 개발 서버의 터널에 주소를 잇는다. Routes > Add route > Published application에서 Subdomain은 `api-dev`, Domain은 `<도메인>`, Service URL은 `http://nginx:8080`이다. 경로는 비운다.
+4. 도메인의 DNS > Records에서 `api-dev`가 개발 서버의 터널을 가리키고 Proxied인지 본다.
+5. Security rules의 `block-unknown-path`가 운영의 "6. Cloudflare"에 있는 식과 같은지 보고, 다르면 고친다.
+
+확인:
+```bash
+yakdev ps -a --format '{{.Service}} {{.Status}}'
+yakdev logs tunnel | grep 'Registered tunnel connection'
+```
+기대 결과: 네 컨테이너가 모두 `Up`이고, 연결의 기록이 나온다.
+
+#### 6. 접속 확인
+노트북에서 실행한다.
+```bash
+api=api.<도메인>
+dev=api-dev.<도메인>
+```
+
+| 확인할 것 | 명령 | 기대 결과 |
+|---|---|---|
+| 접속 | `curl -4 -si https://$dev/actuator/health` | 200과 `{"status":"UP"}`. 개발 서버의 접속 로그에 노트북의 공인 IP가 있고, 운영의 접속 로그에는 이 요청이 없다 |
+| 없는 경로 거절 | `curl -si https://$dev/.env` | 403 |
+| 운영의 API 문서 거절 | `curl -si https://$api/swagger-ui/index.html`, `curl -si https://$api/v3/api-docs` | 둘 다 403 |
+| 개발 서버의 API 문서 | 브라우저에서 `https://api-dev.<도메인>/swagger-ui/index.html`을 열고 API 하나를 실행한다 | API 목록이 보인다. 요청이 `https://api-dev.<도메인>`으로 가고 서버의 응답이 화면에 나온다 |
+
+접속 로그는 맥미니에서 개발 서버는 `yakdev logs --no-log-prefix --since 5m nginx`로, 운영은 `yak logs --no-log-prefix --since 5m nginx`로 본다. 노트북의 공인 IP는 운영의 "7. 접속 확인"의 명령으로 본다.
+
+### 멈추고 켜기
+```bash
+yakdev stop
+```
+확인:
+```bash
+yakdev ps -a --format '{{.Service}} {{.Status}}'
+curl -s http://127.0.0.1:8080/actuator/health
+```
+기대 결과: 네 컨테이너가 모두 `Exited`다. 운영은 `{"status":"UP"}`이다. 멈춘 개발 서버는 맥미니를 다시 켜도 멈춰 있다.
+
+```bash
+yakdev up -d
+```
+확인:
+```bash
+curl -s http://127.0.0.1:8081/actuator/health
+```
+기대 결과: `{"status":"UP"}`이 나온다. 서버가 시작하는 동안에는 nginx가 502를 낸다. 데이터는 그대로다.
+
+### DB 비우기
+개발 서버의 데이터가 모두 지워지고 되돌리지 못한다. 지울 대상이 개발 서버인지 먼저 확인한다.
+```bash
+yakdev config --format json | grep -m1 '"name"'
+docker volume ls -q | grep yakmeogeotgae
+```
+기대 결과: 첫 줄이 `"name": "yakmeogeotgae-dev"`다. 볼륨은 운영의 `yakmeogeotgae_db-data`와 개발 서버의 `yakmeogeotgae-dev_db-data`다. 첫 줄이 다르면 멈춘다.
+```bash
+yakdev down -v
+docker volume ls -q | grep yakmeogeotgae
+yakdev up -d
+```
+기대 결과: 지운 뒤에 `yakmeogeotgae_db-data`만 남는다.
+
+확인:
+```bash
+curl -s http://127.0.0.1:8081/actuator/health
+yakdev exec -T db psql -U postgres -d yakmeogeotgae -Atc 'select count(*) from member' < /dev/null
+curl -s http://127.0.0.1:8080/actuator/health
+```
+기대 결과: 두 서버가 모두 `{"status":"UP"}`이고, 개발 서버의 회원은 `0`이다. 서버가 시작하는 동안에는 nginx가 502를 내고 `member`가 없다는 오류가 난다. `< /dev/null`이 없으면 함께 붙여 넣은 다음 줄이 실행되지 않는다.
+
+### 비밀 값 바꾸기 (개발 서버)
+운영의 "비밀 값 바꾸기"를 따르고 아래만 바꾼다. 명령을 실행하기 전에 표의 왼쪽 값이 남지 않았는지 본다. 남으면 운영의 비밀 값을 덮어쓴다.
+
+| 운영 | 개발 서버 |
+|---|---|
+| `yak` | `yakdev` |
+| `~/yakmeogeotgae/secrets/` | `~/yakmeogeotgae/dev/secrets/` |
+| `~/yakmeogeotgae/env` | `~/yakmeogeotgae/dev/env` |
+| `http://127.0.0.1:8080` | `http://127.0.0.1:8081` |
+| `https://api.<도메인>` | `https://api-dev.<도메인>` |
+| Firebase 프로젝트 | 개발용 Firebase 프로젝트 |
+| 터널 | 개발 서버의 터널 |
+
+카카오 앱 ID와 Apple의 앱 ID, Team ID는 운영과 같은 값이라, 바꿀 때 두 파일을 함께 고치고 두 서버를 다시 만든다.
+
+확인: 서버를 다시 만든 뒤의 확인을 `yakdev`와 `8081`로 하고, "2. 비밀 값 파일"의 비교 명령을 실행한다.
+
+기대 결과: `server`의 `Up` 시간이 방금부터이고 `{"status":"UP"}`이 나온다. `운영과 같음`이 나오지 않는다.
 
 ## IP 차단
 ### 찾기
