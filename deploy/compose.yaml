@@ -6,18 +6,27 @@
 # 실행하는 폴더가 달라도 같은 볼륨을 쓰게 이름을 정한다.
 name: yakmeogeotgae
 
-# 컨테이너마다 Docker 로그를 10MB 파일 3개까지 둔다. 넘으면 오래된 것부터 지운다.
+# DB와 터널의 Docker 로그. 10MB 파일 3개까지 두고, 넘으면 오래된 것부터 지운다.
 x-logging: &logging
   driver: json-file
   options:
     max-size: 10m
     max-file: "3"
 
+# 서버와 nginx의 Docker 로그. Alloy가 읽어 Loki에 보관하기 전까지만 둔다(deploy/monitoring).
+x-collected-logging: &collected-logging
+  driver: json-file
+  options:
+    max-size: 1m
+    max-file: "3"
+    # Alloy가 컨테이너의 이름으로 이 서비스의 로그를 고른다.
+    tag: "{{.Name}}"
+
 services:
   server:
     image: ${SERVER_IMAGE:?}
     restart: unless-stopped
-    logging: *logging
+    logging: *collected-logging
     # 앱이 남은 요청(30초)과 비동기 작업(실행기 둘이 10초씩)을 기다리는 시간보다 길게 둔다.
     stop_grace_period: 60s
     mem_limit: 2g
@@ -61,7 +70,7 @@ services:
   nginx:
     image: nginxinc/nginx-unprivileged:1.30.6-alpine-slim
     restart: unless-stopped
-    logging: *logging
+    logging: *collected-logging
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     ports:

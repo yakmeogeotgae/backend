@@ -1,0 +1,61 @@
+# Loki의 설정. 로그를 볼륨(/loki)에 저장하고, 보관 기간이 지난 것을 지운다.
+
+# 조직(tenant)을 나누지 않는다. 접속은 아래의 인증서로 제한한다.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  # 맥미니의 다른 컨테이너가 IP로 접속하는 것을 네트워크로 막지 못해, 같은 인증서를 가진 Alloy와 Grafana만 받는다.
+  http_tls_config:
+    cert_file: /run/secrets/loki_tls_cert
+    key_file: /run/secrets/loki_tls_key
+    client_auth_type: RequireAndVerifyClientCert
+    client_ca_file: /run/secrets/loki_tls_cert
+  # Loki가 자기 안에서만 쓰는 포트다. 인증서를 확인하지 않아 밖에 열지 않는다.
+  grpc_listen_address: 127.0.0.1
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        # 보관 기간으로 지우려면 24h여야 한다.
+        period: 24h
+
+limits_config:
+  # 서버의 로그
+  retention_period: 30d
+  retention_stream:
+    # nginx의 오류 로그에도 IP가 적혀, 접속 로그와 같은 기간을 둔다.
+    - selector: '{service="nginx"}'
+      priority: 1
+      period: 92d
+  # 기본값(1주)이면 수집기가 1주 넘게 멈췄다 켜졌을 때, Docker 로그에 남아 있던 로그를 거절한다.
+  reject_old_samples_max_age: 92d
+  # 기본값은 30일이라 nginx의 로그를 한 번에 조회하지 못한다.
+  max_query_length: 93d
+  # IP마다 요청 수를 세는 조회는 IP의 수만큼 나뉜다. 기본값(500)이면 IP가 많을 때 실패한다.
+  max_query_series: 10000
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false
