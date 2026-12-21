@@ -19,7 +19,7 @@ repositories {
 }
 
 val archunitVersion = "1.5.1"
-val springdocVersion = "3.2.1"
+val springdocVersion = "3.3.0"
 val jjwtVersion = "0.13.0"
 val firebaseAdminVersion = "9.12.0"
 val guavaVersion = "33.8.0-jre"
