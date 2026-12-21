@@ -1,0 +1,101 @@
+# 로그 수집기의 Docker Compose 설정. 운영과 개발 서버의 로그를 Loki 하나에 모으고 Grafana로 본다.
+# 로그는 Docker의 로그 파일 → Alloy → Loki 순서로 간다. 서버와 nginx는 수집기가 없어도 돈다.
+# 실행: docker compose --env-file <저장소 밖 파일> -f deploy/monitoring/compose.yaml up -d
+# 환경 변수와 비밀 값 파일은 운영의 것을 같이 쓴다. 이름은 deploy/.env.example에 있다.
+
+# 실행하는 폴더가 달라도 같은 볼륨을 쓰게 이름을 정한다.
+name: yakmeogeotgae-monitoring
+
+# 수집기의 로그는 Loki에 모으지 않는다.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [logs]
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    secrets:
+      - loki_tls_cert
+      - loki_tls_key
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+    # Docker의 로그 파일은 root만 읽는다. root로 실행하고 권한은 모두 뺀다.
+    cap_drop: [ALL]
+    networks: [logs]
+    # 이름이 바뀐 로그 파일을 따라가는 기능(filelog)이 공개 미리보기 단계라 stability.level을 낮춘다.
+    command: ["run", "--disable-reporting", "--stability.level=public-preview", "--storage.path=/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      # Docker 소켓은 넘기지 않는다. 넘기면 맥미니의 모든 컨테이너를 조작한다.
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      # 로그 파일을 어디까지 읽었는지 둔다. 이미지의 기본 폴더는 주인이 달라, 권한을 뺀 root가 쓰지 못한다.
+      - alloy-data:/data
+    secrets:
+      - loki_tls_cert
+      - loki_tls_key
+    # 함께 멈출 때 Alloy가 먼저 멈춰야 읽은 로그를 Loki에 마저 보낸다.
+    depends_on: [loki]
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    ports:
+      # 노트북에서는 SSH를 거쳐 접속한다.
+      - "127.0.0.1:8082:3000"
+    # 밖과 통하지 않는 네트워크에만 있으면 포트를 열지 못한다.
+    networks: [logs, web]
+    environment:
+      # 볼륨이 없어, 컨테이너를 만들 때마다 이 비밀번호로 관리자(admin)를 새로 만든다.
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      # 시작할 때마다 버전을 정하지 않은 플러그인을 인터넷에서 받지 않는다.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    secrets:
+      - grafana_admin_password
+      - loki_tls_cert
+      - loki_tls_key
+    volumes:
+      - ./grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
+    depends_on: [loki]
+
+networks:
+  logs:
+    # 이 네트워크에서는 인터넷에 접속하지 못한다.
+    internal: true
+  web:
+
+secrets:
+  grafana_admin_password:
+    file: ${SECRETS_DIR:?}/grafana_admin_password
+  # 스스로 서명한 인증서 하나를 셋이 함께 쓴다.
+  loki_tls_cert:
+    file: ${SECRETS_DIR:?}/loki_tls_cert
+  loki_tls_key:
+    file: ${SECRETS_DIR:?}/loki_tls_key
+
+volumes:
+  loki-data:
+  alloy-data:

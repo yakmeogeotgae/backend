@@ -1,0 +1,100 @@
+// Alloy의 설정. Docker의 로그 파일에서 이 서비스의 서버와 nginx의 로그만 골라 Loki로 보낸다.
+
+// 파일을 어디까지 읽었는지 둔다. 다시 켜면 멈춘 곳부터 읽는다.
+otelcol.storage.file "positions" {
+  directory = "/data/positions"
+}
+
+// Docker는 로그 파일이 차면 .1, .2로 이름을 바꾼다. 이 방식은 이름이 바뀐 파일을 알아보고 남은 줄을 마저 읽는다.
+otelcol.receiver.filelog "docker" {
+  include           = ["/var/lib/docker/containers/*/*-json.log*"]
+  start_at          = "beginning"
+  storage           = otelcol.storage.file.positions.handler
+  include_file_name = false
+  attributes        = {"loki.format" = "raw"}
+
+  // 오래된 파일(.2, .1)부터 하나씩 읽는다. Loki는 이미 받은 로그보다 1시간 넘게 앞선 로그를 거절한다.
+  max_concurrent_files = 1
+  // 기본값(10)이면 파일을 10개까지만 읽는다. 0은 모두 읽는다.
+  max_batches = 0
+
+  ordering_criteria {
+    regex = "-json\\.log(?P<number>\\.\\d+)?$"
+    top_n = 0
+
+    sort_by {
+      regex_key = "number"
+      sort_type = "alphabetical"
+      ascending = false
+    }
+  }
+
+  output {
+    logs = [otelcol.exporter.loki.docker.input]
+  }
+}
+
+otelcol.exporter.loki "docker" {
+  forward_to = [loki.process.yakmeogeotgae.receiver]
+}
+
+loki.process "yakmeogeotgae" {
+  forward_to = [loki.write.loki.receiver]
+
+  // 이름표는 deploy/compose.yaml의 tag가 붙인다. 이름표가 없거나 다른 컨테이너의 로그는 버린다.
+  stage.json {
+    expressions = {tag = "attrs.tag"}
+  }
+
+  stage.regex {
+    source     = "tag"
+    expression = "^yakmeogeotgae(?P<dev>-dev)?-(?P<service>server|nginx)-1$"
+  }
+
+  stage.template {
+    source   = "env"
+    template = "{{ if .dev }}dev{{ else }}prod{{ end }}"
+  }
+
+  stage.labels {
+    values = {env = "", service = ""}
+  }
+
+  stage.match {
+    selector = "{service=\"\"}"
+    action   = "drop"
+  }
+
+  // 내용과 시각을 Docker가 적은 것으로 바꾼다.
+  stage.docker { }
+
+  // 시각으로 시작하지 않는 줄(스택 트레이스)을 앞줄에 붙인다. 시각의 모양은 logback-prod.xml에 있다.
+  stage.match {
+    selector = "{service=\"server\"}"
+
+    stage.multiline {
+      firstline = "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3} "
+      // Loki는 한 건을 256KB까지 받는다.
+      max_lines = 2000
+    }
+  }
+
+  // 로그를 고르는 데 쓰지 않는 라벨
+  stage.label_drop {
+    values = ["exporter", "stream"]
+  }
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "https://loki:3100/loki/api/v1/push"
+    // 기본값(10번)이면 Loki가 몇 분 멈춘 동안의 로그를 버린다. 0은 보낼 때까지 다시 보낸다.
+    max_backoff_retries = 0
+
+    tls_config {
+      ca_file   = "/run/secrets/loki_tls_cert"
+      cert_file = "/run/secrets/loki_tls_cert"
+      key_file  = "/run/secrets/loki_tls_key"
+    }
+  }
+}
