@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- prod 프로필의 로그. 콘솔에만 쓰고, 파일로 저장하고 크기를 제한하는 것은 Docker가 한다(deploy/compose.yaml). -->
+<!-- prod와 dev 프로필의 로그. 콘솔에만 쓰고, 파일로 저장하고 크기를 제한하는 것은 Docker가 한다(deploy/compose.yaml). -->
 <configuration>
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
