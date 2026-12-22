@@ -7,6 +7,7 @@ import com.yakmeogeotgae.auth.FakeAppleServer;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import com.yakmeogeotgae.shared.error.FieldViolation;
 import io.jsonwebtoken.Jwts;
 import java.security.KeyPair;
 import java.time.Duration;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -42,24 +44,57 @@ class AppleClientTest {
         apple.close();
     }
 
-    @Covers("19:AC-1")
     @Test
-    void 앱_ID_목록_중_하나가_대상인_ID_토큰이면_소셜_식별자를_돌려준다() {
+    void 앱_ID_목록_중_하나가_대상이고_nonce의_해시가_같은_ID_토큰이면_소셜_식별자를_돌려준다() {
         AppleClient client = new AppleClient(
             apple.clientProperties(List.of("com.yakmeogeotgae.ios", "com.yakmeogeotgae.android"), Duration.ofSeconds(3))
         );
         String idToken = apple.idToken(builder -> builder.audience().single("com.yakmeogeotgae.android"));
 
-        assertThat(client.verify(idToken)).isEqualTo("001234.abcdef0123456789abcdef0123456789.0001");
+        assertThat(client.verify(idToken, FakeAppleServer.NONCE))
+            .isEqualTo("001234.abcdef0123456789abcdef0123456789.0001");
     }
 
-    @Covers("19:AC-4")
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = " ")
+    void nonce가_없거나_공백뿐이면_Apple을_부르지_않고_nonce가_필요하다고_거절한다(String nonce) {
+        String idToken = apple.idToken("001234.apple-member.0001");
+
+        assertThatThrownBy(() -> client(Duration.ofSeconds(3)).verify(idToken, nonce))
+            .isInstanceOfSatisfying(CustomException.class, e -> {
+                assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+                assertThat(e.getErrors()).containsExactly(new FieldViolation("nonce", "Apple 로그인에는 nonce가 필요합니다."));
+            });
+        assertThat(apple.requests(FakeAppleServer.PATH)).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "다른 nonce다, " + FakeAppleServer.NONCE_HASH + ", apple-nonce-2",
+        "해시를 그대로 보냈다, " + FakeAppleServer.NONCE_HASH + ", " + FakeAppleServer.NONCE_HASH,
+        "ID 토큰에 nonce가 없다, , " + FakeAppleServer.NONCE
+    })
+    void nonce의_해시가_ID_토큰의_nonce와_다르면_로그인이_필요하다고_거절하고_예외에_nonce가_없다(
+        String situation,
+        String nonceInToken,
+        String nonce
+    ) {
+        String idToken = apple.idToken(builder -> builder.claim("nonce", nonceInToken));
+
+        assertThatThrownBy(() -> client(Duration.ofSeconds(3)).verify(idToken, nonce))
+            .isInstanceOfSatisfying(CustomException.class, e -> {
+                assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED);
+                assertThat(messagesOf(e)).doesNotContain(nonce);
+            });
+    }
+
     @ParameterizedTest
     @MethodSource("unverifiableTokens")
     void 확인하지_못하는_ID_토큰은_로그인이_필요하다고_거절하고_예외에_토큰이_없다(Function<FakeAppleServer, String> token) {
         String idToken = token.apply(apple);
 
-        assertThatThrownBy(() -> client(Duration.ofSeconds(3)).verify(idToken))
+        assertThatThrownBy(() -> client(Duration.ofSeconds(3)).verify(idToken, FakeAppleServer.NONCE))
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED);
                 assertThat(messagesOf(e)).doesNotContain(idToken);
@@ -78,7 +113,6 @@ class AppleClientTest {
         );
     }
 
-    @Covers("19:AC-5")
     @ParameterizedTest(name = "만료까지 {0}초: {1}")
     @CsvSource({"30, 001234.abcdef0123456789abcdef0123456789.0001", "-1, DEFAULT_UNAUTHENTICATED"})
     void ID_토큰은_만료_전에만_받는다(long secondsLeft, String expected) {
@@ -87,7 +121,7 @@ class AppleClientTest {
 
         String result;
         try {
-            result = client(Duration.ofSeconds(3)).verify(idToken);
+            result = client(Duration.ofSeconds(3)).verify(idToken, FakeAppleServer.NONCE);
         } catch (CustomException e) {
             result = e.getErrorCode().name();
         }
@@ -129,7 +163,7 @@ class AppleClientTest {
     }
 
     private void assertRejectedWith(ErrorCode expected, String idToken, Duration timeout) {
-        assertThatThrownBy(() -> client(timeout).verify(idToken))
+        assertThatThrownBy(() -> client(timeout).verify(idToken, FakeAppleServer.NONCE))
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(expected);
                 assertThat(messagesOf(e)).doesNotContain(idToken);

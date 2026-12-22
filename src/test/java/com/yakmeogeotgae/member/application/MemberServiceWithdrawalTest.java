@@ -119,11 +119,10 @@ class MemberServiceWithdrawalTest {
         assertThat(providers.appleAuthorization().revocations()).isEmpty();
     }
 
-    @Covers({"20:AC-1", "20:AC-2", "20:AC-3", "20:AC-4", "R-AUTH-3", "R-MEMBER-4"})
     @Test
     void 탈퇴하면_그_회원의_정보와_모든_기기의_로그인이_사라지고_다른_회원은_그대로다() {
         SignUpResult signUp = signUp(SocialProvider.KAKAO, TOKEN);
-        TokenResponse otherDevice = authService.login(LoginCredential.of(SocialProvider.KAKAO, TOKEN));
+        TokenResponse otherDevice = authService.login(LoginCredential.of(SocialProvider.KAKAO, TOKEN, null));
         SignUpResult other = signUp(SocialProvider.KAKAO, OTHER_TOKEN);
         // DB는 시각을 마이크로초까지만 저장한다.
         LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
@@ -150,7 +149,7 @@ class MemberServiceWithdrawalTest {
     private SignUpResult signUp(SocialProvider provider, String providerToken) {
         return memberService.signUp(
             NewSignUpConsent.of(true, true, true),
-            NewSocialAccount.of(provider, providerToken),
+            NewSocialAccount.of(provider, providerToken, null),
             NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_2)
         );
     }

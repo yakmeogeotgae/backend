@@ -28,8 +28,8 @@ public class SocialTokenVerifier {
         this.clients = byProvider;
     }
 
-    public SocialIdentity verify(SocialProvider provider, String providerToken) {
-        String socialId = clients.get(provider).verify(providerToken);
+    public SocialIdentity verify(SocialProvider provider, String providerToken, String nonce) {
+        String socialId = clients.get(provider).verify(providerToken, nonce);
 
         return SocialIdentity.of(provider, socialId);
     }

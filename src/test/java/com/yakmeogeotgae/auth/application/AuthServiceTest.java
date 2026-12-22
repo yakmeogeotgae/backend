@@ -14,7 +14,6 @@ import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
-import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +36,6 @@ class AuthServiceTest {
         providers.kakao().confirm("kakao-token-1", KAKAO_MEMBER_ID);
     }
 
-    @Covers({"21:AC-1", "21:AC-2", "R-AUTH-2"})
     @Test
     void 가입한_계정으로_다시_로그인하면_앞의_로그인은_그대로이고_하나가_더_생긴다() {
         Long memberId = signedUpMember();
@@ -55,6 +53,7 @@ class AuthServiceTest {
                 tuple(memberId, TokenHasher.hash(tokens.refreshToken()))
             );
         assertThat(providers.kakao().receivedTokens()).containsExactly("kakao-token-1", "kakao-token-1");
+        assertThat(providers.kakao().receivedNonces()).containsExactly("nonce-1", "nonce-1");
     }
 
     private Long signedUpMember() {
@@ -65,7 +64,7 @@ class AuthServiceTest {
     }
 
     private TokenResponse login(String providerToken) {
-        return authService.login(LoginCredential.of(SocialProvider.KAKAO, providerToken));
+        return authService.login(LoginCredential.of(SocialProvider.KAKAO, providerToken, "nonce-1"));
     }
 
 }
