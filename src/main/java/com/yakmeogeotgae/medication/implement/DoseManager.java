@@ -41,7 +41,13 @@ public class DoseManager {
             .stream()
             .map(Prescription::getId)
             .toList();
-        List<Dose> doses = newDoses(prescriptionIds, today);
+        // 서버가 켜질 때 늦게 만들어도 0시의 작업과 결과가 같게, 0시의 작업이 실행되는 때보다 먼저 생긴 복용 시각만 쓴다.
+        LocalDateTime midnightRunAt = today.atTime(0, 0, 10);
+        List<PrescriptionDoseTime> doseTimes = prescriptionReader.findPrescriptionDoseTimes(prescriptionIds)
+            .stream()
+            .filter(doseTime -> doseTime.isCreatedBefore(midnightRunAt))
+            .toList();
+        List<Dose> doses = newDoses(prescriptionIds, doseTimes, today);
 
         doseRepository.saveAll(doses);
 
@@ -55,7 +61,9 @@ public class DoseManager {
             return;
         }
 
-        List<Dose> doses = newDoses(List.of(prescription.getId()), today)
+        List<Long> prescriptionIds = List.of(prescription.getId());
+        List<PrescriptionDoseTime> doseTimes = prescriptionReader.findPrescriptionDoseTimes(prescriptionIds);
+        List<Dose> doses = newDoses(prescriptionIds, doseTimes, today)
             .stream()
             .filter(dose -> dose.isScheduledAfter(now))
             .toList();
@@ -124,9 +132,12 @@ public class DoseManager {
             .forEach(dose -> dose.delete(now));
     }
 
-    private List<Dose> newDoses(List<Long> prescriptionIds, LocalDate date) {
+    private List<Dose> newDoses(
+        List<Long> prescriptionIds,
+        List<PrescriptionDoseTime> doseTimes,
+        LocalDate date
+    ) {
         Set<DoseKey> scheduled = findScheduled(prescriptionIds, date);
-        List<PrescriptionDoseTime> doseTimes = prescriptionReader.findPrescriptionDoseTimes(prescriptionIds);
 
         return doseTimes.stream()
             .map(doseTime -> Dose.schedule(doseTime.getPrescriptionId(), date, doseTime.getDoseTime()))

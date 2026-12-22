@@ -15,12 +15,14 @@ import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @IntegrationTest
 @ExtendWith(OutputCaptureExtension.class)
@@ -34,6 +36,7 @@ class DoseSchedulerTest {
     private final PetRepository petRepository;
     private final FamilyRepository familyRepository;
     private final MemberRepository memberRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     @Test
     void 오늘의_복용을_만들면_만든_건수를_만들_것이_없으면_0건을_로그에_남긴다(CapturedOutput output) {
@@ -47,6 +50,7 @@ class DoseSchedulerTest {
             new DoseTime(LocalTime.of(8, 0), BigDecimal.ONE),
             new DoseTime(LocalTime.of(20, 0), BigDecimal.ONE)
         );
+        PrescriptionFixture.changeDoseTimesCreatedAt(jdbcTemplate, prescriptionId, LocalDateTime.now().minusDays(1));
 
         doseScheduler.scheduleToday();
         doseScheduler.scheduleToday();

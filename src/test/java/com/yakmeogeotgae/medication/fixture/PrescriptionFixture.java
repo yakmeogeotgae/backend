@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Stream;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 public final class PrescriptionFixture {
@@ -112,6 +113,19 @@ public final class PrescriptionFixture {
             Stream.of(doseTimes)
                 .map(doseTime -> PrescriptionDoseTime.create(prescriptionId, doseTime))
                 .toList()
+        );
+    }
+
+    /** 생성 시각은 저장할 때 자동으로 채워져, 지난 때에 생긴 복용 시각은 저장한 뒤 SQL로 바꿔 만든다. */
+    public static void changeDoseTimesCreatedAt(
+        JdbcTemplate jdbcTemplate,
+        Long prescriptionId,
+        LocalDateTime createdAt
+    ) {
+        jdbcTemplate.update(
+            "UPDATE prescription_dose_time SET created_at = ? WHERE prescription_id = ?",
+            createdAt,
+            prescriptionId
         );
     }
 

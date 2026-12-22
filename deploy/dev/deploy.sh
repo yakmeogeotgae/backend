@@ -57,7 +57,7 @@ latest_build_sha() {
   printf '%s\n' "$runs" | jq -er '.workflow_runs[0].head_sha'
 }
 
-# 0시 0분 10초에 서버가 떠 있지 않으면 그날 복용이 생기지 않는다. 밤 11시 50분부터 0시 10분 전까지다.
+# 0시 0분 10초에 서버가 떠 있지 않으면 서버가 켜질 때까지 그날 복용이 없다. 밤 11시 50분부터 0시 10분 전까지다.
 is_near_midnight() {
   hhmm=$(TZ=Asia/Seoul date +%H%M)
   [ "$hhmm" -ge 2350 ] || [ "$hhmm" -lt 10 ]

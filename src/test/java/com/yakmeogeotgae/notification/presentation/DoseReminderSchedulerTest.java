@@ -83,8 +83,10 @@ class DoseReminderSchedulerTest {
 
     private static CronExpression cronOf(Class<?> scheduler) {
         return Stream.of(scheduler.getDeclaredMethods())
-            .filter(method -> method.isAnnotationPresent(Scheduled.class))
-            .map(method -> CronExpression.parse(method.getAnnotation(Scheduled.class).cron()))
+            .flatMap(method -> Stream.of(method.getAnnotationsByType(Scheduled.class)))
+            .map(Scheduled::cron)
+            .filter(cron -> !cron.isEmpty())
+            .map(CronExpression::parse)
             .findFirst()
             .orElseThrow();
     }

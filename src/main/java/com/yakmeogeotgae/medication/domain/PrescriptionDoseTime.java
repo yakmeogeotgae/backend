@@ -6,6 +6,7 @@ import com.yakmeogeotgae.shared.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,6 +30,10 @@ public class PrescriptionDoseTime extends BaseEntity {
         prescriptionDoseTime.doseTime = requireNonNull(doseTime, "doseTime");
 
         return prescriptionDoseTime;
+    }
+
+    public boolean isCreatedBefore(LocalDateTime dateTime) {
+        return getCreatedAt().isBefore(dateTime);
     }
 
 }
