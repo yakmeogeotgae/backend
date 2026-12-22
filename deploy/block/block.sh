@@ -1,6 +1,6 @@
 #!/bin/sh
 # 맥미니: 운영과 개발 서버의 접속 로그에서 악성으로 보이는 IP를 찾아 Cloudflare의 차단 목록에 넣는다.
-# launchd(yakmeogeotgae-block.plist)가 1분마다 실행한다. 사용법은 ../README.md의 "IP 차단"에 있다.
+# launchd(yakmeogeotgae-block.plist)가 1분마다 실행한다. 사용법은 ../runbook/block.md에 있다.
 # 저장소 폴더는 배포할 때 바뀌어, 이 파일을 ~/.local/bin/yak-block으로 복사해 실행한다.
 set -eu
 # launchd의 PATH에는 OrbStack의 docker가 없다.

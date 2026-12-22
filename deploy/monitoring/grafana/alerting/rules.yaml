@@ -1,6 +1,6 @@
 # Grafana가 시작할 때 알림 규칙을 등록한다. 보낼 곳과 메시지는 contact-points.yaml에 있다.
 # 모두 운영(env="prod")만 본다. 기준의 값은 담당자가 정했다.
-# 규칙의 이름(title)은 알림의 제목이고, 런북(../../../README.md)의 "알림마다 할 일"에 있는 줄의 이름이다. 바꾸면 런북도 고친다.
+# 규칙의 이름(title)은 알림의 제목이고, 런북(../../../runbook/alerts.md)의 "알림마다 할 일"에 있는 줄의 이름이다. 바꾸면 런북도 고친다.
 # 조회(model)와 annotations의 $는 Grafana가 환경 변수로 읽지 않아 그대로 적는다.
 apiVersion: 1
 
