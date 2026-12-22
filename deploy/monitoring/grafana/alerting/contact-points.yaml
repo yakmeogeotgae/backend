@@ -1,0 +1,63 @@
+# Grafana가 시작할 때 알림을 보낼 곳, 묶는 방법, 메시지를 등록한다. 규칙은 rules.yaml에 있다.
+# 화면에서 고친 것은 컨테이너를 다시 만들면 사라진다. 바꾸려면 이 파일을 고친다.
+# 이 폴더의 파일에서 $는 Grafana가 환경 변수로 읽는다. 그대로 둘 $는 $$로 적는다.
+apiVersion: 1
+
+# 둘 다 Discord의 운영 장애 채널로 보낸다. 웹훅의 주소는 비밀 값 파일로 받는다.
+contactPoints:
+  - orgId: 1
+    name: 운영 장애
+    receivers:
+      - uid: discord
+        type: discord
+        settings: &discord
+          url: $__file{/run/secrets/discord_alert_webhook}
+          title: '{{ template "yak.title" . }}'
+          message: '{{ template "yak.message" . }}'
+
+  # 오류와 푸시 실패의 규칙은 5분 동안 새로 나지 않으면 정상으로 돌아간다. 고쳐진 것이 아니라 해결을 알리지 않는다.
+  - orgId: 1
+    name: 운영 장애 (해결을 알리지 않음)
+    receivers:
+      - uid: discord-no-resolve
+        type: discord
+        disableResolveMessage: true
+        settings: *discord
+
+policies:
+  - orgId: 1
+    receiver: 운영 장애
+    # 규칙마다 묶는다. 한 규칙에 걸린 대상이 여럿이면(맥미니의 메모리와 CPU, 컨테이너) 메시지 하나로 온다.
+    group_by: [alertname]
+    group_wait: 30s
+    group_interval: 5m
+    # 끝나지 않은 장애를 다시 알리는 간격 (담당자 결정)
+    repeat_interval: 4h
+    routes:
+      - receiver: 운영 장애 (해결을 알리지 않음)
+        object_matchers:
+          - [notify_resolved, "=", "false"]
+        # 한 번 알린 묶음은 이 간격마다 다시 본다. 규칙이 정상으로 돌아간 것을 보기 전에 다시 난 오류는 같은 장애라 알리지 않는다.
+        # 5분이면 오류가 그친 뒤 길게는 5분 동안 새 오류를 알리지 않아 줄인다.
+        group_interval: 1m
+
+# 메시지는 제목, 걸린 것마다 한 줄과 시작한 시각, 할 일의 순서다. 로그의 메시지에는 회원과 가족의 식별자가 있어 넣지 않는다.
+# 제목은 본문의 첫 줄에 크게 적는다. Grafana는 title을 본문 아래의 상자에 넣어, title은 Grafana로 가는 링크로만 쓴다.
+# DatasourceError는 Grafana가 Loki나 Prometheus를 조회하지 못할 때 규칙의 이름 대신 붙이는 이름이다.
+templates:
+  - orgId: 1
+    name: yak
+    template: |
+      {{ define "yak.name" }}{{ if eq .CommonLabels.alertname "DatasourceError" }}알림 규칙을 확인하지 못함{{ else }}{{ .CommonLabels.alertname }}{{ end }}{{ end }}
+
+      {{ define "yak.title" }}Grafana 열기 (노트북에서 SSH를 연 뒤){{ end }}
+
+      {{ define "yak.alert" }}{{ if eq .Labels.alertname "DatasourceError" }}"{{ .Labels.rulename }}" 규칙의 조회가 실패했습니다.{{ else }}{{ .Annotations.summary }}{{ end }}{{ end }}
+
+      {{ define "yak.time" }}{{ . | tz "Asia/Seoul" | date "01/02 15:04" }}{{ end }}
+
+      {{ define "yak.message" }}## {{ if eq .Status "firing" }}🚨 {{ else }}✅ 해결: {{ end }}{{ template "yak.name" . }}
+      {{ range .Alerts.Firing }}- {{ template "yak.alert" . }} ({{ template "yak.time" .StartsAt }}부터)
+      {{ end }}{{ if .Alerts.Resolved }}**끝난 것**
+      {{ range .Alerts.Resolved }}- {{ template "yak.alert" . }} ({{ template "yak.time" .StartsAt }} ~ {{ template "yak.time" .EndsAt }})
+      {{ end }}{{ end }}{{ if .Alerts.Firing }}**할 일** 런북의 "알림마다 할 일" → "{{ template "yak.name" . }}"{{ end }}{{ end }}

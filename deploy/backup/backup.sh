@@ -55,3 +55,13 @@ status=$(printf 'user = "%s"\n' "$key" |
 [ "$code" -eq 0 ] && [ "$status" = 200 ] || fail "R2에 올리지 못했다 (curl의 종료 값 $code, HTTP $status)"
 
 say "백업했다: $name $(stat -f %z "$file")바이트"
+
+# 성공한 시각을 지표로 적는다. 장애 알림이 이 값으로 백업이 도는지 본다(../monitoring/grafana/alerting/rules.yaml).
+# 지표 스크립트(../monitoring/host-metrics.sh)가 쓰는 폴더이고 Alloy가 .prom으로 끝나는 파일만 읽는다. 다 쓴 뒤에 이름을 바꾼다.
+# 적지 못해도 백업은 성공이다. 2시간 뒤에 "백업이 멈춤"의 알림이 온다.
+metrics="$HOME/yakmeogeotgae/metrics"
+{
+  echo "yak_backup_last_success_timestamp_seconds $(date +%s)" > "$metrics/backup.prom.tmp" &&
+    chmod 644 "$metrics/backup.prom.tmp" &&
+    mv "$metrics/backup.prom.tmp" "$metrics/backup.prom"
+} 2> /dev/null || say "성공한 시각을 적지 못했다: $metrics"
