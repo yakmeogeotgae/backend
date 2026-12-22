@@ -61,13 +61,12 @@ for name in postgres_password db_app_password db_migration_password; do openssl 
 openssl rand -base64 48 > jwt_secret
 ```
 
-키 파일 둘은 아래 명령을 하나씩 실행하고, 내용을 붙여 넣은 뒤 Enter와 Ctrl-D를 누른다. 값이 셸의 기록에 남지 않는다.
+`apple_private_key`는 아래 명령을 실행하고, 내용을 붙여 넣은 뒤 Enter와 Ctrl-D를 누른다. 값이 셸의 기록에 남지 않는다.
 ```bash
 cat > apple_private_key
 ```
-```bash
-cat > firebase_credentials
-```
+
+`firebase_credentials`는 "비밀 값 바꾸기"의 "firebase_credentials" 1부터 3까지로 넣는다.
 
 준비되지 않은 키는 서버가 뜨는 가짜 값을 넣는다. 가짜 값으로는 Apple 토큰 해지와 푸시가 되지 않는다. 키가 준비되면 "비밀 값 바꾸기"로 넣는다.
 ```bash
@@ -314,16 +313,29 @@ yak up -d --no-deps --force-recreate server
 5. Apple 개발자 화면에서 옛 키를 지운다.
 
 ### firebase_credentials
-1. Firebase 콘솔의 프로젝트 설정 > 서비스 계정에서 새 비공개 키를 만들고 JSON 파일을 받는다.
-2. 파일의 내용을 붙여 넣고 Enter와 Ctrl-D를 누른다.
+1. Firebase 콘솔의 프로젝트 설정 > 서비스 계정에서 새 비공개 키를 만들고 JSON 파일을 받는다. 비밀번호 관리자에 있는 키를 넣는 경우에는 노트북에서 `(umask 077; pbpaste > <키 파일>)`을 터미널에 붙여 넣고, 비밀번호 관리자에서 키를 복사한 뒤 Enter를 누른다.
+2. 노트북에서 키 파일이 맞는지 본다.
    ```bash
-   cat > ~/yakmeogeotgae/secrets/firebase_credentials
+   jq -r .project_id <키 파일>
    ```
-3. 서버를 다시 만들고 위의 확인을 한다. 키를 읽지 못하면 서버가 뜨지 않는다.
+   기대 결과: Firebase 프로젝트의 ID가 나온다. 다르면 1을 다시 한다.
+
+   키 파일을 보내고 원본과 비교한다. macOS의 터미널은 `cat`에 붙여 넣는 1,024자가 넘는 줄을 받지 못해, 붙여 넣으면 비밀 키가 빠진다.
+   ```bash
+   ssh <맥미니> 'umask 077; cat > ~/yakmeogeotgae/secrets/firebase_credentials' < <키 파일>
+   ssh <맥미니> 'cat ~/yakmeogeotgae/secrets/firebase_credentials' | cmp - <키 파일> && echo same
+   ```
+   기대 결과: `same`이 나온다. 나오지 않으면 서버를 다시 만들지 않고 다시 보낸다.
+3. 비밀번호 관리자에 없는 키이면 키 파일의 내용을 넣는다. 그 뒤 노트북에서 키 파일을 지우고 클립보드를 비운다.
+   ```bash
+   rm <키 파일>
+   pbcopy < /dev/null
+   ```
+4. 서버를 다시 만들고 위의 확인을 한다. 키를 읽지 못하면 서버가 뜨지 않는다.
    ```bash
    yak up -d --no-deps --force-recreate server
    ```
-4. Google Cloud 콘솔의 IAM > 서비스 계정 > 키에서 옛 키를 지운다.
+5. Google Cloud 콘솔의 IAM > 서비스 계정 > 키에서 옛 키를 지운다.
 
 ### tunnel_token
 1. Cloudflare의 Networking > Tunnels에서 터널을 고르고 Overview > Tunnel token > Rotate token을 누른다. 유출된 경우에는 Also disconnect existing replicas를 함께 고른다. 고르지 않으면 옛 토큰으로 이미 이어진 연결이 남는다.
@@ -375,13 +387,17 @@ for name in postgres_password db_app_password db_migration_password; do openssl 
 openssl rand -base64 48 > jwt_secret
 ```
 
-나머지 셋(`apple_private_key`, `firebase_credentials`, `tunnel_token`)은 같은 셸에서 운영의 "2. 비밀 값 파일"에 있는 명령으로 만든다. 운영의 첫 블록은 실행하지 않는다. 운영의 폴더로 옮겨 운영의 비밀 값을 덮어쓴다. 명령마다 먼저 지금 폴더를 확인한다.
+`apple_private_key`, `tunnel_token`과 가짜 `firebase_credentials`는 같은 셸에서 운영의 "2. 비밀 값 파일"에 있는 명령으로 만든다. 운영의 첫 블록은 실행하지 않는다. 운영의 폴더로 옮겨 운영의 비밀 값을 덮어쓴다. 명령마다 먼저 지금 폴더를 확인한다.
 ```bash
 pwd
 ```
 기대 결과: `/yakmeogeotgae/dev/secrets`로 끝난다. 다르면 멈춘다.
 
-`firebase_credentials`는 개발용 Firebase 프로젝트의 키다. 비밀번호 관리자에는 운영과 다른 항목으로 넣는다.
+실제 `firebase_credentials`는 개발용 Firebase 프로젝트의 키다. 비밀번호 관리자에는 운영과 다른 항목으로 넣는다. 운영의 "firebase_credentials" 1부터 3까지로 넣고, 2의 `ssh` 명령은 노트북에서 아래의 것을 쓴다. 운영의 명령은 운영의 키를 덮어쓴다.
+```bash
+ssh <맥미니> 'umask 077; cat > ~/yakmeogeotgae/dev/secrets/firebase_credentials' < <키 파일>
+ssh <맥미니> 'cat ~/yakmeogeotgae/dev/secrets/firebase_credentials' | cmp - <키 파일> && echo same
+```
 
 확인:
 ```bash
