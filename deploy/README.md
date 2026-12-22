@@ -1,6 +1,6 @@
 # 운영 런북
 
-운영 환경과 개발 서버를 처음 만들고, 비밀 값을 바꾸고, 개발 서버에 배포하고 되돌리고, 로그와 지표를 보고, 공격하는 IP를 차단하고, 운영 DB를 백업하고 되살리는 순서다. "개발 서버"와 "로그와 지표 보기" 절을 뺀 명령은 운영의 것이다. 구성의 이유는 ADR-0028, ADR-0029, ADR-0030, ADR-0031에, 환경 변수와 비밀 값 파일의 목록은 `deploy/.env.example`에 있다.
+운영 환경과 개발 서버를 처음 만들고, 비밀 값을 바꾸고, 개발 서버에 배포하고 되돌리고, 로그와 지표를 보고, 장애 알림을 켜고 받은 알림을 처리하고, 공격하는 IP를 차단하고, 운영 DB를 백업하고 되살리는 순서다. "개발 서버"와 "로그와 지표 보기" 절을 뺀 명령은 운영의 것이다. 구성의 이유는 ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032에, 환경 변수와 비밀 값 파일의 목록은 `deploy/.env.example`에 있다.
 
 - 이 저장소는 공개다. 비밀 값과 맥미니의 이름, 주소, 계정 이름을 이 파일에 적지 않는다. `<…>`는 실행할 때 바꿔 적는다.
 - "노트북에서"라고 적지 않은 명령은 맥미니에서 서버 전용 사용자의 로그인 셸(zsh)로 실행한다. SSH로 명령 하나만 실행하면 `docker`를 찾지 못한다.
@@ -11,7 +11,7 @@
 ~/yakmeogeotgae/     700
 ├── repo/            이 저장소. Compose는 repo/deploy/compose.yaml과 repo/deploy/monitoring/compose.yaml을 읽는다
 ├── env              환경 변수 파일. 600
-├── secrets/         비밀 값 파일 열. 셋(grafana_admin_password, loki_tls_cert, loki_tls_key)은 수집기의 것이다. 700, 파일은 600
+├── secrets/         비밀 값 파일 열하나. 넷(grafana_admin_password, loki_tls_cert, loki_tls_key, discord_alert_webhook)은 수집기의 것이다. 700, 파일은 600
 ├── block/           IP 차단의 API 키, Cloudflare의 ID, 예외 IP. 700, 파일은 600
 ├── backup/          DB 백업의 R2 키, Cloudflare의 ID, 공개 키. 700, 파일은 600
 ├── metrics/         컨테이너와 맥미니의 지표. yak-metrics가 1분마다 쓰고 Alloy가 읽는다. 700
@@ -226,7 +226,7 @@ curl -si https://api.<도메인>/actuator/health
 
 ## 비밀 값 바꾸기
 ### 유출된 때
-깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 모두 바꾸고(운영은 열, 개발 서버는 일곱), IP 차단의 API 키와 백업의 R2 키도 바꾼다.
+깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 모두 바꾸고(운영은 열하나, 개발 서버는 일곱), IP 차단의 API 키와 백업의 R2 키도 바꾼다.
 
 | 유출된 값 | 먼저 할 일 |
 |---|---|
@@ -236,6 +236,7 @@ curl -si https://api.<도메인>/actuator/health
 | `jwt_secret` | 바로 바꾼다. 가진 사람은 어느 회원의 토큰이든 만든다 |
 | `grafana_admin_password` | 바로 바꾼다("로그와 지표 보기"의 "비밀번호 바꾸기"). Grafana는 맥미니 안에서만 열려 있다 |
 | `loki_tls_key` | 바로 바꾼다("로그와 지표 보기"의 "인증서 바꾸기"). 맥미니의 컨테이너에서만 Loki와 Prometheus에 닿는다 |
+| `discord_alert_webhook` | Discord에서 옛 웹훅을 지운다("장애 알림"의 "웹훅 주소 바꾸기"). 가진 사람은 운영 장애 채널에 글을 쓴다 |
 | DB 비밀번호 셋 | 바로 바꾼다. DB는 서버 컨테이너의 주소에서 온 접속만 받는다 |
 | IP 차단의 API 키 | 바로 바꾼다("API 키 바꾸기"). 가진 사람은 차단 목록을 지우거나 회원의 IP를 차단한다 |
 | 백업의 R2 키 | 바로 바꾼다("R2 키 바꾸기"). 가진 사람은 암호화한 백업을 받고, 올린 지 7일이 지난 백업을 지운다. 푸는 키 없이는 열지 못한다 |
@@ -670,7 +671,7 @@ yakmon() { docker compose --env-file ~/yakmeogeotgae/env -f ~/yakmeogeotgae/repo
 ```
 
 ### 처음 띄우기
-운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기"도 먼저 한다.
+운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기"와 "장애 알림"의 "알림 켜기"의 1과 2도 먼저 한다. 웹훅 주소의 파일이 없으면 수집기가 뜨지 않는다("설정을 바꿨을 때").
 
 저장소를 최신으로 받고, Grafana의 비밀번호와 Loki의 인증서를 만들고, 지표 파일의 폴더를 환경 변수 파일에 적은 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다. `umask 022`가 없으면 새로 받은 설정 파일이 600이 된다. 폴더를 받은 뒤 운영 서버를 다시 만들 때는 먼저 "지표 켜기"의 3으로 이미지를 폴더와 같은 커밋으로 바꾼다.
 ```bash
@@ -727,7 +728,7 @@ docker ps --format '{{.Names}} {{.Status}}'
    curl -s http://127.0.0.1:8080/actuator/health
    ```
    기대 결과: `yakmeogeotgae_metrics`가 있고 `{"status":"UP"}`이 나온다.
-4. 지표 파일의 폴더를 환경 변수 파일에 적고 수집기를 다시 만든다. 다시 만드는 동안의 로그는 다시 켠 뒤에 들어온다.
+4. 지표 파일의 폴더를 환경 변수 파일에 적고 수집기를 다시 만든다. 다시 만드는 동안의 로그는 다시 켠 뒤에 들어온다. 먼저 "설정을 바꿨을 때"의 `stat`으로 수집기가 읽는 비밀 값 파일 넷이 있는지 본다. `discord_alert_webhook`이 없으면 "장애 알림"의 "알림 켜기"의 1과 2를 먼저 한다.
    ```bash
    echo "HOST_METRICS_DIR=$HOME/yakmeogeotgae/metrics" >> ~/yakmeogeotgae/env
    yakmon up -d --force-recreate
@@ -819,7 +820,7 @@ yakmon up -d --no-deps --force-recreate grafana
 ```bash
 openssl x509 -noout -enddate -in ~/yakmeogeotgae/secrets/loki_tls_cert
 ```
-Loki, Prometheus, Alloy, Grafana가 이 인증서를 함께 쓴다. Alloy를 먼저 멈추고 바꾼다. 멈추지 않으면 바꾸는 몇 초의 로그를 잃는 경우가 있다.
+Loki, Prometheus, Alloy, Grafana가 이 인증서를 함께 쓴다. Alloy를 먼저 멈추고 바꾼다. 멈추지 않으면 바꾸는 몇 초의 로그를 잃는 경우가 있다. 먼저 "설정을 바꿨을 때"의 `stat`으로 `discord_alert_webhook`이 있는지 본다. 없으면 수집기가 멈춘 채 남는다.
 ```bash
 yakmon stop alloy
 openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=loki \
@@ -830,9 +831,13 @@ yakmon up -d --force-recreate
 확인: 위의 명령에 나온 날이 10년 뒤이고, Grafana에 전의 로그와 새 로그가 모두 보인다. 화면 `서버`에도 바꾸기 전과 뒤의 지표가 모두 보인다.
 
 ### 설정을 바꿨을 때
-`deploy/monitoring/`의 파일이 바뀌면 받아서 컨테이너를 다시 만든다. 다시 만드는 동안의 로그와 지표는 다시 켠 뒤에 들어온다. `host-metrics.sh`나 `yakmeogeotgae-metrics.plist`가 바뀌었으면 "지표 스크립트 설치하기"도 한다. 폴더를 받은 뒤 운영 서버를 다시 만들 때는 먼저 "지표 켜기"의 3으로 이미지를 폴더와 같은 커밋으로 바꾼다.
+`deploy/monitoring/`의 파일이 바뀌면 받아서 컨테이너를 다시 만든다. 다시 만드는 동안의 로그와 지표는 다시 켠 뒤에 들어온다. Grafana는 끝나지 않은 장애를 다시 알린다("장애 알림"). `host-metrics.sh`나 `yakmeogeotgae-metrics.plist`가 바뀌었으면 "지표 스크립트 설치하기"도 한다. 폴더를 받은 뒤 운영 서버를 다시 만들 때는 먼저 "지표 켜기"의 3으로 이미지를 폴더와 같은 커밋으로 바꾼다.
 ```bash
 (umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
+stat -f '%Lp %z %N' ~/yakmeogeotgae/secrets/{grafana_admin_password,loki_tls_cert,loki_tls_key,discord_alert_webhook}
+```
+기대 결과: 수집기가 읽는 비밀 값 파일 넷이 모두 나온다. 없는 파일이 있으면 만든 뒤에 아래를 실행한다. 파일이 없이 다시 만들면 Grafana가 만들어지지 않고 Loki와 Prometheus가 멈춘 채 남는다. 그렇게 됐으면 파일을 만들고 아래를 다시 실행한다.
+```bash
 yakmon up -d --force-recreate
 ```
 확인: "처음 띄우기"의 확인과 같다.
@@ -878,6 +883,111 @@ tail -20 ~/Library/Logs/yakmeogeotgae-metrics.log
 up{job="server"}
 ```
 기대 결과: `env`마다 1이다. 0이면 Alloy가 그 서버의 `/actuator/prometheus`를 읽지 못한 것이다. 서버가 떠 있고 네트워크가 맞으면 서버의 이미지가 지표를 연 버전보다 앞이다.
+
+## 장애 알림
+Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 운영 장애 채널로 알린다. 맥미니의 전기나 인터넷이 끊긴 것은 밖의 UptimeRobot이 5분마다 `https://api.<도메인>/actuator/health`를 불러 찾는다. 개발 서버의 장애는 알리지 않는다. 개발 서버의 배포 결과는 배포·개발 채널로 온다("개발 서버의 배포").
+
+- 끝나지 않은 장애는 4시간마다 다시 온다. 끝나면 "✅ 해결"이 온다. "서버의 오류", "푸시 실패", "알림 규칙을 확인하지 못함"은 해결을 알리지 않는다.
+- 알림에는 제목, 무슨 일인지, 시작한 시각(한국 시간), 할 일이 있다. "서버의 오류"에는 오류가 난 클래스의 이름과 건수가 있다. 로그의 메시지는 없다.
+- 로그와 화면은 Grafana에서 본다. 알림 아래의 "Grafana 열기"도 노트북에서 SSH를 연 뒤에만 열린다("노트북에서 접속하기").
+- 규칙, 보낼 곳, 메시지는 `deploy/monitoring/grafana/alerting/`에 있다. Grafana의 화면에서 고친 것은 Grafana를 다시 만들면 사라진다.
+- Grafana를 다시 만들면 끝나지 않은 장애를 다시 알린다. 다시 만든 뒤 1분이 지나야 알림을 보낸다.
+- Grafana가 멈추면 맥미니 안의 장애는 알림이 오지 않는다. 서버가 멈춘 것은 UptimeRobot이 알린다.
+- 배포나 점검으로 운영 서버를 2분 넘게 멈추면 "서버가 답하지 않음"이 온다.
+- 운영 서버가 멈추면 걸려 있던 스케줄 작업의 알림("복용 알림의 확인이 멈춤", "처방의 종료가 멈춤", "오늘의 복용이 생기지 않음")은 해결로 온다. 서버가 켜진 뒤에도 끝나지 않았으면 다시 온다.
+
+아래의 `yakmon`은 "로그와 지표 보기"의 함수다.
+
+### 알림 켜기
+처음 한 번 한다. "셸을 열 때마다"를 먼저 실행한다.
+
+1. Discord의 운영 장애 채널에서 웹훅을 만들고, 주소를 비밀번호 관리자에 넣는다. 배포·개발 채널의 웹훅과 다른 것이다.
+2. 맥미니에 넣는다. 첫 명령에 주소를 붙여 넣고 Enter와 Ctrl-D를 누른다.
+   ```bash
+   cat > ~/yakmeogeotgae/secrets/discord_alert_webhook
+   ```
+   확인:
+   ```bash
+   stat -f '%Lp %N' ~/yakmeogeotgae/secrets/discord_alert_webhook
+   sed 's/.*/url = "&"/' ~/yakmeogeotgae/secrets/discord_alert_webhook | curl -s -o /dev/null -w '%{http_code}\n' -K - -H 'Content-Type: application/json' -d '{"content":"운영 장애 알림 시험"}'
+   ```
+   기대 결과: 파일은 600이다. `204`가 나오고 채널에 "운영 장애 알림 시험"이 온다.
+3. 백업 스크립트를 다시 설치하고 손으로 한 번 백업한다("백업과 복구"의 "백업 켜기"의 7과 8). 다시 설치한 스크립트가 성공한 시각을 지표로 적는다. 이 지표가 없으면 "백업이 멈춤"이 온다.
+
+   확인:
+   ```bash
+   cat ~/yakmeogeotgae/metrics/backup.prom
+   ```
+   기대 결과: `yak_backup_last_success_timestamp_seconds`와 방금의 시각(초)이 한 줄 나온다.
+4. 2와 3을 마친 뒤에 저장소를 받고 수집기를 다시 만든다("로그와 지표 보기"의 "설정을 바꿨을 때").
+
+   확인 (1분 뒤):
+   ```bash
+   printf 'user = "admin:%s"\n' "$(cat ~/yakmeogeotgae/secrets/grafana_admin_password)" | curl -s -K - http://127.0.0.1:8082/api/prometheus/grafana/api/v1/rules | jq -r '.data.groups[].rules[] | "\(.state) \(.health) \(.name)"'
+   ```
+   기대 결과: 규칙 열둘이 `inactive ok`로 시작한다. `pending`이나 `firing`인 규칙은 지금 걸린 장애다. `error`인 규칙은 조회에 실패한 것이라 "로그가 들어오지 않을 때"와 "지표가 들어오지 않을 때"를 본다.
+5. "시험하기"를 한다.
+6. "UptimeRobot"을 한다.
+
+### 시험하기
+운영 서버의 로그에 `ERROR` 한 줄을 적는다. 회원의 요청은 바뀌지 않는다.
+```bash
+docker exec yakmeogeotgae-server-1 sh -c 'echo "$(date "+%Y-%m-%d %H:%M:%S.000") [ERROR] [SYSTEM] [runbook] runbook.AlertTest - 장애 알림 시험" > /proc/1/fd/1'
+```
+기대 결과: 2분 안에 채널에 "🚨 서버의 오류"가 오고, `AlertTest`에서 `ERROR` 로그 1건이라고 적혀 있다. 해결은 오지 않는다.
+
+해결의 알림까지 보려면 지표 스크립트를 멈췄다 켠다. 멈춘 동안 화면 `서버`의 컨테이너와 맥미니의 값이 멈춘다.
+```bash
+launchctl bootout gui/$(id -u)/yakmeogeotgae-metrics
+```
+기대 결과: 8분 안에 "🚨 지표 스크립트가 멈춤"이 온다.
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/yakmeogeotgae-metrics.plist
+```
+기대 결과: 10분 안에 "✅ 해결: 지표 스크립트가 멈춤"이 온다. 해결은 묶음을 다시 보는 5분마다 보낸다.
+
+### 알림마다 할 일
+알림의 제목이 아래의 이름이다. 로그와 화면은 "노트북에서 접속하기"로 Grafana를 열어 본다. 서버를 다시 만들 때는 "모든 값에 같은 것"의 시각을 피한다.
+
+| 알림 | 뜻 | 할 일 |
+|---|---|---|
+| 서버가 답하지 않음 | 수집기가 운영 서버의 지표를 2분 동안 읽지 못했다 | `yak ps -a`와 `curl -s http://127.0.0.1:8080/actuator/health`를 본다. 서버가 `Up`이 아니면 `yak logs --tail 50 server db`로 원인을 보고 `yak up -d`로 켠다. `{"status":"UP"}`이 나오면 수집기가 멈춘 것이다("지표가 들어오지 않을 때"). 수집을 되살린 뒤 멈춘 동안의 `ERROR`를 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 로그는 알리지 않는다 |
+| 서버의 오류 | 운영 서버가 `ERROR` 로그를 남겼다. API의 500과 스케줄 작업의 예외가 여기에 든다. 알림에 오류가 난 클래스와 그때까지 5분 동안의 건수가 있다 | Grafana에서 "추적 id로 찾기"의 첫 조회로 오류를 본다. 같은 클래스의 오류는 5분 안에 다시 나면 따로 알리지 않고, 다른 클래스에서 나면 다시 온다 |
+| 푸시 실패 | 푸시를 보내지 못했거나, 대기가 가득 차 알림 작업을 버렸다. 등록이 해제된 기기뿐인 실패는 알리지 않는다 | Grafana에서 `{env="prod", service="server"} \|~ "알림 발송 실패\|알림 작업 버림"`을 조회한다. `failures`에 FCM의 오류 코드와 건수가 있다 |
+| 알림 규칙을 확인하지 못함 | Grafana가 Loki를 조회하지 못했다. 그동안 "서버의 오류"와 "푸시 실패"를 알리지 못한다 | "로그가 들어오지 않을 때"를 본다. 되살린 뒤 멈춘 동안의 `ERROR`를 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 로그는 알리지 않는다 |
+| 맥미니의 메모리가 모자람 | 맥미니의 메모리를 5분 동안 80% 넘게 썼다 | 화면 `서버`의 맥미니 칸에서 언제부터 늘었는지 본다. `docker stats --no-stream`으로 많이 쓰는 컨테이너를 본다 |
+| 맥미니의 CPU가 모자람 | 맥미니의 CPU를 5분 동안 80% 넘게 썼다 | "맥미니의 메모리가 모자람"과 같다 |
+| 운영 컨테이너의 메모리가 모자람 | 알림에 적힌 운영 컨테이너가 메모리를 5분 동안 상한의 80% 넘게 썼다. 상한이 없으면 Docker 가상 머신의 메모리와 비교한다 | 화면 `서버`의 컨테이너 칸에서 언제부터 늘었는지 본다 |
+| 맥미니의 디스크가 모자람 | 맥미니의 디스크를 85% 넘게 썼다 | `df -h /System/Volumes/Data`와 `docker system df`로 쓴 곳을 본다. "하면 안 되는 것"의 명령으로 비우지 않는다 |
+| 지표 스크립트가 멈춤 | `yak-metrics`가 5분 동안 지표 파일을 고치지 않았다. 그동안 맥미니와 컨테이너의 알림은 마지막 값만 본다 | "지표가 들어오지 않을 때"의 `launchctl print`와 기록을 본다 |
+| 복용 알림의 확인이 멈춤 | 1분마다 도는 복용 알림의 확인이 5분 동안 성공하지 않았다. 그동안 예정 시각과 놓침의 알림이 가지 않는다 | "서버의 오류"가 함께 왔으면 그 오류를 본다. 오류가 없으면 작업이 돌지 않는 것이라 서버를 다시 만든다(`yak up -d --no-deps --force-recreate server`) |
+| 처방의 종료가 멈춤 | 1시간마다 도는 기간이 지난 처방의 종료가 2시간 동안 성공하지 않았다 | "복용 알림의 확인이 멈춤"과 같다 |
+| 오늘의 복용이 생기지 않음 | 0시 0분 10초에 도는 오늘의 복용 생성이 0시 5분까지 성공하지 않았다. 그날의 복용이 없다 | "서버의 오류"가 함께 왔으면 그 오류를 먼저 고친다. 0시 10분 뒤에 서버를 다시 만든다. 서버는 켜질 때 오늘의 복용을 만든다. 다시 만들면 켜질 때의 생성이 실패해도 해결의 알림이 온다. `yak logs --since 5m server \| grep DoseScheduler`에 `오늘의 복용 생성`이 나오는지 본다 |
+| 백업이 멈춤 | 운영 DB의 백업이 2시간 동안 성공하지 않았거나, 성공한 시각의 지표가 없다 | "백업과 복구"의 "기록 보기"를 본다 |
+| UptimeRobot의 Down | 밖에서 부른 `https://api.<도메인>/actuator/health`의 응답에 `"status":"UP"`이 없다 | 채널에 Grafana의 알림도 왔으면 그 알림의 할 일을 한다. 오지 않았으면 맥미니의 전기나 인터넷이 끊긴 것이다. 맥미니에 닿으면 `yak ps -a`와 `yak logs --tail 20 tunnel nginx`를 본다 |
+
+### 웹훅 주소 바꾸기
+주소를 아는 사람은 운영 장애 채널에 글을 쓴다. 유출되면 Discord에서 옛 웹훅을 먼저 지운다. 새 웹훅의 주소를 비밀번호 관리자에 넣고, "알림 켜기"의 2를 한 뒤 Grafana를 다시 만든다. UptimeRobot에 넣은 주소도 바꾼다.
+```bash
+yakmon up -d --no-deps --force-recreate grafana
+```
+확인: 1분 뒤에 "시험하기"의 첫 명령을 실행한다.
+
+### UptimeRobot
+담당자의 계정으로 한 번 한다. 맥미니 밖에서 5분마다 운영 서버를 부른다.
+
+1. UptimeRobot에서 Keyword 모니터를 만든다. 주소는 `https://api.<도메인>/actuator/health`, 찾을 말은 `"status":"UP"`, 간격은 5분이고, 말이 없을 때 알리게 고른다. HTTP 모니터로 만들지 않는다. HTTP 모니터는 `HEAD`로 부르고 서버는 `GET`만 로그인 없이 받아 401이 된다. 무료 요금제에서는 방식을 바꾸지 못한다.
+2. Integrations에서 Discord를 고르고 운영 장애 채널의 웹훅 주소를 넣는다. 장애와 해결을 모두 알리게 고르고, 만든 모니터에 붙인다. 무료 요금제에서 Discord를 고르지 못하면 이메일로 받는다.
+
+확인: 모니터가 `Up`이다. 알림이 오는지는 운영의 터널을 멈춰 본다. 멈춘 동안 회원이 접속하지 못한다.
+```bash
+yak stop tunnel
+```
+기대 결과: 다음 확인(5분 간격) 뒤에 채널에 Down의 알림이 온다.
+```bash
+yak up -d
+```
+기대 결과: 다음 확인 뒤에 Up의 알림이 온다.
 
 ## IP 차단
 맥미니의 launchd가 1분마다 `yak-block`으로 운영과 개발 서버의 접속 로그를 3분씩 보고, 아래 조건에 걸린 IP를 Cloudflare의 차단 목록 `blocked_ips`에 넣는다. 목록에 있는 IP의 요청은 운영과 개발 서버에서 모두 403을 받는다. 사람이 지울 때까지 풀리지 않는다.
@@ -1040,7 +1150,7 @@ sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' ~/yakmeogeotgae/block/allow
 맥미니의 launchd가 매시 5분에 `yak-backup`으로 운영 DB를 통째로 읽어 `age`의 공개 키로 암호화하고, Cloudflare R2의 버킷 `yakmeogeotgae-backup`에 `<연-월-일>T<시분>.dump.age`로 올린다. 이름의 시각은 한국 시간이다. R2는 올린 지 7일이 안 된 백업의 삭제와 덮어쓰기를 거절하고, 30일이 지난 백업을 지운다. 개발 서버의 DB, 로그, 지표는 백업하지 않는다.
 
 - 푸는 키는 노트북의 비밀번호 관리자에만 둔다. 맥미니에 절대 두지 않는다. 푸는 키를 잃으면 백업을 열지 못한다.
-- 백업이 실패해도 알림이 오지 않는다. "기록 보기"로 본다.
+- 백업이 2시간 동안 성공하지 않으면 "백업이 멈춤"의 알림이 온다("장애 알림"). 실패한 이유는 "기록 보기"로 본다.
 - 되살리면 길게는 마지막 백업 뒤 1시간의 기록이 없어진다. 백업 뒤에 로그인한 회원은 다시 로그인하고, 백업 뒤에 탈퇴한 회원과 삭제한 가족이 다시 생긴다.
 
 ### 백업 켜기
@@ -1128,7 +1238,7 @@ sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' ~/yakmeogeotgae/block/allow
    ```bash
    yak-backup
    ```
-   기대 결과: `백업했다: <이름> <크기>바이트`가 나오고, Cloudflare의 버킷에 그 이름의 파일이 있다. `백업하지 못했다`가 나오면 "기록 보기"의 표를 본다.
+   기대 결과: `백업했다: <이름> <크기>바이트`가 나오고, Cloudflare의 버킷에 그 이름의 파일이 있다. `~/yakmeogeotgae/metrics/backup.prom`에 성공한 시각이 적힌다. `백업하지 못했다`가 나오면 "기록 보기"의 표를 본다.
 9. 올린 백업을 맥미니의 키로 지우지 못하는지 본다. 잠금이 없으면 이 명령이 그 백업을 지운다. 8에서 만든 백업으로만 한다.
    ```bash
    . ~/yakmeogeotgae/backup/env
@@ -1173,6 +1283,7 @@ tail -20 ~/Library/Logs/yakmeogeotgae-backup.log
 | `다른 백업이 돌고 있다` | 손으로 한 백업과 겹친 것이다. 다음 시각에도 나오면 `pgrep -fl yak-backup`으로 멈춘 백업을 찾는다 |
 | `env 파일을 읽지 못했다`, `r2_key 파일을 읽지 못했다`, `폴더가 없다` | "백업 켜기"의 6을 한다 |
 | `암호화한 파일의 해시를 구하지 못했다` | 바로 윗줄의 오류를 본다 |
+| `성공한 시각을 적지 못했다` | 백업은 성공했다. `~/yakmeogeotgae/metrics` 폴더가 있는지 본다("지표 스크립트 설치하기"). 그대로 두면 2시간 뒤에 "백업이 멈춤"의 알림이 온다 |
 
 지난 시각의 기록이 없으면 launchd의 상태를 본다.
 ```bash
