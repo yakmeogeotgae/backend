@@ -43,7 +43,7 @@ public class KakaoClient implements SocialTokenClient {
     }
 
     @Override
-    public String verify(String kakaoToken) {
+    public String verify(String kakaoToken, String nonce) {
         if (!SENDABLE_TOKEN.matcher(kakaoToken).matches()) {
             throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
         }

@@ -42,6 +42,7 @@ class SecretLeakE2ETest {
     private static final String KAKAO_TOKEN = "KAKAO-SECRET-TOKEN-0001";
     private static final String APPLE_TOKEN = "APPLE-SECRET-ID-TOKEN-0001";
     private static final String OTHER_APPLE_TOKEN = "APPLE-SECRET-ID-TOKEN-0002";
+    private static final String NONCE = "APPLE-SECRET-NONCE-0001";
     private static final String CLIENT_ID = "com.yakmeogeotgae.android";
     private static final String CODE = "c1a2b3d4e5f6.0.abcd.authorization-code";
     private static final String DEVICE_TOKEN = "DEVICE-SECRET-TOKEN-0001";
@@ -128,6 +129,7 @@ class SecretLeakE2ETest {
                 KAKAO_TOKEN,
                 APPLE_TOKEN,
                 OTHER_APPLE_TOKEN,
+                NONCE,
                 CODE,
                 kakao.refreshToken(),
                 apple.refreshToken(),
@@ -150,7 +152,7 @@ class SecretLeakE2ETest {
         notStored.add(DEVICE_TOKEN);
         assertNotStored(notStored);
         var secrets = new ArrayList<>(serverTokens);
-        secrets.addAll(List.of(KAKAO_TOKEN, APPLE_TOKEN, OTHER_APPLE_TOKEN, CODE, DEVICE_TOKEN));
+        secrets.addAll(List.of(KAKAO_TOKEN, APPLE_TOKEN, OTHER_APPLE_TOKEN, NONCE, CODE, DEVICE_TOKEN));
         secrets.addAll(List.of(GARBAGE_TOKEN, expiredToken));
         assertThat(output.getAll()).contains("[MemberService] 가입 - memberId=")
             .contains("[AuthService] 로그인 - memberId=")
@@ -190,6 +192,7 @@ class SecretLeakE2ETest {
         var request = signUpRequest()
             .provider(provider)
             .providerToken(providerToken)
+            .nonce(NONCE)
             .nickname(nickname)
             .create();
 
@@ -197,7 +200,7 @@ class SecretLeakE2ETest {
     }
 
     private String loginBody(SocialProvider provider, String providerToken) {
-        return requests.json(new AuthLoginRequest(provider, providerToken));
+        return requests.json(new AuthLoginRequest(provider, providerToken, NONCE));
     }
 
     private String reissueBody(String refreshToken) {

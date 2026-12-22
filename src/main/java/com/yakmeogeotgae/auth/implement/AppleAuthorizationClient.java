@@ -5,7 +5,7 @@ import com.yakmeogeotgae.auth.dto.result.AppleIdentity;
 public interface AppleAuthorizationClient {
 
     /**
-     * 토큰이 유효하지 않으면 {@code DEFAULT_UNAUTHENTICATED}, Apple을 쓸 수
+     * nonce는 확인하지 않는다. 토큰이 유효하지 않으면 {@code DEFAULT_UNAUTHENTICATED}, Apple을 쓸 수
      * 없으면 {@code AUTH_PROVIDER_UNAVAILABLE}로 거절한다.
      */
     AppleIdentity identify(String identityToken);

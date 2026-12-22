@@ -46,7 +46,8 @@ import tools.jackson.databind.ObjectMapper;
 class MemberControllerTest {
 
     private static final NewSignUpConsent CONSENT = NewSignUpConsent.of(true, true, true);
-    private static final NewSocialAccount SOCIAL = NewSocialAccount.of(SocialProvider.KAKAO, "kakao-token-1");
+    private static final NewSocialAccount SOCIAL = NewSocialAccount
+        .of(SocialProvider.APPLE, "apple-id-token-1", "nonce-1");
     private static final NewMemberProfile PROFILE = NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1);
 
     private final MockMvcTester mvcTester;
@@ -62,7 +63,9 @@ class MemberControllerTest {
             .willReturn(SignUpResult.of(member(7L), TokenResponse.of("access-1", "refresh-1")));
 
         var request = signUpRequest()
-            .providerToken("kakao-token-1")
+            .provider(SocialProvider.APPLE)
+            .providerToken("apple-id-token-1")
+            .nonce("nonce-1")
             .nickname("콩이 누나")
             .profileIcon(ProfileIcon.ICON_1)
             .create();

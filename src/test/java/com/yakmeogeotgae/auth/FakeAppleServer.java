@@ -33,6 +33,9 @@ public final class FakeAppleServer implements AutoCloseable {
     public static final String ISSUER = "https://appleid.apple.com";
     public static final String CLIENT_ID = "com.yakmeogeotgae.app";
     public static final String KEY_ID = "apple-key-1";
+    public static final String NONCE = "apple-nonce-1";
+    /** 구현과 따로 구한 {@link #NONCE}의 SHA-256 해시다. */
+    public static final String NONCE_HASH = "872d92ae872f33b6a646264a5a3aa56b80a6befcee0c0f30b5ce2102ab6c802b";
     public static final String TEAM_ID = "TEAM123456";
     public static final String CLIENT_SECRET_KEY_ID = "KEY1234567";
     /** 저장소에 키를 두면 CI의 비밀 값 검사가 막아 실행할 때 만든다. */
@@ -129,6 +132,7 @@ public final class FakeAppleServer implements AutoCloseable {
             .add(CLIENT_ID)
             .and()
             .subject("001234.abcdef0123456789abcdef0123456789.0001")
+            .claim("nonce", NONCE_HASH)
             .issuedAt(Date.from(now))
             .expiration(Date.from(now.plusSeconds(600)));
     }

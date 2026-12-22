@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
+import org.springframework.test.json.JsonContent;
 import tools.jackson.databind.ObjectMapper;
 
 @E2ETest
@@ -27,6 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 class AccountJourneyE2ETest {
 
     private static final String ID_TOKEN = "apple-id-token-1";
+    private static final String NONCE = "apple-nonce-1";
     private static final String APPLE_MEMBER_ID = "001234.apple-member.0001";
     private static final String CLIENT_ID = "com.yakmeogeotgae.android";
     private static final String CODE = "c1a2b3d4e5f6.0.abcd.authorization-code";
@@ -47,9 +49,10 @@ class AccountJourneyE2ETest {
     }
 
     @Test
-    void 두_기기에서_쓰던_회원이_한_기기에서_로그아웃하고_탈퇴한_뒤_다시_가입하면_새_회원이_된다() {
+    void 가입하기_전에_로그인한_사람이_가입해_두_기기에서_쓰다가_로그아웃하고_탈퇴한_뒤_다시_가입하면_새_회원이_된다() {
+        var login = new AuthLoginRequest(SocialProvider.APPLE, ID_TOKEN, NONCE);
+        var notSignedUp = requests.send(HttpMethod.POST, "/api/v1/auth/login", null, requests.json(login), 404);
         var phone = signUp();
-        var login = new AuthLoginRequest(SocialProvider.APPLE, ID_TOKEN);
         var loggedIn = requests.send(HttpMethod.POST, "/api/v1/auth/login", null, requests.json(login), 200);
         var tablet = dataOf(objectMapper, loggedIn, TokenResponse.class);
         var body = reissue(tablet.refreshToken(), 200);
@@ -66,6 +69,7 @@ class AccountJourneyE2ETest {
         requests.send(HttpMethod.GET, "/api/v1/members/me", phone.accessToken(), null, 404);
         var again = signUp();
 
+        assertThat(new JsonContent(notSignedUp)).extractingPath("$.error.code").isEqualTo("MEMBER_NOT_SIGNED_UP");
         assertThat(providers.appleAuthorization().revocations()).containsExactly(new Revocation(CLIENT_ID, CODE));
         assertThat(again.member().id()).isNotEqualTo(phone.member().id());
     }
@@ -74,6 +78,7 @@ class AccountJourneyE2ETest {
         var request = signUpRequest()
             .provider(SocialProvider.APPLE)
             .providerToken(ID_TOKEN)
+            .nonce(NONCE)
             .create();
         var body = requests.send(HttpMethod.POST, "/api/v1/members", null, requests.json(request), 201);
 

@@ -8,6 +8,7 @@ public final class MemberSignUpRequestFixture {
 
     private SocialProvider provider = SocialProvider.KAKAO;
     private String providerToken = "kakao-token-1";
+    private String nonce;
     private String nickname = "콩이 누나";
     private ProfileIcon profileIcon = ProfileIcon.ICON_1;
 
@@ -28,6 +29,11 @@ public final class MemberSignUpRequestFixture {
         return this;
     }
 
+    public MemberSignUpRequestFixture nonce(String nonce) {
+        this.nonce = nonce;
+        return this;
+    }
+
     public MemberSignUpRequestFixture nickname(String nickname) {
         this.nickname = nickname;
         return this;
@@ -39,7 +45,7 @@ public final class MemberSignUpRequestFixture {
     }
 
     public MemberSignUpRequest create() {
-        return new MemberSignUpRequest(provider, providerToken, nickname, profileIcon, true, true, true);
+        return new MemberSignUpRequest(provider, providerToken, nonce, nickname, profileIcon, true, true, true);
     }
 
 }
