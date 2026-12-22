@@ -105,8 +105,8 @@ assertThat(
 | 권한 거절 | 가족장만 하는 일은 가족장이 아닌 구성원으로, 그 밖에는 구성원이 아닌 회원으로 확인한다 |
 | 권한 허용 | 구성원도 하는 일은 가족장이 아닌 구성원으로 확인한다. 가족장만 하는 일은 구성원의 권한 거절이 같은 경계를 확인해 쓰지 않는다 |
 | 핵심 여정 | `e2e` 패키지의 `…JourneyE2ETest`에 있는 단계. 양식은 `FamilyJourneyE2ETest`를 따른다 |
-| 로컬 DB | H2와 JPA가 만든 스키마(ADR-0004) |
-| CI의 DB | PostgreSQL 18과 Flyway가 만든 스키마(`ddl-auto=validate`). H2에서 만들 수 없는 제약은 여기서 확인한다 |
+| 로컬에서 테스트하는 DB | H2와 JPA가 만든 스키마(ADR-0004) |
+| CI에서 테스트하는 DB | PostgreSQL 18과 Flyway가 만든 스키마(`ddl-auto=validate`). H2에서 만들 수 없는 제약은 여기서 확인한다 |
 | 구조 검사 | `ArchitectureTest`(ArchUnit)가 의존 방향, 순환, `@ElementCollection`이 없는 것(ADR-0020)을 확인한다 |
 | 인증 토큰 | `BearerTokens.accessTokenOf` |
 | `@Covers` | 새로 붙이지 않는다. 이미 붙은 것은 그 테스트를 고칠 때 지운다 |

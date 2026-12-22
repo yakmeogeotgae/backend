@@ -17,9 +17,7 @@ services:
         # deploy/dev/db/pg_hba.conf와 같은 값이다.
         ipv4_address: 172.31.244.10
     environment:
-      API_DOCS_ENABLED: "true"
-      # API 문서에 적히는 서버 주소를 nginx가 넘긴 호스트와 https로 만든다.
-      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SPRING_PROFILES_ACTIVE: dev
 
   nginx:
     extends:

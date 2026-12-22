@@ -1,3 +1,12 @@
-# 운영의 설정. deploy/compose.yaml이 켠다.
+# 운영의 설정. deploy/compose.yaml이 켠다. 비밀번호는 비밀 값 파일로 받는다.
+spring:
+  datasource:
+    # Flyway의 연결은 application.yml의 연결 풀 설정을 받지 않는다. 주소에 적어야 마이그레이션이 실패해도
+    # 저장하려던 값이 로그에 남지 않는다.
+    url: jdbc:postgresql://db:5432/yakmeogeotgae?logServerErrorDetail=false
+    # 연결 풀은 데이터만 다루는 계정을, Flyway는 테이블을 바꾸는 계정을 쓴다.
+    username: yakmeogeotgae_app
+  flyway:
+    user: yakmeogeotgae_migrator
 logging:
   config: classpath:logback-prod.xml
