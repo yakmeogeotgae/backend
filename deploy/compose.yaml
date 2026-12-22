@@ -41,15 +41,10 @@ services:
       # 수집기의 Alloy가 지표(/actuator/prometheus)를 읽는다(deploy/monitoring).
       metrics:
     environment:
+      # DB의 주소와 계정은 이 프로필의 파일(application-prod.yml)에 있다.
       SPRING_PROFILES_ACTIVE: prod
       # /run/secrets의 파일 이름을 설정 이름으로, 내용을 값으로 읽는다.
       SPRING_CONFIG_IMPORT: configtree:/run/secrets/
-      # Flyway의 연결은 application.yml의 연결 풀 설정을 받지 않는다. 주소에 적어야 마이그레이션이 실패해도
-      # 저장하려던 값이 로그에 남지 않는다.
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/yakmeogeotgae?logServerErrorDetail=false
-      # 연결 풀은 데이터만 다루는 계정을, Flyway는 테이블을 바꾸는 계정을 쓴다.
-      SPRING_DATASOURCE_USERNAME: yakmeogeotgae_app
-      SPRING_FLYWAY_USER: yakmeogeotgae_migrator
       KAKAO_APP_ID: ${KAKAO_APP_ID:?}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:?}
       APPLE_TEAM_ID: ${APPLE_TEAM_ID:?}

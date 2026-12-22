@@ -669,7 +669,7 @@ yakmon() { docker compose --env-file ~/yakmeogeotgae/env -f ~/yakmeogeotgae/repo
 ### 처음 띄우기
 운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기"도 먼저 한다.
 
-저장소를 최신으로 받고, Grafana의 비밀번호와 Loki의 인증서를 만들고, 지표 파일의 폴더를 환경 변수 파일에 적은 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다. `umask 022`가 없으면 새로 받은 설정 파일이 600이 된다.
+저장소를 최신으로 받고, Grafana의 비밀번호와 Loki의 인증서를 만들고, 지표 파일의 폴더를 환경 변수 파일에 적은 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다. `umask 022`가 없으면 새로 받은 설정 파일이 600이 된다. 폴더를 받은 뒤 운영 서버를 다시 만들 때는 먼저 "지표 켜기"의 3으로 이미지를 폴더와 같은 커밋으로 바꾼다.
 ```bash
 (umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
 openssl rand -hex 32 > ~/yakmeogeotgae/secrets/grafana_admin_password
@@ -698,7 +698,7 @@ docker ps --format '{{.Names}} {{.Status}}'
 서버와 nginx의 로그, 지표가 들어오는지는 "노트북에서 접속하기"의 확인으로 본다.
 
 ### 지표 켜기
-지표가 없던 때에 수집기를 띄운 맥미니에서 한 번 한다. `develop`에 지표를 더한 뒤이고, 운영의 이미지가 지표를 연 버전보다 앞이면 운영 서버의 지표는 이미지를 바꾼 뒤에 들어온다. 개발 서버는 자동 배포가 지표를 연 버전으로 다시 만든다.
+지표가 없던 때에 수집기를 띄운 맥미니에서 한 번 한다. `develop`에 지표를 더한 뒤에 한다. 운영 서버는 3에서 이미지를 바꿔 지표를 연 버전으로 다시 만든다. 개발 서버는 자동 배포가 지표를 연 버전으로 다시 만든다.
 
 1. "지표 스크립트 설치하기"를 한다.
 2. 개발 서버가 지표의 네트워크에 있는지 본다.
@@ -706,9 +706,19 @@ docker ps --format '{{.Names}} {{.Status}}'
    docker inspect yakmeogeotgae-dev-server-1 --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}'
    ```
    기대 결과: `yakmeogeotgae-dev_metrics`가 있다. 없으면 자동 배포가 아직 돌지 않은 것이다. "개발 서버의 배포"의 "기록 보기"로 배포를 확인하고, 5분 뒤에 다시 본다.
-3. 운영 서버를 다시 만든다. 다시 만드는 동안 요청이 실패한다. "모든 값에 같은 것"의 시각을 피한다.
+3. 운영의 이미지를 바꾸고 서버를 다시 만든다. 이미지와 저장소의 폴더는 같은 커밋으로 맞춘다. DB의 주소가 이미지 안에 있어, 폴더만 최신이고 이미지가 그보다 앞이면 서버가 시작하지 못하는 경우가 있다.
+
+   먼저 "4. 서버 이미지"로 최신 `develop`의 이미지를 맥미니에 보낸다. 그다음 맥미니에서 폴더를 받고 이미지가 있는지 본다.
    ```bash
    (umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
+   image=yakmeogeotgae-server:$(git -C ~/yakmeogeotgae/repo rev-parse HEAD)
+   docker image inspect $image --format ok
+   ```
+   기대 결과: `ok`가 나온다. 나오지 않으면 이미지를 만든 뒤에 `develop`이 바뀐 것이다. 이미지를 다시 보내고 여기부터 다시 한다.
+
+   서버를 다시 만든다. 다시 만드는 동안 요청이 실패한다. "모든 값에 같은 것"의 시각을 피한다.
+   ```bash
+   sed -i '' "s|^SERVER_IMAGE=.*|SERVER_IMAGE=$image|" ~/yakmeogeotgae/env
    yak up -d
    docker inspect yakmeogeotgae-server-1 --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}'
    curl -s http://127.0.0.1:8080/actuator/health
@@ -817,7 +827,7 @@ yakmon up -d --force-recreate
 확인: 위의 명령에 나온 날이 10년 뒤이고, Grafana에 전의 로그와 새 로그가 모두 보인다. 화면 `서버`에도 바꾸기 전과 뒤의 지표가 모두 보인다.
 
 ### 설정을 바꿨을 때
-`deploy/monitoring/`의 파일이 바뀌면 받아서 컨테이너를 다시 만든다. 다시 만드는 동안의 로그와 지표는 다시 켠 뒤에 들어온다. `host-metrics.sh`나 `yakmeogeotgae-metrics.plist`가 바뀌었으면 "지표 스크립트 설치하기"도 한다.
+`deploy/monitoring/`의 파일이 바뀌면 받아서 컨테이너를 다시 만든다. 다시 만드는 동안의 로그와 지표는 다시 켠 뒤에 들어온다. `host-metrics.sh`나 `yakmeogeotgae-metrics.plist`가 바뀌었으면 "지표 스크립트 설치하기"도 한다. 폴더를 받은 뒤 운영 서버를 다시 만들 때는 먼저 "지표 켜기"의 3으로 이미지를 폴더와 같은 커밋으로 바꾼다.
 ```bash
 (umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
 yakmon up -d --force-recreate
