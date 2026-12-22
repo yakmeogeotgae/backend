@@ -1,10 +1,11 @@
 package com.yakmeogeotgae.pet.domain;
 
-/** 기획이 종류를 정하지 않아 값은 임시다. */
+/** 강아지와 고양이가 같은 코드를 쓴다. */
 public enum PetIcon {
 
     ICON_1,
     ICON_2,
-    ICON_3
+    ICON_3,
+    ICON_4
 
 }

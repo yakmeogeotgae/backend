@@ -70,7 +70,7 @@
 ### 회원 (`Member`, 루트: 회원)
 #### 속성
 - 닉네임 (`nickname`): 값 객체 `Nickname`. 회원이 직접 정하는 이름 (R-MEMBER-2)
-- 프로필 아이콘 (`profileIcon`): `ICON_1`, `ICON_2`, `ICON_3` (R-MEMBER-3)
+- 프로필 아이콘 (`profileIcon`): `ICON_1`부터 `ICON_8`까지 (R-MEMBER-3)
 
 #### 행위
 - 가입 (`signUp`) (R-MEMBER-1)

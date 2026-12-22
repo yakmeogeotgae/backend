@@ -18,7 +18,7 @@
 - 가족 id (`familyId`)
 - 종류 (`type`): `DOG`, `CAT` (R-PET-1)
 - 반려동물 이름 (`name`): 값 객체 `PetName` (R-PET-3)
-- 반려동물 아이콘 (`icon`): `ICON_1`, `ICON_2`, `ICON_3` (R-PET-2)
+- 반려동물 아이콘 (`icon`): `ICON_1`부터 `ICON_4`까지. 강아지와 고양이가 같은 값을 쓴다 (R-PET-2, 담당자 결정)
 - 반려동물 상태 (`lifeStatus`): 함께 있음(`WITH_FAMILY`), 별로 보냄(`IN_STAR`). 등록하면 함께 있음이다. 삭제 상태와 다르다
 - 별로 보낸 시각 (`sentToStarAt`): 별로 보낸 반려동물만 가진다
 
