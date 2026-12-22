@@ -1,7 +1,7 @@
 #!/bin/sh
 # 맥미니: 이 서비스의 컨테이너와 맥미니의 메모리, CPU, 디스크를 재서 Prometheus의 텍스트 형식으로 파일에 적는다.
 # Alloy가 이 파일을 읽는다(config.alloy). 컨테이너 안에서는 맥미니가 아니라 Docker 가상 머신의 값이 보여 맥미니에서 잰다.
-# launchd(yakmeogeotgae-metrics.plist)가 1분마다 실행한다. 사용법은 ../README.md의 "로그와 지표 보기"에 있다.
+# launchd(yakmeogeotgae-metrics.plist)가 1분마다 실행한다. 사용법은 ../runbook/monitoring.md에 있다.
 # 저장소 폴더는 배포할 때 바뀌어, 이 파일을 ~/.local/bin/yak-metrics로 복사해 실행한다.
 set -eu
 # launchd의 PATH에는 OrbStack의 docker가 없다.

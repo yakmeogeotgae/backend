@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- 맥미니의 launchd가 개발 서버의 자동 배포를 5분마다 실행하는 설정. 설치하는 순서는 deploy/README.md에 있다. -->
+<!-- 맥미니의 launchd가 개발 서버의 자동 배포를 5분마다 실행하는 설정. 설치하는 순서는 deploy/runbook/dev-server.md에 있다. -->
 <plist version="1.0">
 <dict>
     <key>Label</key>

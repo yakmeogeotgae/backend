@@ -60,4 +60,4 @@ templates:
       {{ range .Alerts.Firing }}- {{ template "yak.alert" . }} ({{ template "yak.time" .StartsAt }}부터)
       {{ end }}{{ if .Alerts.Resolved }}**끝난 것**
       {{ range .Alerts.Resolved }}- {{ template "yak.alert" . }} ({{ template "yak.time" .StartsAt }} ~ {{ template "yak.time" .EndsAt }})
-      {{ end }}{{ end }}{{ if .Alerts.Firing }}**할 일** 런북의 "알림마다 할 일" → "{{ template "yak.name" . }}"{{ end }}{{ end }}
+      {{ end }}{{ end }}{{ if .Alerts.Firing }}**할 일** 런북 alerts.md의 "알림마다 할 일" → "{{ template "yak.name" . }}"{{ end }}{{ end }}

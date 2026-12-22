@@ -1,6 +1,6 @@
 #!/bin/bash
 # 맥미니: 운영 DB를 공개 키로 암호화해 Cloudflare R2에 올린다. 푸는 키는 맥미니에 없다.
-# launchd(yakmeogeotgae-backup.plist)가 1시간마다 실행한다. 사용법은 ../README.md의 "백업과 복구"에 있다.
+# launchd(yakmeogeotgae-backup.plist)가 1시간마다 실행한다. 사용법은 ../runbook/backup.md에 있다.
 # 저장소 폴더는 배포할 때 바뀌어, 이 파일을 ~/.local/bin/yak-backup으로 복사해 실행한다.
 set -euo pipefail
 umask 077

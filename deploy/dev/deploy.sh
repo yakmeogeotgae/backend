@@ -1,6 +1,6 @@
 #!/bin/sh
 # 맥미니: 개발 서버를 커밋 SHA의 버전으로 바꾸고, 뜨지 않으면 이전 버전으로 되돌린다.
-# launchd(yakmeogeotgae-dev-deploy.plist)가 5분마다 --auto로 실행한다. 사용법은 ../README.md의 "개발 서버의 배포"에 있다.
+# launchd(yakmeogeotgae-dev-deploy.plist)가 5분마다 --auto로 실행한다. 사용법은 ../runbook/dev-server.md의 "개발 서버의 배포"에 있다.
 # 배포할 때마다 저장소 폴더가 바뀌어, 이 파일을 ~/.local/bin/yakdev-deploy로 복사해 실행한다.
 set -eu
 # 600으로 체크아웃한 설정 파일은 nginx와 DB 컨테이너의 사용자가 읽지 못한다.
