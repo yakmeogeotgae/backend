@@ -40,6 +40,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("io.jsonwebtoken:jjwt-api:$jjwtVersion")
     implementation("com.google.firebase:firebase-admin:$firebaseAdminVersion")
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:$jjwtVersion")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jjwtVersion")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")

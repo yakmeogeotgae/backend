@@ -40,7 +40,8 @@ springdoc:
     enabled: ${API_DOCS_ENABLED:false}
   swagger-ui:
     enabled: ${API_DOCS_ENABLED:false}
-# 밖에서 부르는 서버 상태 확인(/actuator/health)만 연다. 서버가 답하고 DB에 연결되면 UP이다.
+# 서버 상태 확인(/actuator/health)과 지표(/actuator/prometheus)만 연다. 서버가 답하고 DB에 연결되면 UP이다.
+# 지표는 수집기만 읽는다. nginx가 전달하지 않아 인터넷에서는 닿지 않는다.
 management:
   endpoints:
     access:
@@ -48,15 +49,33 @@ management:
     web:
       discovery:
         enabled: false
+      exposure:
+        include: health, prometheus
   endpoint:
     health:
       access: read-only
       probes:
         enabled: false
+    prometheus:
+      access: read-only
   health:
     defaults:
       enabled: false
     db:
+      enabled: true
+  # 응답 시간의 p95와 p99는 Prometheus가 이 히스토그램으로 계산한다.
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 10ms
+      maximum-expected-value:
+        http.server.requests: 10s
+# 요청을 처리하는 스레드의 수를 지표로 내보낸다.
+server:
+  tomcat:
+    mbeanregistry:
       enabled: true
 # 요청과 스케줄 작업의 추적 id를 로그마다 보인다. 그 밖의 곳(시작, 종료)의 로그에는 SYSTEM이 보인다.
 # local과 prod 프로필은 이 형식 대신 logback-local.xml과 logback-prod.xml의 형식을 쓴다.

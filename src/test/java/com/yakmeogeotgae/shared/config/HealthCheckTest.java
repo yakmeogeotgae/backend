@@ -36,6 +36,15 @@ class HealthCheckTest {
     }
 
     @Test
+    void 로그인_없이_지표를_부르면_지표를_받는다() {
+        client.get()
+            .uri("/actuator/prometheus")
+            .exchange()
+            .expectStatus()
+            .isOk();
+    }
+
+    @Test
     void 로그인_없이_상태_확인의_하위_경로를_부르면_로그인이_필요하다고_거절한다() {
         client.get()
             .uri("/actuator/health/db")

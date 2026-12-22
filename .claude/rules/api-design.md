@@ -8,7 +8,7 @@ paths:
 클라이언트가 보는 API의 약속이다. 결정의 이유는 ADR-0005에, 컨트롤러와 DTO의 코드 모양은 `.claude/rules/conventions.md`에 있다. 공통 응답, 오류 코드, 전역 예외 처리기의 모양은 `shared/`의 코드가, API 문서의 모양은 `member/presentation/`의 코드가 기준이다.
 
 ## 경로와 메서드
-- 경로는 `/api/v1`로 시작한다. 서버 상태 확인인 경우에는 `/actuator/health`를 쓰고, 응답을 `ApiResponse`로 감싸지 않는다.
+- 경로는 `/api/v1`로 시작한다. 서버 상태 확인인 경우에는 `/actuator/health`를, 수집기가 읽는 지표인 경우에는 `/actuator/prometheus`를 쓰고, 응답을 `ApiResponse`로 감싸지 않는다.
 - 경로는 자원을 가리키는 복수형 명사로 쓰고, 행위는 HTTP 메서드로 나타낸다. 예: `/api/v1/families/{id}/members`. 이렇게 나타내기 어려운 경우에는 다르게 쓰고 이유를 spec의 `API`에 적는다.
 - 동사가 필요해 보이는 행위는 그 결과로 생기는 자원을 만드는 POST로 나타낸다. 예: 초대 코드를 다시 발급하는 행위는 `POST /api/v1/families/{id}/invite-code`
 
