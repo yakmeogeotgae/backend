@@ -1,4 +1,5 @@
 # 수집기의 Docker Compose 설정. 운영과 개발 서버의 로그를 Loki에, 지표를 Prometheus에 모으고 Grafana로 본다.
+# Grafana가 운영의 장애를 찾아 Discord로 알린다.
 # 로그는 Docker의 로그 파일 → Alloy → Loki, 지표는 서버와 맥미니의 스크립트 → Alloy → Prometheus 순서로 간다.
 # 서버와 nginx는 수집기가 없어도 돈다. 수집기는 운영과 개발 서버를 먼저 띄운 뒤에 띄운다. 두 서버가 지표의 네트워크를 만든다.
 # 실행: docker compose --env-file <저장소 밖 파일> -f deploy/monitoring/compose.yaml up -d
@@ -89,7 +90,7 @@ services:
     ports:
       # 노트북에서는 SSH를 거쳐 접속한다.
       - "127.0.0.1:8082:3000"
-    # 밖과 통하지 않는 네트워크에만 있으면 포트를 열지 못한다.
+    # 밖과 통하지 않는 네트워크에만 있으면 포트를 열지 못한다. 알림도 web으로 Discord에 보낸다.
     networks: [logs, web]
     environment:
       # 볼륨이 없어, 컨테이너를 만들 때마다 이 비밀번호로 관리자(admin)를 새로 만든다.
@@ -99,14 +100,19 @@ services:
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       # 시작할 때마다 버전을 정하지 않은 플러그인을 인터넷에서 받지 않는다.
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      # 알림의 링크가 가리키는 주소. 노트북에서 SSH로 연 주소다.
+      GF_SERVER_ROOT_URL: http://localhost:8082
     secrets:
       - grafana_admin_password
+      - discord_alert_webhook
       - loki_tls_cert
       - loki_tls_key
     volumes:
       - ./grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
       - ./grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      # 알림을 보낼 곳과 규칙
+      - ./grafana/alerting:/etc/grafana/provisioning/alerting:ro
     depends_on: [loki, prometheus]
 
 networks:
@@ -124,6 +130,9 @@ networks:
 secrets:
   grafana_admin_password:
     file: ${SECRETS_DIR:?}/grafana_admin_password
+  # Discord의 운영 장애 채널의 웹훅 주소. 파일이 없이 다시 만들면 Loki와 Prometheus도 멈춘 채 남는다(../README.md의 "설정을 바꿨을 때").
+  discord_alert_webhook:
+    file: ${SECRETS_DIR:?}/discord_alert_webhook
   # 스스로 서명한 인증서 하나를 Loki, Prometheus, Alloy, Grafana가 함께 쓴다.
   loki_tls_cert:
     file: ${SECRETS_DIR:?}/loki_tls_cert
