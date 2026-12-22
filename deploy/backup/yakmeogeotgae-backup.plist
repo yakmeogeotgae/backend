@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 맥미니의 launchd가 DB 백업을 매시 5분에 실행하는 설정. 설치하는 순서는 deploy/README.md에 있다. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>yakmeogeotgae-backup</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/sh</string>
+        <string>-c</string>
+        <string>exec "$HOME/.local/bin/yak-backup" &gt;&gt; "$HOME/Library/Logs/yakmeogeotgae-backup.log" 2&gt;&amp;1</string>
+    </array>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Minute</key>
+        <integer>5</integer>
+    </dict>
+</dict>
+</plist>
