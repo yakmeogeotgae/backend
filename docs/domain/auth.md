@@ -9,6 +9,7 @@
 | 소셜 계정 | `SocialAccount` | 회원이 가입에 쓴 계정. 제공자와 소셜 식별자의 짝 |
 | 리프레시 토큰 | `RefreshToken` | 기기 하나의 로그인을 잇는 토큰과 그 상태 |
 | 인가 코드 | `authorizationCode` | 앱이 Apple 로그인에서 받는 일회용 코드. Apple 토큰으로 바꾼다 |
+| nonce | `nonce` | 앱이 Apple 로그인마다 새로 만드는 임의의 문자열. 받은 ID 토큰이 그 로그인에서 나온 것인지 확인하는 데 쓴다 |
 | Apple 토큰 해지 | `AppleTokenRevoker` | 탈퇴하는 Apple 회원이 이 앱에 준 Apple의 인가를 끊는 일. 해지하지 못해도 탈퇴는 끝난다 |
 
 ## 관계
