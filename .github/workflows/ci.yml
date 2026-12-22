@@ -74,6 +74,9 @@ jobs:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/yakmeogeotgae
           SPRING_DATASOURCE_USERNAME: yakmeogeotgae
           SPRING_DATASOURCE_PASSWORD: ci-only
+          # 없으면 application-prod.yml의 마이그레이션 계정으로 접속해 실패한다.
+          SPRING_FLYWAY_USER: yakmeogeotgae
+          SPRING_FLYWAY_PASSWORD: ci-only
         run: |
           source .github/scripts/ci-fake-env.sh
           timeout 120 java -Dspring.context.exit=onRefresh -jar build/libs/backend-*.jar
