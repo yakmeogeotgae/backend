@@ -6,6 +6,7 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface PetRepository extends JpaRepository<Pet, Long> {
@@ -37,5 +38,12 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
           AND pet.status = :status
         """)
     boolean existsOtherByFamilyIdAndNameIgnoreCase(Long familyId, Long petId, String name, EntityStatus status);
+
+    @Modifying
+    @Query("""
+        DELETE FROM Pet pet
+        WHERE pet.familyId = :familyId
+        """)
+    void deleteAllByFamilyId(Long familyId);
 
 }

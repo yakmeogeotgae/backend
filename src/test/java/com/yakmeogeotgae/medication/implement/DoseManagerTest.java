@@ -98,19 +98,10 @@ class DoseManagerTest {
         var deleted = prescriptionRepository.findById(deletedId).orElseThrow();
         deleted.delete(LocalDateTime.now());
         prescriptionRepository.saveAndFlush(deleted);
-        var deletedFamily = FamilyFixture.saveFamily(memberRepository, familyRepository);
-        var petOfDeletedFamily = PetFixture.savePet(petRepository, deletedFamily.getId(), "나비").getId();
-        var ofDeletedFamily = savePrescriptionOf(
-            deletedFamily.getId(),
-            petOfDeletedFamily,
-            PrescriptionFixture.prescription()
-        );
-        deletedFamily.delete(LocalDateTime.now());
-        familyRepository.saveAndFlush(deletedFamily);
-        for (Long excluded : List.of(ended, startsTomorrow, deletedId, ofDeletedFamily)) {
+        for (Long excluded : List.of(ended, startsTomorrow, deletedId)) {
             PrescriptionFixture.saveDoseTimes(prescriptionDoseTimeRepository, excluded, morning);
         }
-        for (Long id : List.of(prescriptionId, ended, startsTomorrow, deletedId, ofDeletedFamily)) {
+        for (Long id : List.of(prescriptionId, ended, startsTomorrow, deletedId)) {
             PrescriptionFixture.changeDoseTimesCreatedAt(jdbcTemplate, id, LocalDateTime.now().minusDays(1));
         }
 

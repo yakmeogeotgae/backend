@@ -16,6 +16,7 @@ import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class FamilyManagerTest {
 
     private final FamilyManager familyManager;
     private final FamilyMemberManager familyMemberManager;
+    private final FamilyReader familyReader;
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
     private final MemberRepository memberRepository;
@@ -90,18 +92,26 @@ class FamilyManagerTest {
         assertThat(findFamily(familyId).getName()).isEqualTo(created.getName());
     }
 
-    @Covers("64:AC-5")
     @Test
-    void 구성원이_가족장뿐인_가족을_삭제하면_가족과_구성원_기록이_삭제한_것으로_남는다() {
+    void 안내를_확인하지_않은_회원이_있는_가족을_삭제하면_그_회원의_안내와_가족_이름만_남는다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
-        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var family = FamilyFixture.createFamily(familyManager, leaderId);
+        var pendingId = MemberFixture.saveMember(memberRepository).getId();
+        var confirmedId = MemberFixture.saveMember(memberRepository).getId();
+        for (Long removedId : List.of(pendingId, confirmedId)) {
+            FamilyMemberRows.insert(jdbcTemplate, family.getId(), removedId);
+            familyMemberManager.remove(family.getId(), leaderId, removedId);
+        }
+        familyMemberManager.confirmRemovalNotice(family.getId(), confirmedId);
 
-        familyManager.delete(familyId, leaderId);
+        familyManager.delete(family.getId(), leaderId);
 
-        assertThat(familyRepository.findById(familyId))
-            .hasValueSatisfying(family -> assertThat(family.isDeleted()).isTrue());
-        assertThat(familyMemberRepository.findAll()).singleElement()
-            .satisfies(member -> assertThat(member.isDeleted()).isTrue());
+        assertThat(familyReader.findWithRemovalNotice(pendingId)).singleElement().satisfies(remaining -> {
+            assertThat(remaining.getName()).isEqualTo(family.getName());
+            assertThat(remaining.isDeleted()).isTrue();
+        });
+        assertThat(familyMemberRepository.findAll()).extracting(FamilyMember::getMemberId)
+            .containsExactly(pendingId);
     }
 
     @Test
@@ -115,9 +125,8 @@ class FamilyManagerTest {
         assertThat(findFamily(familyId).isActive()).isTrue();
     }
 
-    @Covers("65:AC-4")
     @Test
-    void 탈퇴하는_회원을_속한_모든_가족에서_빼고_삭제한_가족의_ID를_돌려준다() {
+    void 탈퇴하는_회원을_속한_모든_가족에서_빼고_혼자인_가족은_남기지_않는다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
         var firstNextId = MemberFixture.saveMember(memberRepository).getId();
         var firstLedId = FamilyFixture.createFamily(familyManager, memberId).getId();
@@ -130,25 +139,21 @@ class FamilyManagerTest {
         var joinedId = FamilyFixture.createFamily(familyManager, otherLeaderId).getId();
         FamilyMemberRows.insert(jdbcTemplate, joinedId, memberId);
 
-        var deletedFamilyIds = familyManager.leaveAll(
-            memberId,
-            Map.of(firstLedId, firstNextId, secondLedId, secondNextId)
-        );
+        familyManager.leaveAll(memberId, Map.of(firstLedId, firstNextId, secondLedId, secondNextId));
 
-        assertThat(deletedFamilyIds).containsExactly(aloneId);
         assertThat(findFamily(firstLedId).getLeaderId()).isEqualTo(firstNextId);
         assertThat(findFamily(secondLedId).getLeaderId()).isEqualTo(secondNextId);
-        assertThat(findFamily(aloneId).isDeleted()).isTrue();
+        assertThat(familyRepository.findById(aloneId)).isEmpty();
         assertThat(findFamily(joinedId).getLeaderId()).isEqualTo(otherLeaderId);
         assertThat(familyMemberRepository.findAll()).filteredOn(member -> member.getMemberId().equals(memberId))
-            .hasSize(4)
-            .allMatch(FamilyMember::isDeleted);
+            .hasSize(3)
+            .allMatch(FamilyMember::isDeleted)
+            .noneMatch(member -> member.getFamilyId().equals(aloneId));
         assertThat(familyMemberRepository.findAll()).filteredOn(member -> !member.getMemberId().equals(memberId))
             .hasSize(3)
             .allMatch(FamilyMember::isActive);
     }
 
-    @Covers({"65:AC-2", "R-FAMILY-10"})
     @Test
     void 내보낸_회원만_남은_가족의_가족장이_탈퇴하면_가족이_삭제되고_내보내짐_안내는_남는다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
@@ -157,12 +162,13 @@ class FamilyManagerTest {
         FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
         familyMemberManager.remove(familyId, memberId, removedId);
 
-        var deletedFamilyIds = familyManager.leaveAll(memberId, Map.of());
+        familyManager.leaveAll(memberId, Map.of());
 
-        assertThat(deletedFamilyIds).containsExactly(familyId);
-        assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isRemovalNoticePending)
-            .extracting(FamilyMember::getMemberId)
-            .containsExactly(removedId);
+        assertThat(findFamily(familyId).isDeleted()).isTrue();
+        assertThat(familyMemberRepository.findAll()).singleElement().satisfies(remaining -> {
+            assertThat(remaining.getMemberId()).isEqualTo(removedId);
+            assertThat(remaining.isRemovalNoticePending()).isTrue();
+        });
     }
 
     @Covers("65:AC-5")

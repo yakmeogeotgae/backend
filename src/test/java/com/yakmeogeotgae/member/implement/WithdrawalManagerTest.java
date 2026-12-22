@@ -25,6 +25,8 @@ import com.yakmeogeotgae.member.dto.command.NewMemberProfile;
 import com.yakmeogeotgae.member.dto.command.NewSignUpConsent;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.pet.fixture.PetFixture;
+import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
@@ -51,6 +53,7 @@ class WithdrawalManagerTest {
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
     private final InviteCodeRepository inviteCodeRepository;
+    private final PetRepository petRepository;
 
     @MockitoSpyBean
     private TokenManager tokenManager;
@@ -74,20 +77,36 @@ class WithdrawalManagerTest {
             .allMatch(RefreshToken::isActive);
     }
 
-    @Covers("65:AC-2")
     @Test
-    void 혼자인_가족_여럿의_가족장이_탈퇴하면_가족이_모두_삭제되고_초대_코드가_남지_않는다() {
+    void 혼자인_가족_여럿의_가족장이_탈퇴하면_가족과_그_가족의_초대_코드와_반려동물이_남지_않는다() {
         var memberId = signUp();
         var invitedFamilyId = familyManager.create(memberId, "우리 가족").getId();
         inviteCodeManager.issue(invitedFamilyId, memberId);
+        PetFixture.savePet(petRepository, invitedFamilyId);
         familyManager.create(memberId, "본가");
 
         withdrawalManager.withdraw(memberId, Map.of());
 
-        assertThat(familyRepository.findAll()).hasSize(2)
-            .allMatch(Family::isDeleted);
-        assertThat(inviteCodeRepository.findAll()).isEmpty();
+        assertThat(familyRepository.count()).isZero();
+        assertThat(familyMemberRepository.count()).isZero();
+        assertThat(inviteCodeRepository.count()).isZero();
+        assertThat(petRepository.count()).isZero();
         assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
+    }
+
+    @Test
+    void 삭제한_가족의_마지막_안내를_확인하지_않은_회원이_탈퇴하면_가족과_구성원의_행이_남지_않는다() {
+        var memberId = signUp();
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = familyManager.create(leaderId, "우리 가족").getId();
+        familyMemberManager.join(familyId, memberId);
+        familyMemberManager.remove(familyId, leaderId, memberId);
+        familyManager.delete(familyId, leaderId);
+
+        withdrawalManager.withdraw(memberId, Map.of());
+
+        assertThat(familyRepository.count()).isZero();
+        assertThat(familyMemberRepository.count()).isZero();
     }
 
     @Covers("65:AC-5")

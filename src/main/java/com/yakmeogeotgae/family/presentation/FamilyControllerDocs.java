@@ -46,7 +46,8 @@ public abstract class FamilyControllerDocs {
 
     @Operation(summary = "가족 삭제", description = """
         요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)을 삭제한다. 가족장만 한다.
-        다른 구성원이 없는 가족만 삭제한다. 삭제하면 그 가족의 초대 코드는 쓸 수 없다. 응답의 `data`는 `null`이다.
+        다른 구성원이 없는 가족만 삭제한다. 삭제하면 그 가족의 반려동물, 약, 처방, 복용 기록, 잔소리, 초대 코드를 모두 지우고, 되돌리지 못한다.
+        내보내진 회원이 확인하지 않은 내보내짐 안내는 남는다. 응답의 `data`는 `null`이다.
 
         - 다른 구성원이 있으면 FAMILY_HAS_OTHER_MEMBERS(409)이고, 가족과 초대 코드는 그대로다. 구성원 목록에 보이지 않는 탈퇴한 회원의 구성원 기록이 남아 있어도 같다.
         - 가족장이 아닌 구성원이면 DEFAULT_FORBIDDEN(403)이다.

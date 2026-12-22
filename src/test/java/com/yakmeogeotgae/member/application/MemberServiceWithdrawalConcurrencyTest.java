@@ -13,6 +13,11 @@ import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
 import com.yakmeogeotgae.auth.infrastructure.SocialAccountRepository;
+import com.yakmeogeotgae.family.domain.FamilyMember;
+import com.yakmeogeotgae.family.fixture.FamilyFixture;
+import com.yakmeogeotgae.family.implement.FamilyManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
+import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.domain.ProfileIcon;
 import com.yakmeogeotgae.member.dto.command.ChooseNextLeaders;
@@ -49,6 +54,9 @@ class MemberServiceWithdrawalConcurrencyTest {
     private final MemberManager memberManager;
     private final TokenManager tokenManager;
     private final MemberRepository memberRepository;
+    private final FamilyManager familyManager;
+    private final FamilyMemberManager familyMemberManager;
+    private final FamilyMemberRepository familyMemberRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final SocialAccountRepository socialAccountRepository;
     private final TransactionTemplate transactionTemplate;
@@ -126,6 +134,41 @@ class MemberServiceWithdrawalConcurrencyTest {
 
         withdrawal.get(10, TimeUnit.SECONDS);
         assertLoginsEnded(login.refreshToken(), reissued.get().refreshToken());
+    }
+
+    @Test
+    void 구성원의_탈퇴가_끝나기_전에_온_내보내기는_거절되고_탈퇴한_회원의_안내가_남지_않는다() {
+        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
+        Long familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        Long memberId = saveMember();
+        familyMemberManager.join(familyId, memberId);
+
+        Future<?> removal = sendBeforeCommit(() -> withdrawalManager.withdraw(memberId, Map.of()), () -> {
+            familyMemberManager.remove(familyId, leaderId, memberId);
+            return null;
+        });
+
+        assertThatThrownBy(() -> removal.get(10, TimeUnit.SECONDS))
+            .isInstanceOf(ExecutionException.class)
+            .satisfies(e -> assertRejected(e.getCause(), ErrorCode.DEFAULT_NOT_FOUND));
+        assertThat(familyMemberRepository.findAll()).noneMatch(FamilyMember::isRemovalNoticePending);
+    }
+
+    @Test
+    void 차단을_푸는_동안_안내를_확인하지_않은_그_회원이_탈퇴하면_안내가_남지_않는다() throws Exception {
+        Long leaderId = MemberFixture.saveMember(memberRepository).getId();
+        Long familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        Long memberId = saveMember();
+        familyMemberManager.join(familyId, memberId);
+        familyMemberManager.remove(familyId, leaderId, memberId);
+
+        Future<?> withdrawal = sendBeforeCommit(
+            () -> familyMemberManager.unban(familyId, leaderId, memberId),
+            () -> withdrawalManager.withdraw(memberId, Map.of())
+        );
+
+        withdrawal.get(10, TimeUnit.SECONDS);
+        assertThat(familyMemberRepository.findAll()).noneMatch(FamilyMember::isRemovalNoticePending);
     }
 
     /**

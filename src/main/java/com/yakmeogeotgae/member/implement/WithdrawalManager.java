@@ -4,7 +4,7 @@ import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import com.yakmeogeotgae.auth.implement.SocialAccountManager;
 import com.yakmeogeotgae.auth.implement.TokenManager;
 import com.yakmeogeotgae.family.implement.FamilyManager;
-import com.yakmeogeotgae.family.implement.InviteCodeManager;
+import com.yakmeogeotgae.family.implement.FamilyMemberManager;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,7 +16,7 @@ public class WithdrawalManager {
 
     private final MemberManager memberManager;
     private final FamilyManager familyManager;
-    private final InviteCodeManager inviteCodeManager;
+    private final FamilyMemberManager familyMemberManager;
     private final TokenManager tokenManager;
     private final SocialAccountManager socialAccountManager;
 
@@ -26,8 +26,8 @@ public class WithdrawalManager {
     @Transactional
     public SocialIdentity withdraw(Long memberId, Map<Long, Long> nextLeaderIds) {
         memberManager.withdraw(memberId);
-        familyManager.leaveAll(memberId, nextLeaderIds)
-            .forEach(inviteCodeManager::delete);
+        familyManager.leaveAll(memberId, nextLeaderIds);
+        familyMemberManager.confirmAllRemovalNotices(memberId);
         tokenManager.revokeAll(memberId);
 
         return socialAccountManager.unlink(memberId);

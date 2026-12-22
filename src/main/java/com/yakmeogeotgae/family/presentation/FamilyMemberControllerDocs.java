@@ -97,7 +97,7 @@ public abstract class FamilyMemberControllerDocs {
     public abstract ApiResponse<List<RemovalNoticeResponse>> findRemovalNotices(Long memberId);
 
     @Operation(summary = "내보내짐 안내 확인", description = """
-        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 내보내짐 안내를 확인해 없앤다. 차단은 남는다.
+        요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 경로의 가족(`familyId`)의 내보내짐 안내를 확인해 없앤다. 삭제되지 않은 가족의 차단은 남는다.
 
         - 요청한 회원에게 그 가족의 안내가 없으면 DEFAULT_NOT_FOUND(404)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.

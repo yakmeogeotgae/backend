@@ -5,6 +5,7 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface NudgeRepository extends JpaRepository<Nudge, Long> {
@@ -27,5 +28,12 @@ public interface NudgeRepository extends JpaRepository<Nudge, Long> {
         LocalDateTime time,
         EntityStatus status
     );
+
+    @Modifying
+    @Query("""
+        DELETE FROM Nudge nudge
+        WHERE nudge.familyId = :familyId
+        """)
+    void deleteAllByFamilyId(Long familyId);
 
 }

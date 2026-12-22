@@ -16,6 +16,9 @@ public interface FamilyRepository extends JpaRepository<Family, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Family> findForUpdateByIdAndStatus(Long id, EntityStatus status);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Family> findForUpdateById(Long id);
+
     @Query("""
         SELECT family FROM Family family
         JOIN FamilyMember member ON member.familyId = family.id

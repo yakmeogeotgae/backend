@@ -5,7 +5,6 @@ import com.yakmeogeotgae.family.dto.command.NewFamily;
 import com.yakmeogeotgae.family.dto.command.RenameFamily;
 import com.yakmeogeotgae.family.implement.FamilyManager;
 import com.yakmeogeotgae.family.implement.FamilyReader;
-import com.yakmeogeotgae.family.implement.InviteCodeManager;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +17,6 @@ public class FamilyService {
 
     private final FamilyReader familyReader;
     private final FamilyManager familyManager;
-    private final InviteCodeManager inviteCodeManager;
 
     public Family createFamily(Long memberId, NewFamily newFamily) {
         Family family = familyManager.create(memberId, newFamily.name());
@@ -42,7 +40,6 @@ public class FamilyService {
 
     public void deleteFamily(Long memberId, Long familyId) {
         familyManager.delete(familyId, memberId);
-        inviteCodeManager.delete(familyId);
 
         log.info("[FamilyService] 가족 삭제 - familyId={}, memberId={}", familyId, memberId);
     }

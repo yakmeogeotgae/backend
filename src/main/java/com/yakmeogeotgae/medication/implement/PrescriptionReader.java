@@ -65,9 +65,10 @@ public class PrescriptionReader {
         return PrescriptionDetail.of(prescriptions, medicines, doseTimes);
     }
 
-    /** 삭제한 가족의 처방은 없다. */
-    public List<Prescription> findDoseDay(LocalDate date) {
-        return prescriptionRepository.findByProgressStatus(PrescriptionProgressStatus.ACTIVE, EntityStatus.ACTIVE)
+    /** 가족 삭제와 겹치면 지워지는 처방을 빼고 읽도록 행을 쓰기 잠금으로 읽는다. 지워진 처방의 복용을 저장하다 실패하면 다른 가족의 복용도 만들지 못한다. 트랜잭션 안에서 부른다. */
+    public List<Prescription> findToSchedule(LocalDate date) {
+        return prescriptionRepository
+            .findForUpdateByProgressStatus(PrescriptionProgressStatus.ACTIVE, EntityStatus.ACTIVE)
             .stream()
             .filter(prescription -> prescription.isDoseDay(date))
             .toList();

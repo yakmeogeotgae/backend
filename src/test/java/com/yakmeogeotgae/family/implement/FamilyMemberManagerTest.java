@@ -3,19 +3,28 @@ package com.yakmeogeotgae.family.implement;
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import com.yakmeogeotgae.family.domain.Family;
 import com.yakmeogeotgae.family.domain.FamilyMember;
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.fixture.FamilyMemberRows;
+import com.yakmeogeotgae.family.fixture.InviteCodeFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyMemberRepository;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
+import com.yakmeogeotgae.family.infrastructure.InviteCodeRepository;
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
+import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.pet.fixture.PetFixture;
+import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.error.CustomException;
 import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,6 +37,9 @@ class FamilyMemberManagerTest {
     private final FamilyMemberManager familyMemberManager;
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
+    private final InviteCodeRepository inviteCodeRepository;
+    private final PetRepository petRepository;
+    private final MedicineRepository medicineRepository;
     private final MemberRepository memberRepository;
     private final JdbcTemplate jdbcTemplate;
 
@@ -207,9 +219,33 @@ class FamilyMemberManagerTest {
         assertRejected(() -> familyMemberManager.unban(familyId, leaderId, strangerId), ErrorCode.DEFAULT_NOT_FOUND);
     }
 
-    @Covers({"62:AC-15", "R-FAMILY-10"})
     @Test
-    void 내보내짐_안내를_확인하면_안내가_없어지고_차단은_남는다() {
+    void 삭제한_가족에_뒤늦게_저장된_반려동물과_약과_초대_코드는_마지막_안내를_확인하면_남지_않는다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var removedId = MemberFixture.saveMember(memberRepository).getId();
+        FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
+        familyMemberManager.remove(familyId, leaderId, removedId);
+        familyManager.delete(familyId, leaderId);
+        PetFixture.savePet(petRepository, familyId);
+        MedicineFixture.saveMedicine(medicineRepository, familyId);
+        inviteCodeRepository.saveAndFlush(
+            InviteCodeFixture.inviteCode()
+                .familyId(familyId)
+                .create()
+        );
+
+        familyMemberManager.confirmRemovalNotice(familyId, removedId);
+
+        assertThat(petRepository.count()).isZero();
+        assertThat(medicineRepository.count()).isZero();
+        assertThat(inviteCodeRepository.count()).isZero();
+        assertThat(familyMemberRepository.count()).isZero();
+        assertThat(familyRepository.count()).isZero();
+    }
+
+    @Test
+    void 삭제하지_않은_가족의_안내를_확인하면_안내만_없어지고_가족과_차단은_남는다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
         var memberId = MemberFixture.saveMember(memberRepository).getId();
@@ -218,12 +254,66 @@ class FamilyMemberManagerTest {
 
         familyMemberManager.confirmRemovalNotice(familyId, memberId);
 
+        assertThat(familyRepository.findById(familyId).orElseThrow().isActive()).isTrue();
         assertThat(familyMemberRepository.findAll()).filteredOn(saved -> saved.getMemberId().equals(memberId))
             .singleElement()
             .satisfies(saved -> {
                 assertThat(saved.isRemovalNoticePending()).isFalse();
                 assertThat(saved.isBanned()).isTrue();
             });
+    }
+
+    @Test
+    void 남은_안내를_모두_확인하면_삭제하지_않은_가족마다_그_회원의_안내만_없어지고_가족과_차단은_남는다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        var otherId = MemberFixture.saveMember(memberRepository).getId();
+        for (int i = 0; i < 2; i++) {
+            var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+            for (Long removedId : List.of(memberId, otherId)) {
+                FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
+                familyMemberManager.remove(familyId, leaderId, removedId);
+            }
+        }
+
+        familyMemberManager.confirmAllRemovalNotices(memberId);
+
+        assertThat(familyRepository.findAll()).hasSize(2)
+            .allMatch(Family::isActive);
+        assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isBanned)
+            .extracting(FamilyMember::getMemberId, FamilyMember::isRemovalNoticePending)
+            .containsExactlyInAnyOrder(
+                tuple(memberId, false),
+                tuple(memberId, false),
+                tuple(otherId, true),
+                tuple(otherId, true)
+            );
+    }
+
+    @Test
+    void 삭제한_가족의_안내를_차례로_확인하면_마지막_확인_뒤에_가족과_구성원의_행이_남지_않는다() {
+        var leaderId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
+        var firstId = MemberFixture.saveMember(memberRepository).getId();
+        var lastId = MemberFixture.saveMember(memberRepository).getId();
+        for (Long removedId : List.of(firstId, lastId)) {
+            FamilyMemberRows.insert(jdbcTemplate, familyId, removedId);
+            familyMemberManager.remove(familyId, leaderId, removedId);
+        }
+        familyManager.delete(familyId, leaderId);
+
+        familyMemberManager.confirmRemovalNotice(familyId, firstId);
+
+        assertThat(familyRepository.findById(familyId)).isPresent();
+        assertThat(familyMemberRepository.findAll()).singleElement().satisfies(remaining -> {
+            assertThat(remaining.getMemberId()).isEqualTo(lastId);
+            assertThat(remaining.isRemovalNoticePending()).isTrue();
+        });
+
+        familyMemberManager.confirmRemovalNotice(familyId, lastId);
+
+        assertThat(familyRepository.count()).isZero();
+        assertThat(familyMemberRepository.count()).isZero();
     }
 
     @Covers("62:AC-16")

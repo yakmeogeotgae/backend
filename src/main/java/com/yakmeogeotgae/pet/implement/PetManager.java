@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.pet.implement;
 
+import com.yakmeogeotgae.family.domain.FamilyDeleted;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetDeleted;
 import com.yakmeogeotgae.pet.domain.PetName;
@@ -13,6 +14,8 @@ import com.yakmeogeotgae.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,6 +79,14 @@ public class PetManager {
         Pet pet = petReader.findInStar(familyId, petId);
 
         pet.bringBack();
+    }
+
+    /** 처방이 반려동물을 외래 키로 가리켜, 처방을 지운 다음에 지운다. */
+    @EventListener
+    @Order(3)
+    @Transactional
+    public void eraseAllOfFamily(FamilyDeleted familyDeleted) {
+        petRepository.deleteAllByFamilyId(familyDeleted.familyId());
     }
 
 }

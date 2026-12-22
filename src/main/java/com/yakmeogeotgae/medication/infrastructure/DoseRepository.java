@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface DoseRepository extends JpaRepository<Dose, Long> {
@@ -85,13 +86,11 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
         JOIN Prescription prescription ON prescription.id = dose.prescriptionId
         JOIN Medicine medicine ON medicine.id = prescription.medicineId
         JOIN Pet pet ON pet.id = prescription.petId
-        JOIN Family family ON family.id = pet.familyId
         WHERE dose.scheduledAt IN :scheduledAts
           AND prescription.progressStatus = :progressStatus
           AND dose.status = :status
           AND prescription.status = :status
           AND pet.status = :status
-          AND family.status = :status
           AND NOT EXISTS (
               SELECT doseRecord.id FROM DoseRecord doseRecord
               WHERE doseRecord.doseId = dose.id
@@ -137,5 +136,16 @@ public interface DoseRepository extends JpaRepository<Dose, Long> {
           AND pet.status = :status
         """)
     Optional<Dose> findForUpdateInFamily(Long doseId, Long familyId, EntityStatus status);
+
+    @Modifying
+    @Query("""
+        DELETE FROM Dose dose
+        WHERE dose.prescriptionId IN (
+              SELECT prescription.id FROM Prescription prescription
+              JOIN Pet pet ON pet.id = prescription.petId
+              WHERE pet.familyId = :familyId
+          )
+        """)
+    void deleteAllByFamilyId(Long familyId);
 
 }
