@@ -26,7 +26,8 @@ public class AuthService {
     private final TokenVerifier tokenVerifier;
 
     public TokenResponse login(LoginCredential credential) {
-        SocialIdentity identity = socialTokenVerifier.verify(credential.provider(), credential.providerToken());
+        SocialIdentity identity = socialTokenVerifier
+            .verify(credential.provider(), credential.providerToken(), credential.nonce());
         Long memberId = socialAccountReader.findMemberId(identity);
         TokenResponse tokens = tokenManager.issue(memberId);
 

@@ -35,10 +35,10 @@ class AuthControllerTest {
 
     @Test
     void 로그인하면_서버_토큰_두_개가_돌아온다() {
-        given(authService.login(LoginCredential.of(SocialProvider.KAKAO, "kakao-token-1")))
+        given(authService.login(LoginCredential.of(SocialProvider.APPLE, "apple-id-token-1", "nonce-1")))
             .willReturn(TokenResponse.of("access-1", "refresh-1"));
 
-        var request = new AuthLoginRequest(SocialProvider.KAKAO, "kakao-token-1");
+        var request = new AuthLoginRequest(SocialProvider.APPLE, "apple-id-token-1", "nonce-1");
 
         assertThat(
             mvcTester.post()

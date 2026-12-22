@@ -16,11 +16,15 @@ import io.jsonwebtoken.security.Jwk;
 import io.jsonwebtoken.security.JwkSet;
 import io.jsonwebtoken.security.Jwks;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import org.springframework.http.MediaType;
@@ -68,13 +72,25 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
     }
 
     @Override
-    public String verify(String idToken) {
-        return identify(idToken).socialId();
+    public String verify(String idToken, String nonce) {
+        if (nonce == null || nonce.isBlank()) {
+            throw CustomException.validation("nonce", "Apple 로그인에는 nonce가 필요합니다.");
+        }
+        Claims claims = parse(idToken);
+
+        if (!sha256(nonce).equals(claims.get("nonce"))) {
+            throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
+        }
+
+        return identityOf(claims).socialId();
     }
 
     @Override
     public AppleIdentity identify(String identityToken) {
-        Claims claims = parse(identityToken);
+        return identityOf(parse(identityToken));
+    }
+
+    private AppleIdentity identityOf(Claims claims) {
         String clientId = clientIdOf(claims.getAudience());
 
         if (clientId == null || claims.getSubject() == null || claims.getSubject().isBlank()) {
@@ -194,6 +210,18 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
             return null;
         }
         return audience.stream().filter(clientIds::contains).findFirst().orElse(null);
+    }
+
+    private static String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(value.getBytes(StandardCharsets.UTF_8));
+
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            // 자바는 SHA-256을 반드시 제공한다.
+            throw new IllegalStateException(e);
+        }
     }
 
     private record TokenResponse(

@@ -31,12 +31,11 @@ class KakaoClientTest {
         kakao.close();
     }
 
-    @Covers("15:AC-1")
     @Test
-    void 유효한_카카오_토큰이면_소셜_식별자를_돌려주고_토큰은_헤더로만_보낸다() {
+    void 유효한_카카오_토큰이면_함께_받은_nonce와_관계없이_소셜_식별자를_돌려주고_토큰은_헤더로만_보낸다() {
         kakao.respond(200, FakeKakaoServer.tokenInfo(98765L, 12345L));
 
-        String socialId = client(Duration.ofSeconds(3)).verify("kakao-token-1");
+        String socialId = client(Duration.ofSeconds(3)).verify("kakao-token-1", "nonce-1");
 
         assertThat(socialId).isEqualTo("98765");
         assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer kakao-token-1");
@@ -75,14 +74,14 @@ class KakaoClientTest {
     @ParameterizedTest
     @ValueSource(strings = {"SECRET-한글-TOKEN", "SECRET with space", "SECRET\nline", "SECRET\u007Fdel"})
     void 공백_제어_문자_ASCII가_아닌_문자가_든_카카오_토큰은_카카오를_부르지_않고_거절하고_보이는_ASCII_문자만_들면_묻는다(String token) {
-        assertThatThrownBy(() -> client(Duration.ofSeconds(3)).verify(token))
+        assertThatThrownBy(() -> client(Duration.ofSeconds(3)).verify(token, null))
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_UNAUTHENTICATED);
                 assertThat(e.getMessage()).doesNotContain("SECRET");
             });
         assertThat(kakao.receivedAuthorizations()).isEmpty();
 
-        assertThat(client(Duration.ofSeconds(3)).verify("!aB3-_x.Y~z+/=9~")).isEqualTo("1001");
+        assertThat(client(Duration.ofSeconds(3)).verify("!aB3-_x.Y~z+/=9~", null)).isEqualTo("1001");
         assertThat(kakao.receivedAuthorizations()).containsExactly("Bearer !aB3-_x.Y~z+/=9~");
     }
 
@@ -95,7 +94,7 @@ class KakaoClientTest {
     }
 
     private void assertRejectedWith(ErrorCode expected, Duration timeout) {
-        assertThatThrownBy(() -> client(timeout).verify("kakao-token-1"))
+        assertThatThrownBy(() -> client(timeout).verify("kakao-token-1", null))
             .isInstanceOfSatisfying(CustomException.class, e -> {
                 assertThat(e.getErrorCode()).isEqualTo(expected);
                 assertThat(messagesOf(e)).doesNotContain("kakao-token-1");

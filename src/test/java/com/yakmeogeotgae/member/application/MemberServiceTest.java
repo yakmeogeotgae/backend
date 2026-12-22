@@ -50,12 +50,11 @@ class MemberServiceTest {
         providers.apple().confirm(APPLE_TOKEN, APPLE_MEMBER_ID);
     }
 
-    @Covers({"15:AC-5", "19:AC-1", "19:AC-3", "R-AUTH-1"})
     @Test
     void 카카오로_가입한_사람이_Apple로_가입하면_새_회원이_생기고_카카오_회원과_소셜_계정은_그대로다() {
         SignUpResult kakao = signUp("kakao-token-1", "콩이 누나", ProfileIcon.ICON_1);
 
-        SignUpResult apple = appleSignUp(APPLE_TOKEN);
+        SignUpResult apple = appleSignUp(APPLE_TOKEN, "nonce-1");
 
         assertThat(apple.member().getId()).isNotEqualTo(kakao.member().getId());
         assertThat(memberRepository.count()).isEqualTo(2);
@@ -66,6 +65,7 @@ class MemberServiceTest {
                 tuple(kakao.member().getId(), SocialProvider.KAKAO, "1001"),
                 tuple(apple.member().getId(), SocialProvider.APPLE, APPLE_MEMBER_ID)
             );
+        assertThat(providers.apple().receivedNonces()).containsExactly("nonce-1");
     }
 
     @Covers({"15:AC-1", "15:AC-2", "R-MEMBER-1"})
@@ -159,15 +159,15 @@ class MemberServiceTest {
     private SignUpResult signUp(String providerToken, String nickname, ProfileIcon icon) {
         return memberService.signUp(
             NewSignUpConsent.of(true, true, true),
-            NewSocialAccount.of(SocialProvider.KAKAO, providerToken),
+            NewSocialAccount.of(SocialProvider.KAKAO, providerToken, null),
             NewMemberProfile.of(nickname, icon)
         );
     }
 
-    private SignUpResult appleSignUp(String idToken) {
+    private SignUpResult appleSignUp(String idToken, String nonce) {
         return memberService.signUp(
             NewSignUpConsent.of(true, true, true),
-            NewSocialAccount.of(SocialProvider.APPLE, idToken),
+            NewSocialAccount.of(SocialProvider.APPLE, idToken, nonce),
             NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1)
         );
     }

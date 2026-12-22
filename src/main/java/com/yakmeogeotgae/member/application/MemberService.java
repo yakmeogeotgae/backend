@@ -35,7 +35,8 @@ public class MemberService {
 
     public SignUpResult signUp(NewSignUpConsent consent, NewSocialAccount social, NewMemberProfile profile) {
         Member newMember = memberManager.newMember(profile, consent);
-        SocialIdentity identity = socialTokenVerifier.verify(social.provider(), social.providerToken());
+        SocialIdentity identity = socialTokenVerifier
+            .verify(social.provider(), social.providerToken(), social.nonce());
         TokenResponse tokens = signUpManager.signUp(newMember, identity);
 
         log.info("[MemberService] 가입 - memberId={}, provider={}", newMember.getId(), identity.provider());
