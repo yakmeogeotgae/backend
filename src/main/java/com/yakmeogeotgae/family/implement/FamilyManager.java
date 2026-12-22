@@ -21,6 +21,7 @@ public class FamilyManager {
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
     private final FamilyReader familyReader;
+    private final FamilyEraser familyEraser;
 
     @Transactional
     public Family create(Long memberId, String name) {
@@ -44,7 +45,7 @@ public class FamilyManager {
      * @param nextLeaderIds 가족 ID별 다음 가족장의 회원 ID.
      */
     @Transactional
-    public List<Long> leaveAll(Long memberId, Map<Long, Long> nextLeaderIds) {
+    public void leaveAll(Long memberId, Map<Long, Long> nextLeaderIds) {
         LocalDateTime now = LocalDateTime.now();
         List<Family> families = familyReader.findJoinedBy(memberId);
         List<Long> familyIds = families.stream()
@@ -65,10 +66,10 @@ public class FamilyManager {
             )
         );
 
-        return families.stream()
+        families.stream()
             .filter(Family::isDeleted)
             .map(Family::getId)
-            .toList();
+            .forEach(familyEraser::erase);
     }
 
     @Transactional
@@ -77,6 +78,7 @@ public class FamilyManager {
         List<FamilyMember> members = familyMemberRepository.findAllByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE);
 
         family.delete(members, LocalDateTime.now());
+        familyEraser.erase(familyId);
     }
 
 }

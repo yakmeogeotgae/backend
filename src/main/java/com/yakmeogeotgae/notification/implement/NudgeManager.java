@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.notification.implement;
 
 import com.yakmeogeotgae.family.domain.Family;
+import com.yakmeogeotgae.family.domain.FamilyDeleted;
 import com.yakmeogeotgae.family.implement.FamilyReader;
 import com.yakmeogeotgae.medication.dto.result.DoseToNudge;
 import com.yakmeogeotgae.notification.domain.Nudge;
@@ -11,6 +12,8 @@ import com.yakmeogeotgae.notification.infrastructure.NudgeRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +51,15 @@ public class NudgeManager {
         nudgeReceiverRepository.saveAll(receivers);
 
         return saved;
+    }
+
+    /** 잔소리가 복용을 외래 키로 가리켜, 복용보다 먼저 지운다. */
+    @EventListener
+    @Order(1)
+    @Transactional
+    public void eraseAllOfFamily(FamilyDeleted familyDeleted) {
+        nudgeReceiverRepository.deleteAllByFamilyId(familyDeleted.familyId());
+        nudgeRepository.deleteAllByFamilyId(familyDeleted.familyId());
     }
 
 }

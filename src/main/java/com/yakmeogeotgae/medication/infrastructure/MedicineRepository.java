@@ -5,6 +5,7 @@ import com.yakmeogeotgae.shared.entity.EntityStatus;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface MedicineRepository extends JpaRepository<Medicine, Long> {
@@ -29,5 +30,12 @@ public interface MedicineRepository extends JpaRepository<Medicine, Long> {
     Optional<Medicine> findByIdAndFamilyIdAndStatus(Long id, Long familyId, EntityStatus status);
 
     List<Medicine> findAllByFamilyIdAndStatus(Long familyId, EntityStatus status);
+
+    @Modifying
+    @Query("""
+        DELETE FROM Medicine medicine
+        WHERE medicine.familyId = :familyId
+        """)
+    void deleteAllByFamilyId(Long familyId);
 
 }

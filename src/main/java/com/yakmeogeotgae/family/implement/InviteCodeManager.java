@@ -32,9 +32,9 @@ public class InviteCodeManager {
             .orElseGet(() -> inviteCodeRepository.save(InviteCode.issue(familyId, code, now)));
     }
 
+    @Transactional
     public void delete(Long familyId) {
-        inviteCodeRepository.findByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE)
-            .ifPresent(inviteCodeRepository::delete);
+        inviteCodeRepository.deleteAllByFamilyId(familyId);
     }
 
 }

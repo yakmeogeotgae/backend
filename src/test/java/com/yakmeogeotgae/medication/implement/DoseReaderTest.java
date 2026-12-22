@@ -226,7 +226,7 @@ class DoseReaderTest {
     }
 
     @Test
-    void 기록이_있거나_종료한_처방이거나_복용이나_처방이나_가족을_삭제했으면_알릴_복용에_없고_기록을_취소한_복용은_있다() {
+    void 기록이_있거나_종료한_처방이거나_복용이나_처방을_삭제했으면_알릴_복용에_없고_기록을_취소한_복용은_있다() {
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
         var recorderId = MemberFixture.saveMember(memberRepository).getId();
@@ -265,15 +265,6 @@ class DoseReaderTest {
         deletedPrescription.delete(DATE.atTime(7, 0));
         var deletedPrescriptionId = prescriptionRepository.saveAndFlush(deletedPrescription).getId();
         DoseFixture.saveDose(doseRepository, deletedPrescriptionId, DATE.atTime(8, 0));
-        var deletedFamily = FamilyFixture.saveFamily(memberRepository, familyRepository);
-        var othersMedicineId = MedicineFixture.saveMedicine(medicineRepository, deletedFamily.getId()).getId();
-        DoseFixture.saveDose(
-            doseRepository,
-            savePrescription(deletedFamily.getId(), othersMedicineId, "초코"),
-            DATE.atTime(8, 0)
-        );
-        deletedFamily.delete(DATE.atTime(7, 0));
-        familyRepository.saveAndFlush(deletedFamily);
 
         var doses = doseReader.findToRemind(DATE.atTime(9, 1));
 

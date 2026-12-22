@@ -1,12 +1,17 @@
 package com.yakmeogeotgae.medication.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.yakmeogeotgae.family.fixture.FamilyFixture;
 import com.yakmeogeotgae.family.infrastructure.FamilyRepository;
 import com.yakmeogeotgae.medication.domain.DoseTime;
 import com.yakmeogeotgae.medication.fixture.MedicineFixture;
 import com.yakmeogeotgae.medication.fixture.PrescriptionFixture;
+import com.yakmeogeotgae.medication.implement.DoseManager;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
@@ -22,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 @IntegrationTest
@@ -60,6 +66,17 @@ class DoseSchedulerTest {
                 first -> assertThat(first).endsWith("count=2"),
                 second -> assertThat(second).endsWith("count=0")
             );
+    }
+
+    @Test
+    void 가족_삭제와_서로를_기다리다_끊기면_바로_한_번_다시_실행한다() {
+        var doseManager = mock(DoseManager.class);
+        when(doseManager.scheduleToday()).thenThrow(new CannotAcquireLockException("교착"))
+            .thenReturn(2);
+
+        new DoseScheduler(doseManager).scheduleToday();
+
+        verify(doseManager, times(2)).scheduleToday();
     }
 
 }

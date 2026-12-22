@@ -3,10 +3,13 @@ package com.yakmeogeotgae.medication.infrastructure;
 import com.yakmeogeotgae.medication.domain.Prescription;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface PrescriptionRepository extends JpaRepository<Prescription, Long> {
@@ -37,15 +40,24 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
         EntityStatus status
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
         SELECT prescription FROM Prescription prescription
         JOIN Pet pet ON pet.id = prescription.petId
-        JOIN Family family ON family.id = pet.familyId
         WHERE prescription.progressStatus = :progressStatus
           AND prescription.status = :status
           AND pet.status = :status
-          AND family.status = :status
         """)
-    List<Prescription> findByProgressStatus(PrescriptionProgressStatus progressStatus, EntityStatus status);
+    List<Prescription> findForUpdateByProgressStatus(PrescriptionProgressStatus progressStatus, EntityStatus status);
+
+    @Modifying
+    @Query("""
+        DELETE FROM Prescription prescription
+        WHERE prescription.petId IN (
+              SELECT pet.id FROM Pet pet
+              WHERE pet.familyId = :familyId
+          )
+        """)
+    void deleteAllByFamilyId(Long familyId);
 
 }

@@ -37,7 +37,7 @@ public class DoseManager {
     @Transactional
     public int scheduleToday() {
         LocalDate today = LocalDate.now();
-        List<Long> prescriptionIds = prescriptionReader.findDoseDay(today)
+        List<Long> prescriptionIds = prescriptionReader.findToSchedule(today)
             .stream()
             .map(Prescription::getId)
             .toList();
