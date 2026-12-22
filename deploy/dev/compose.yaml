@@ -63,6 +63,8 @@ networks:
     ipam:
       config:
         - subnet: 172.31.244.0/24
+  metrics:
+    internal: true
 
 secrets:
   postgres_password:

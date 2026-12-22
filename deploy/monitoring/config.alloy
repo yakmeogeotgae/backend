@@ -1,4 +1,5 @@
-// Alloy의 설정. Docker의 로그 파일에서 이 서비스의 서버와 nginx의 로그만 골라 Loki로 보낸다.
+// Alloy의 설정. Docker의 로그 파일에서 이 서비스의 서버와 nginx의 로그만 골라 Loki로 보내고,
+// 서버, 컨테이너, 맥미니의 지표를 Prometheus에 넣는다.
 
 // 파일을 어디까지 읽었는지 둔다. 다시 켜면 멈춘 곳부터 읽는다.
 otelcol.storage.file "positions" {
@@ -95,6 +96,64 @@ loki.write "loki" {
       ca_file   = "/run/secrets/loki_tls_cert"
       cert_file = "/run/secrets/loki_tls_cert"
       key_file  = "/run/secrets/loki_tls_key"
+    }
+  }
+}
+
+// 서버의 지표. 이름 server는 운영과 개발의 네트워크에 모두 있어, 컨테이너의 이름으로 부른다.
+prometheus.scrape "server" {
+  job_name        = "server"
+  metrics_path    = "/actuator/prometheus"
+  scrape_interval = "30s"
+  targets         = [
+    {"__address__" = "yakmeogeotgae-server-1:8080", "env" = "prod"},
+    {"__address__" = "yakmeogeotgae-dev-server-1:8080", "env" = "dev"},
+  ]
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+// 맥미니의 스크립트가 적은 파일만 읽는다. 다른 항목은 맥미니가 아니라 Docker 가상 머신의 값이라 켜지 않는다.
+prometheus.exporter.unix "host" {
+  set_collectors = ["textfile"]
+
+  textfile {
+    directory = "/host-metrics"
+  }
+}
+
+// instance의 기본값은 Alloy의 컨테이너 ID라, Alloy를 다시 만들 때마다 바뀐다.
+// job의 기본값(integrations/unix)은 scrape의 job_name보다 앞선다.
+discovery.relabel "host" {
+  targets = prometheus.exporter.unix.host.targets
+
+  rule {
+    target_label = "instance"
+    replacement  = "macmini"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "host"
+  }
+}
+
+// 스크립트가 1분마다 적는다.
+prometheus.scrape "host" {
+  scrape_interval = "60s"
+  targets         = discovery.relabel.host.output
+  forward_to      = [prometheus.remote_write.prometheus.receiver]
+}
+
+prometheus.remote_write "prometheus" {
+  endpoint {
+    url = "https://prometheus:9090/api/v1/write"
+
+    // 인증서의 이름이 loki라, 확인할 이름을 loki로 적는다.
+    tls_config {
+      ca_file     = "/run/secrets/loki_tls_cert"
+      cert_file   = "/run/secrets/loki_tls_cert"
+      key_file    = "/run/secrets/loki_tls_key"
+      server_name = "loki"
     }
   }
 }

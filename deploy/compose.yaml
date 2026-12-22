@@ -38,6 +38,8 @@ services:
       db:
         # DB는 이 주소에서 온 접속만 받는다. deploy/db/pg_hba.conf와 같은 값이다.
         ipv4_address: 172.31.242.10
+      # 수집기의 Alloy가 지표(/actuator/prometheus)를 읽는다(deploy/monitoring).
+      metrics:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # /run/secrets의 파일 이름을 설정 이름으로, 내용을 값으로 읽는다.
@@ -136,6 +138,9 @@ networks:
     ipam:
       config:
         - subnet: 172.31.242.0/24
+  # 서버와 수집기의 Alloy만 있다.
+  metrics:
+    internal: true
 
 secrets:
   postgres_password:

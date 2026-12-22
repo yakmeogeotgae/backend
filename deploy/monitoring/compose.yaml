@@ -1,5 +1,6 @@
-# 로그 수집기의 Docker Compose 설정. 운영과 개발 서버의 로그를 Loki 하나에 모으고 Grafana로 본다.
-# 로그는 Docker의 로그 파일 → Alloy → Loki 순서로 간다. 서버와 nginx는 수집기가 없어도 돈다.
+# 수집기의 Docker Compose 설정. 운영과 개발 서버의 로그를 Loki에, 지표를 Prometheus에 모으고 Grafana로 본다.
+# 로그는 Docker의 로그 파일 → Alloy → Loki, 지표는 서버와 맥미니의 스크립트 → Alloy → Prometheus 순서로 간다.
+# 서버와 nginx는 수집기가 없어도 돈다. 수집기는 운영과 개발 서버를 먼저 띄운 뒤에 띄운다. 두 서버가 지표의 네트워크를 만든다.
 # 실행: docker compose --env-file <저장소 밖 파일> -f deploy/monitoring/compose.yaml up -d
 # 환경 변수와 비밀 값 파일은 운영의 것을 같이 쓴다. 이름은 deploy/.env.example에 있다.
 
@@ -30,6 +31,28 @@ services:
       - loki_tls_cert
       - loki_tls_key
 
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [logs]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.config.file=/etc/prometheus/web.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      # Alloy가 지표를 넣는다.
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    secrets:
+      - loki_tls_cert
+      - loki_tls_key
+
   alloy:
     image: grafana/alloy:v1.23.0
     restart: unless-stopped
@@ -38,7 +61,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     # Docker의 로그 파일은 root만 읽는다. root로 실행하고 권한은 모두 뺀다.
     cap_drop: [ALL]
-    networks: [logs]
+    # 서버의 지표를 읽는 네트워크는 운영과 개발 서버의 것이다.
+    networks: [logs, prod-metrics, dev-metrics]
     # 이름이 바뀐 로그 파일을 따라가는 기능(filelog)이 공개 미리보기 단계라 stability.level을 낮춘다.
     command: ["run", "--disable-reporting", "--stability.level=public-preview", "--storage.path=/data", "/etc/alloy/config.alloy"]
     volumes:
@@ -47,11 +71,13 @@ services:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       # 로그 파일을 어디까지 읽었는지 둔다. 이미지의 기본 폴더는 주인이 달라, 권한을 뺀 root가 쓰지 못한다.
       - alloy-data:/data
+      # 맥미니의 스크립트(host-metrics.sh)가 컨테이너와 맥미니의 지표를 적는 폴더
+      - ${HOST_METRICS_DIR:?}:/host-metrics:ro
     secrets:
       - loki_tls_cert
       - loki_tls_key
-    # 함께 멈출 때 Alloy가 먼저 멈춰야 읽은 로그를 Loki에 마저 보낸다.
-    depends_on: [loki]
+    # 함께 멈출 때 Alloy가 먼저 멈춰야 읽은 로그와 지표를 마저 보낸다.
+    depends_on: [loki, prometheus]
 
   grafana:
     image: grafana/grafana:13.4.0
@@ -79,18 +105,26 @@ services:
       - loki_tls_key
     volumes:
       - ./grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
-    depends_on: [loki]
+      - ./grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on: [loki, prometheus]
 
 networks:
   logs:
     # 이 네트워크에서는 인터넷에 접속하지 못한다.
     internal: true
   web:
+  prod-metrics:
+    name: yakmeogeotgae_metrics
+    external: true
+  dev-metrics:
+    name: yakmeogeotgae-dev_metrics
+    external: true
 
 secrets:
   grafana_admin_password:
     file: ${SECRETS_DIR:?}/grafana_admin_password
-  # 스스로 서명한 인증서 하나를 셋이 함께 쓴다.
+  # 스스로 서명한 인증서 하나를 Loki, Prometheus, Alloy, Grafana가 함께 쓴다.
   loki_tls_cert:
     file: ${SECRETS_DIR:?}/loki_tls_cert
   loki_tls_key:
@@ -99,3 +133,4 @@ secrets:
 volumes:
   loki-data:
   alloy-data:
+  prometheus-data:
