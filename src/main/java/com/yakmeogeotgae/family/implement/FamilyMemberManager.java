@@ -27,6 +27,12 @@ public class FamilyMemberManager {
         Family family = familyReader.find(familyId);
         Optional<FamilyMember> previous = familyMemberRepository.findByFamilyIdAndMemberId(familyId, memberId);
 
+        if (previous.filter(FamilyMember::isActive).isPresent()) {
+            return family;
+        }
+
+        familyValidator.validateFamilyLimit(memberId);
+
         if (previous.isPresent()) {
             previous.get().rejoin();
         } else {

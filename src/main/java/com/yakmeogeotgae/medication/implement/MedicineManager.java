@@ -17,12 +17,16 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MedicineManager {
 
+    private static final int MEDICINE_LIMIT = 50;
+
     private final MedicineRepository medicineRepository;
     private final MedicineReader medicineReader;
     private final PrescriptionReader prescriptionReader;
 
     public Medicine register(Long familyId, NewMedicine newMedicine) {
         MedicineName medicineName = new MedicineName(newMedicine.name());
+
+        validateMedicineLimit(familyId);
 
         if (medicineRepository.existsByFamilyIdAndNameIgnoreCase(familyId, medicineName.value(), EntityStatus.ACTIVE)) {
             throw new CustomException(ErrorCode.MEDICINE_NAME_DUPLICATED);
@@ -59,6 +63,12 @@ public class MedicineManager {
 
         boolean prescribed = prescriptionReader.existsByMedicine(medicine.getId());
         medicine.delete(prescribed, LocalDateTime.now());
+    }
+
+    private void validateMedicineLimit(Long familyId) {
+        if (medicineRepository.countByFamilyIdAndStatus(familyId, EntityStatus.ACTIVE) >= MEDICINE_LIMIT) {
+            throw new CustomException(ErrorCode.MEDICINE_LIMIT_REACHED);
+        }
     }
 
 }

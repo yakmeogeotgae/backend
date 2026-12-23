@@ -17,6 +17,7 @@ public abstract class FamilyControllerDocs {
         가족 이름은 앞뒤 공백을 지우고 연속한 띄어쓰기를 한 칸으로 줄여 저장한다. 다른 가족과 이름이 같아도 된다.
 
         - 이름이 없거나 `null`이거나 규칙에 맞지 않으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있고, 가족은 생기지 않는다.
+        - 요청한 회원이 이미 가족 5개에 속해 있으면 FAMILY_LIMIT_REACHED(409)이고, 가족은 생기지 않는다. 만든 가족과 참여한 가족을 함께 센다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
     public abstract ApiResponse<FamilyResponse> createFamily(Long memberId, FamilyCreateRequest request);
