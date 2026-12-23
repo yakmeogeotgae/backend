@@ -44,6 +44,7 @@ public class SecurityConfig {
                 "/api/v1/auth/logout"
             ).permitAll();
             auth.requestMatchers(HttpMethod.PUT, "/api/v1/device-token").permitAll();
+            auth.requestMatchers(HttpMethod.GET, "/api/v1/app-notice").permitAll();
             auth.requestMatchers(API_DOCS_PATHS).permitAll();
             auth.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/prometheus").permitAll();
             auth.anyRequest().authenticated();

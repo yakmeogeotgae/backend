@@ -34,6 +34,12 @@ apple:
 # 푸시를 보내는 Firebase 서비스 계정 키 JSON 파일의 내용. FIREBASE_CREDENTIALS로 받고, 없거나 읽지 못하면 앱이 시작하지 못한다.
 firebase:
   credentials: ${FIREBASE_CREDENTIALS:}
+# 모바일 앱이 열 때 읽는 안내. iOS와 Android의 최소 버전과 약관이 바뀌는 날(yyyy-MM-dd)이다. 비우면 그 안내를 하지 않는다.
+# 날짜의 형식이 틀리면 서버가 시작하지 못한다. 버전의 형식은 검사하지 않는다.
+app-notice:
+  ios-minimum-version: ${IOS_MINIMUM_VERSION:}
+  android-minimum-version: ${ANDROID_MINIMUM_VERSION:}
+  terms-changes-on: ${TERMS_CHANGES_ON:}
 # API 문서는 기본으로 닫는다. 볼 곳의 프로필(local, dev)에서만 켠다.
 springdoc:
   api-docs:
