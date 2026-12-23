@@ -40,6 +40,7 @@ import tools.jackson.databind.ObjectMapper;
 class SecretLeakE2ETest {
 
     private static final String KAKAO_TOKEN = "KAKAO-SECRET-TOKEN-0001";
+    private static final String KAKAO_MEMBER_ID = "98765432109876";
     private static final String APPLE_TOKEN = "APPLE-SECRET-ID-TOKEN-0001";
     private static final String OTHER_APPLE_TOKEN = "APPLE-SECRET-ID-TOKEN-0002";
     private static final String NONCE = "APPLE-SECRET-NONCE-0001";
@@ -61,7 +62,7 @@ class SecretLeakE2ETest {
     @BeforeEach
     void setUp() {
         requests = new E2ERequests(port, objectMapper);
-        providers.kakao().confirm(KAKAO_TOKEN, "98765");
+        providers.kakao().confirm(KAKAO_TOKEN, KAKAO_MEMBER_ID);
         providers.apple().confirm(APPLE_TOKEN, "001234.apple-member.0001");
         providers.apple().confirm(OTHER_APPLE_TOKEN, "001234.apple-member.0002");
         providers.appleAuthorization().confirm(APPLE_TOKEN, "001234.apple-member.0001", CLIENT_ID);
@@ -148,12 +149,14 @@ class SecretLeakE2ETest {
         providers.appleAuthorization().failRevoke(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
         var otherWithdraw = requests.json(new MemberWithdrawRequest(CODE, OTHER_APPLE_TOKEN, null));
         requests.send(HttpMethod.DELETE, "/api/v1/members/me", otherApple.accessToken(), otherWithdraw, 200);
+        providers.kakaoConnection().fail(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
+        requests.send(HttpMethod.DELETE, "/api/v1/members/me", kakao.accessToken(), null, 200);
 
         notStored.add(DEVICE_TOKEN);
         assertNotStored(notStored);
         var secrets = new ArrayList<>(serverTokens);
         secrets.addAll(List.of(KAKAO_TOKEN, APPLE_TOKEN, OTHER_APPLE_TOKEN, NONCE, CODE, DEVICE_TOKEN));
-        secrets.addAll(List.of(GARBAGE_TOKEN, expiredToken));
+        secrets.addAll(List.of(GARBAGE_TOKEN, expiredToken, KAKAO_MEMBER_ID));
         assertThat(output.getAll()).contains("[MemberService] 가입 - memberId=")
             .contains("[AuthService] 로그인 - memberId=")
             .contains("[AuthService] 토큰 재발급 - memberId=")
@@ -162,6 +165,7 @@ class SecretLeakE2ETest {
             .contains("[MemberService] 탈퇴 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 - memberId=")
             .contains("[AppleTokenRevoker] Apple 토큰 해지 실패 - memberId=")
+            .contains("[KakaoDisconnector] 카카오 연결 해제 실패 - memberId=")
             .contains("[AccessTokenAuthenticationFilter] 액세스 토큰 거절 - path=/api/v1/members/me")
             .contains("[GlobalExceptionHandler] 예외 응답 - code=AUTH_PROVIDER_UNAVAILABLE")
             .doesNotContain(secrets);

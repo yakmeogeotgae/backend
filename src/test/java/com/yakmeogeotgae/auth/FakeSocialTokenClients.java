@@ -10,6 +10,7 @@ public final class FakeSocialTokenClients {
 
     private final FakeSocialTokenClient kakao = new FakeSocialTokenClient(SocialProvider.KAKAO);
     private final FakeSocialTokenClient apple = new FakeSocialTokenClient(SocialProvider.APPLE);
+    private final FakeKakaoConnectionClient kakaoConnection = new FakeKakaoConnectionClient();
     private final FakeAppleAuthorizationClient appleAuthorization = new FakeAppleAuthorizationClient();
 
     public FakeSocialTokenClient kakao() {
@@ -20,6 +21,10 @@ public final class FakeSocialTokenClients {
         return apple;
     }
 
+    public FakeKakaoConnectionClient kakaoConnection() {
+        return kakaoConnection;
+    }
+
     public FakeAppleAuthorizationClient appleAuthorization() {
         return appleAuthorization;
     }
@@ -27,6 +32,7 @@ public final class FakeSocialTokenClients {
     void reset() {
         kakao.reset();
         apple.reset();
+        kakaoConnection.reset();
         appleAuthorization.reset();
     }
 

@@ -57,6 +57,8 @@ public abstract class MemberControllerDocs {
         값이 없거나, 다른 Apple 계정의 값이거나, Apple이 실패해도 해지만 건너뛰고 탈퇴는 200이다.
         이 경우 응답이 Apple을 기다려 늦어진다.
 
+        카카오 회원이면 서버는 탈퇴한 뒤 카카오 연결을 해제한다. 앱이 담을 값은 없다. 응답은 카카오를 최대 3초 기다리고, 해제하지 못해도 탈퇴는 200이다.
+
         - 다음 가족장이 필요한 가족을 담지 않았거나, 담은 회원이 자신이거나 그 가족의 구성원이 아니면 FAMILY_NEXT_LEADER_REQUIRED(409)다. 아무것도 바뀌지 않는다.
         - nextLeaders의 항목이 `null`이거나 항목에 familyId나 memberId가 없으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있다.
         - familyId나 memberId가 숫자가 아니면 DEFAULT_MALFORMED_REQUEST(400)다.

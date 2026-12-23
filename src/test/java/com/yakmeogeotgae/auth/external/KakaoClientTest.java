@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.auth.external;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yakmeogeotgae.auth.FakeKakaoServer;
@@ -11,13 +12,18 @@ import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
+@ExtendWith(OutputCaptureExtension.class)
 class KakaoClientTest {
 
     private static final String APP_ID = "12345";
+    private static final String ADMIN_KEY = "test-only-kakao-admin-key";
 
     private FakeKakaoServer kakao;
 
@@ -93,6 +99,64 @@ class KakaoClientTest {
         assertRejectedWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofMillis(300));
     }
 
+    @Test
+    void 연결_해제는_어드민_키를_헤더로_카카오_회원번호를_폼으로_보낸다(CapturedOutput output) {
+        kakao.respond(200, "{\"id\":98765}");
+
+        client(Duration.ofSeconds(3)).disconnect("98765");
+
+        assertThat(kakao.receivedUnlinkRequests()).singleElement().satisfies(request -> {
+            assertThat(request.method()).isEqualTo("POST");
+            assertThat(request.authorization()).isEqualTo("KakaoAK " + ADMIN_KEY);
+            assertThat(request.contentType()).startsWith("application/x-www-form-urlencoded");
+            assertThat(request.body().split("&"))
+                .containsExactlyInAnyOrder("target_id_type=user_id", "target_id=98765");
+        });
+        assertThat(output.getAll()).doesNotContain(ADMIN_KEY);
+    }
+
+    @Test
+    void 카카오가_이미_끊긴_연결이라고_답하면_해제한_것으로_본다(CapturedOutput output) {
+        kakao.respond(400, "{\"msg\":\"NotRegisteredUserException\",\"code\":-101}");
+
+        assertThatCode(() -> client(Duration.ofSeconds(3)).disconnect("98765")).doesNotThrowAnyException();
+        assertThat(output.getAll()).doesNotContain(ADMIN_KEY);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "401|{\"msg\":\"wrong appKey(" + ADMIN_KEY + ") format\",\"code\":-401}|DEFAULT_UNAUTHENTICATED",
+        "400|{\"msg\":\"invalid(" + ADMIN_KEY + ")\",\"code\":-2}|AUTH_PROVIDER_UNAVAILABLE",
+        "400|not json|AUTH_PROVIDER_UNAVAILABLE",
+        "500|{\"msg\":\"internal\",\"code\":-1}|AUTH_PROVIDER_UNAVAILABLE"
+    })
+    void 카카오가_연결_해제를_오류로_답하면_어드민_키의_거절과_그_밖의_오류로_나눠_실패한다(
+        int status,
+        String body,
+        ErrorCode expected,
+        CapturedOutput output
+    ) {
+        kakao.respond(status, body);
+
+        assertDisconnectFailsWith(expected, Duration.ofSeconds(3));
+        assertThat(output.getAll()).doesNotContain(ADMIN_KEY);
+    }
+
+    @Test
+    void 카카오가_연결_해제에_제한_시간_안에_답하지_않으면_카카오를_쓸_수_없다고_실패한다() {
+        kakao.hang();
+
+        assertDisconnectFailsWith(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, Duration.ofMillis(300));
+    }
+
+    private void assertDisconnectFailsWith(ErrorCode expected, Duration timeout) {
+        assertThatThrownBy(() -> client(timeout).disconnect("98765"))
+            .isInstanceOfSatisfying(CustomException.class, e -> {
+                assertThat(e.getErrorCode()).isEqualTo(expected);
+                assertThat(messagesOf(e)).doesNotContain(ADMIN_KEY, "98765");
+            });
+    }
+
     private void assertRejectedWith(ErrorCode expected, Duration timeout) {
         assertThatThrownBy(() -> client(timeout).verify("kakao-token-1", null))
             .isInstanceOfSatisfying(CustomException.class, e -> {
@@ -111,7 +175,7 @@ class KakaoClientTest {
     }
 
     private KakaoClient client(Duration timeout) {
-        return new KakaoClient(new KakaoProperties(APP_ID, kakao.baseUrl(), timeout));
+        return new KakaoClient(new KakaoProperties(APP_ID, ADMIN_KEY, kakao.baseUrl(), timeout));
     }
 
 }

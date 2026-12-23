@@ -23,6 +23,9 @@ spring:
 # 서버 토큰의 서명 비밀 값. JWT_SECRET으로 받고, 없거나 32바이트보다 짧으면 앱이 시작하지 못한다.
 jwt:
   secret: ${JWT_SECRET:}
+# 탈퇴한 회원의 카카오 연결을 해제하는 어드민 키. KAKAO_ADMIN_KEY로 받고, 없거나 HTTP 헤더로 보낼 수 없는 문자가 있으면 앱이 시작하지 못한다.
+kakao:
+  admin-key: ${KAKAO_ADMIN_KEY:}
 # Apple ID 토큰의 대상으로 받을 앱 ID의 목록. 환경 변수 APPLE_CLIENT_IDS로 쉼표로 나눠 받는다.
 # 탈퇴할 때 Apple 토큰을 해지하는 키의 Team ID, Key ID, .p8 파일 내용은 APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY로 받는다.
 # 값이 없거나 개인 키를 읽지 못하면 앱이 시작하지 못한다.

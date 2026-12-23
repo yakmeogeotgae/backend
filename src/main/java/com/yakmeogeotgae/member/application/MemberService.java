@@ -3,6 +3,7 @@ package com.yakmeogeotgae.member.application;
 import com.yakmeogeotgae.auth.dto.result.SocialIdentity;
 import com.yakmeogeotgae.auth.dto.result.TokenResponse;
 import com.yakmeogeotgae.auth.implement.AppleTokenRevoker;
+import com.yakmeogeotgae.auth.implement.KakaoDisconnector;
 import com.yakmeogeotgae.auth.implement.SocialTokenVerifier;
 import com.yakmeogeotgae.member.domain.Member;
 import com.yakmeogeotgae.member.dto.command.ChooseNextLeaders;
@@ -32,6 +33,7 @@ public class MemberService {
     private final SignUpManager signUpManager;
     private final WithdrawalManager withdrawalManager;
     private final AppleTokenRevoker appleTokenRevoker;
+    private final KakaoDisconnector kakaoDisconnector;
 
     public SignUpResult signUp(NewSignUpConsent consent, NewSocialAccount social, NewMemberProfile profile) {
         Member newMember = memberManager.newMember(profile, consent);
@@ -52,7 +54,7 @@ public class MemberService {
         return memberManager.update(memberId, profile.nickname(), profile.profileIcon());
     }
 
-    /** 탈퇴를 먼저 저장하고, 트랜잭션 밖에서 Apple 토큰을 해지한다. 해지하지 못해도 탈퇴는 남는다. */
+    /** 탈퇴를 먼저 저장하고, 트랜잭션 밖에서 Apple 토큰을 해지하거나 카카오 연결을 해제한다. 실패해도 탈퇴는 남는다. */
     public void withdraw(Long memberId, ChooseNextLeaders chooseNextLeaders, RevokeAppleToken revokeAppleToken) {
         SocialIdentity unlinked = withdrawalManager.withdraw(memberId, chooseNextLeaders.nextLeaderIds());
 
@@ -60,6 +62,7 @@ public class MemberService {
 
         appleTokenRevoker
             .revoke(memberId, unlinked, revokeAppleToken.authorizationCode(), revokeAppleToken.identityToken());
+        kakaoDisconnector.disconnect(memberId, unlinked);
     }
 
 }
