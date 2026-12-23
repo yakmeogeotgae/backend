@@ -9,6 +9,7 @@ import com.google.firebase.messaging.MessagingErrorCode;
 import com.google.firebase.messaging.MulticastMessage;
 import com.google.firebase.messaging.SendResponse;
 import com.yakmeogeotgae.notification.domain.Notification;
+import com.yakmeogeotgae.notification.dto.result.PushResult;
 import com.yakmeogeotgae.notification.implement.PushClient;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -49,7 +50,7 @@ public class FirebaseClient implements PushClient {
     }
 
     @Override
-    public List<String> send(Notification notification, List<String> fcmTokens) {
+    public PushResult send(Notification notification, List<String> fcmTokens) {
         MulticastMessage message = MulticastMessage.builder()
             .setNotification(
                 com.google.firebase.messaging.Notification.builder()
@@ -61,14 +62,17 @@ public class FirebaseClient implements PushClient {
             .addAllTokens(fcmTokens)
             .build();
 
+        BatchResponse batchResponse = sendEach(message);
         // 응답은 보낸 기기 토큰과 순서가 같다.
-        List<SendResponse> responses = sendEach(message).getResponses();
+        List<SendResponse> responses = batchResponse.getResponses();
         logFailures(notification, responses);
 
-        return IntStream.range(0, responses.size())
+        List<String> unusableTokens = IntStream.range(0, responses.size())
             .filter(index -> isUnregistered(responses.get(index)))
             .mapToObj(fcmTokens::get)
             .toList();
+
+        return PushResult.of(batchResponse.getSuccessCount(), unusableTokens);
     }
 
     private static Map<String, String> dataOf(Notification notification) {
