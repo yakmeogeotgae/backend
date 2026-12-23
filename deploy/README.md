@@ -58,14 +58,14 @@
 ├── repo/            이 저장소. Compose는 repo/deploy/compose.yaml과 repo/deploy/monitoring/compose.yaml을 읽는다
 ├── env              환경 변수 파일. 600
 ├── secrets/         비밀 값 파일 열하나. 넷(grafana_admin_password, loki_tls_cert, loki_tls_key, discord_alert_webhook)은 수집기의 것이다. 700, 파일은 600
-├── block/           IP 차단의 API 키, Cloudflare의 ID, 예외 IP. 700, 파일은 600
+├── block/           IP 차단의 API 키, Cloudflare의 ID, 예외 IP, 방금 알린 IP. 700, 파일은 600
 ├── backup/          DB 백업의 R2 키, Cloudflare의 ID, 공개 키. 700, 파일은 600
 ├── metrics/         컨테이너와 맥미니의 지표. yak-metrics가 1분마다 쓰고 Alloy가 읽는다. 700
 └── dev/             개발 서버. 700
     ├── repo/        개발 서버의 체크아웃. Compose는 repo/deploy/dev/compose.yaml을 읽는다
     ├── env          환경 변수 파일. 600
     ├── secrets/     비밀 값 파일 일곱. 700, 파일은 600
-    └── deploy/      자동 배포의 웹훅 주소와 상태. 700
+    └── deploy/      자동 배포의 상태와 웹훅 주소. 웹훅은 IP 차단도 읽는다. 700
 ```
 
 ## 셸을 열 때마다
