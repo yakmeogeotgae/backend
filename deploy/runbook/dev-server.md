@@ -133,7 +133,7 @@ yakdev-deploy --unpin
 기대 결과: `고정을 풀었다`로 시작하는 줄이 나온다.
 
 ## 비밀 값 바꾸기
-[secrets.md](secrets.md)의 "모든 값에 같은 것"을 따르고, 명령은 아래의 것만 쓴다. secrets.md의 명령은 운영의 비밀 값을 덮어쓴다. 유출된 경우에는 [secrets.md](secrets.md)의 "유출된 때"에 있는 먼저 할 일을 개발용 Firebase 프로젝트, 개발 서버의 터널, 개발 서버의 Apple 키(`~/yakmeogeotgae/dev/env`의 `APPLE_KEY_ID`)에 한다. 운영의 Apple 키도 같은 화면에 있다.
+[secrets.md](secrets.md)의 "모든 값에 같은 것"을 따르고, 명령은 아래의 것만 쓴다. secrets.md의 명령은 운영의 비밀 값을 덮어쓴다. 유출된 경우에는 [secrets.md](secrets.md)의 "유출된 때"에 있는 먼저 할 일을 개발용 Firebase 프로젝트, 개발 서버의 터널, 개발 서버의 카카오 어드민 키, 개발 서버의 Apple 키(`~/yakmeogeotgae/dev/env`의 `APPLE_KEY_ID`)에 한다. 운영의 카카오 어드민 키와 Apple 키도 같은 화면에 있다.
 
 서버를 다시 만든 뒤의 확인:
 ```bash
@@ -170,6 +170,23 @@ openssl rand -base64 48 > ~/yakmeogeotgae/dev/secrets/jwt_secret
 yakdev up -d --no-deps --force-recreate server
 ```
 기대 결과: 위의 확인과 같다.
+
+### kakao_admin_key
+1. [secrets.md](secrets.md)의 "kakao_admin_key" 1로 개발 서버의 새 키를 만든다. 카카오 앱은 운영과 같고 키만 다르다.
+2. 키를 붙여 넣고 Enter와 Ctrl-D를 누른다.
+   ```bash
+   cat > ~/yakmeogeotgae/dev/secrets/kakao_admin_key
+   ```
+   확인:
+   ```bash
+   sed 's/.*/header = "Authorization: KakaoAK &"/' ~/yakmeogeotgae/dev/secrets/kakao_admin_key | curl -s -o /dev/null -w '%{http_code}\n' -K - 'https://kapi.kakao.com/v1/user/ids?limit=1'
+   ```
+   기대 결과: `200`이 나온다. 다른 값이 나오면 키와 "사용 가능 API"가 1과 같은지 본다.
+3. 서버를 다시 만들고 위의 확인을 한다.
+   ```bash
+   yakdev up -d --no-deps --force-recreate server
+   ```
+4. 카카오디벨로퍼스에서 개발 서버의 옛 키를 지운다.
 
 ### apple_private_key
 1. [secrets.md](secrets.md)의 "apple_private_key" 1로 새 키를 만들고 `.p8` 파일을 받는다.
@@ -245,7 +262,10 @@ openssl rand -base64 48 > ~/yakmeogeotgae/dev/secrets/jwt_secret
 echo placeholder > ~/yakmeogeotgae/dev/secrets/tunnel_token
 ```
 
-`apple_private_key`는 이 파일의 "비밀 값 바꾸기"의 "apple_private_key" 1과 2로, `firebase_credentials`는 이 파일의 "비밀 값 바꾸기"의 "firebase_credentials" 1부터 3까지로 넣는다. 준비되지 않은 키는 서버가 뜨는 가짜 값을 넣는다. 가짜 값으로는 Apple 토큰 해지와 푸시가 되지 않는다.
+`kakao_admin_key`는 이 파일의 "비밀 값 바꾸기"의 "kakao_admin_key" 1과 2로, `apple_private_key`는 "apple_private_key" 1과 2로, `firebase_credentials`는 "firebase_credentials" 1부터 3까지로 넣는다. 준비되지 않은 키는 서버가 뜨는 가짜 값을 넣는다. 가짜 값으로는 카카오 연결 해제, Apple 토큰 해지, 푸시가 되지 않는다.
+```bash
+echo placeholder-dev > ~/yakmeogeotgae/dev/secrets/kakao_admin_key
+```
 ```bash
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out ~/yakmeogeotgae/dev/secrets/apple_private_key
 ```
@@ -260,7 +280,7 @@ unset key
 stat -f '%Lp %Su %z %N' ~/yakmeogeotgae/dev/secrets ~/yakmeogeotgae/dev/secrets/*
 for file in ~/yakmeogeotgae/dev/secrets/*; do cmp -s $file ~/yakmeogeotgae/secrets/${file:t} && echo "운영과 같음: ${file:t}"; done
 ```
-기대 결과: 폴더는 700, 파일 일곱은 600이고 크기가 0인 파일이 없다. `운영과 같음`이 나오지 않는다.
+기대 결과: 폴더는 700, 파일 여덟은 600이고 크기가 0인 파일이 없다. `운영과 같음`이 나오지 않는다.
 
 ### 3. 환경 변수 파일
 서버 이미지와 카카오, Apple의 앱 ID, Team ID는 운영과 같은 값이라 운영의 파일을 복사해 고친다.

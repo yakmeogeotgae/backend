@@ -26,9 +26,12 @@ openssl rand -base64 48 > jwt_secret
 cat > apple_private_key
 ```
 
-`firebase_credentials`는 [secrets.md](secrets.md)의 "firebase_credentials" 1부터 3까지로 넣는다.
+`kakao_admin_key`는 [secrets.md](secrets.md)의 "kakao_admin_key" 1과 2로, `firebase_credentials`는 [secrets.md](secrets.md)의 "firebase_credentials" 1부터 3까지로 넣는다.
 
-준비되지 않은 키는 서버가 뜨는 가짜 값을 넣는다. 가짜 값으로는 Apple 토큰 해지와 푸시가 되지 않는다. 키가 준비되면 [secrets.md](secrets.md)의 순서로 넣는다.
+준비되지 않은 키는 서버가 뜨는 가짜 값을 넣는다. 가짜 값으로는 카카오 연결 해제, Apple 토큰 해지, 푸시가 되지 않는다. 키가 준비되면 [secrets.md](secrets.md)의 순서로 넣는다.
+```bash
+echo placeholder > kakao_admin_key
+```
 ```bash
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out apple_private_key
 ```
@@ -49,7 +52,7 @@ echo placeholder > tunnel_token
 ```bash
 stat -f '%Lp %Su %z %N' ~/yakmeogeotgae/secrets ~/yakmeogeotgae/secrets/*
 ```
-기대 결과: 폴더는 700, 파일 일곱은 600이고 주인은 서버 전용 사용자다. 크기(세 번째 값)가 0인 파일이 없다.
+기대 결과: 폴더는 700, 파일 여덟은 600이고 주인은 서버 전용 사용자다. 크기(세 번째 값)가 0인 파일이 없다.
 
 ## 3. 환경 변수 파일
 `<커밋 SHA>`는 4단계에서 만드는 이미지의 태그다. 준비되지 않은 ID는 `KAKAO_APP_ID`에 `1`, `APPLE_*`에 `placeholder`를 적는다. 가짜 ID로는 그 로그인이 되지 않는다.

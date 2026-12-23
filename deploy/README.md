@@ -22,7 +22,7 @@
 | 공격하는 IP를 막는다 | [block.md](runbook/block.md) | "손으로 차단하기" |
 | 서버의 오류나 요청을 찾는다 | [monitoring.md](runbook/monitoring.md) | "노트북에서 접속하기", "추적 id로 찾기" |
 | Grafana에 로그나 지표가 없다 | [monitoring.md](runbook/monitoring.md) | "로그가 들어오지 않을 때", "지표가 들어오지 않을 때" |
-| 운영의 비밀 값을 바꾼다 | [secrets.md](runbook/secrets.md) | "DB 비밀번호 셋", "카카오와 Apple의 ID", "jwt_secret", "apple_private_key", "firebase_credentials", "tunnel_token" |
+| 운영의 비밀 값을 바꾼다 | [secrets.md](runbook/secrets.md) | "DB 비밀번호 셋", "카카오와 Apple의 ID", "jwt_secret", "kakao_admin_key", "apple_private_key", "firebase_credentials", "tunnel_token" |
 | Grafana의 비밀번호나 수집기의 인증서를 바꾼다 | [monitoring.md](runbook/monitoring.md) | "비밀번호 바꾸기", "인증서 바꾸기" |
 | 운영 장애 채널의 웹훅 주소를 바꾼다 | [alerts.md](runbook/alerts.md) | "웹훅 주소 바꾸기" |
 | IP 차단의 API 키를 바꾼다 | [block.md](runbook/block.md) | "API 키 바꾸기" |
@@ -57,14 +57,14 @@
 ~/yakmeogeotgae/     700
 ├── repo/            이 저장소. Compose는 repo/deploy/compose.yaml과 repo/deploy/monitoring/compose.yaml을 읽는다
 ├── env              환경 변수 파일. 600
-├── secrets/         비밀 값 파일 열하나. 넷(grafana_admin_password, loki_tls_cert, loki_tls_key, discord_alert_webhook)은 수집기의 것이다. 700, 파일은 600
+├── secrets/         비밀 값 파일 열둘. 넷(grafana_admin_password, loki_tls_cert, loki_tls_key, discord_alert_webhook)은 수집기의 것이다. 700, 파일은 600
 ├── block/           IP 차단의 API 키, Cloudflare의 ID, 예외 IP. 700, 파일은 600
 ├── backup/          DB 백업의 R2 키, Cloudflare의 ID, 공개 키. 700, 파일은 600
 ├── metrics/         컨테이너와 맥미니의 지표. yak-metrics가 1분마다 쓰고 Alloy가 읽는다. 700
 └── dev/             개발 서버. 700
     ├── repo/        개발 서버의 체크아웃. Compose는 repo/deploy/dev/compose.yaml을 읽는다
     ├── env          환경 변수 파일. 600
-    ├── secrets/     비밀 값 파일 일곱. 700, 파일은 600
+    ├── secrets/     비밀 값 파일 여덟. 700, 파일은 600
     └── deploy/      자동 배포의 웹훅 주소와 상태. 700
 ```
 

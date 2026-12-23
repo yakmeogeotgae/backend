@@ -56,6 +56,8 @@ services:
         target: spring.flyway.password
       - source: jwt_secret
         target: JWT_SECRET
+      - source: kakao_admin_key
+        target: KAKAO_ADMIN_KEY
       - source: apple_private_key
         target: APPLE_PRIVATE_KEY
       - source: firebase_credentials
@@ -146,6 +148,8 @@ secrets:
     file: ${SECRETS_DIR:?}/db_migration_password
   jwt_secret:
     file: ${SECRETS_DIR:?}/jwt_secret
+  kakao_admin_key:
+    file: ${SECRETS_DIR:?}/kakao_admin_key
   apple_private_key:
     file: ${SECRETS_DIR:?}/apple_private_key
   firebase_credentials:

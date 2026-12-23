@@ -73,6 +73,8 @@ secrets:
     file: ${SECRETS_DIR:?}/db_migration_password
   jwt_secret:
     file: ${SECRETS_DIR:?}/jwt_secret
+  kakao_admin_key:
+    file: ${SECRETS_DIR:?}/kakao_admin_key
   apple_private_key:
     file: ${SECRETS_DIR:?}/apple_private_key
   firebase_credentials:

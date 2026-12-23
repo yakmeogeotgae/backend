@@ -3,13 +3,14 @@
 개발 서버의 비밀 값은 [dev-server.md](dev-server.md)의 "비밀 값 바꾸기"로 바꾼다.
 
 ## 유출된 때
-깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 모두 바꾸고(운영은 열하나, 개발 서버는 일곱), IP 차단의 API 키와 백업의 R2 키도 바꾼다.
+깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 모두 바꾸고(운영은 열둘, 개발 서버는 여덟), IP 차단의 API 키와 백업의 R2 키도 바꾼다.
 
 | 유출된 값 | 먼저 할 일 |
 |---|---|
 | `tunnel_token` | Cloudflare에서 토큰을 바꾸고 옛 연결을 끊는다("tunnel_token"의 1). 바꿀 때까지 접속이 끊긴다 |
 | `firebase_credentials` | Google Cloud에서 옛 키를 지운다. 바꿀 때까지 푸시가 가지 않는다 |
 | `apple_private_key` | Apple 개발자 화면에서 옛 키를 지운다. 바꿀 때까지 탈퇴할 때 Apple 토큰을 해지하지 못한다 |
+| `kakao_admin_key` | 카카오디벨로퍼스에서 옛 키를 지운다. 바꿀 때까지 탈퇴할 때 카카오 연결을 해제하지 못한다 |
 | `jwt_secret` | 바로 바꾼다. 가진 사람은 어느 회원의 토큰이든 만든다 |
 | `grafana_admin_password` | 바로 바꾼다([monitoring.md](monitoring.md)의 "비밀번호 바꾸기"). Grafana는 맥미니 안에서만 열려 있다 |
 | `loki_tls_key` | 바로 바꾼다([monitoring.md](monitoring.md)의 "인증서 바꾸기"). 맥미니의 컨테이너에서만 Loki와 Prometheus에 닿는다 |
@@ -76,6 +77,29 @@ openssl rand -base64 48 > ~/yakmeogeotgae/secrets/jwt_secret
 yak up -d --no-deps --force-recreate server
 ```
 기대 결과: 위의 확인과 같다.
+
+## kakao_admin_key
+1. 카카오디벨로퍼스에서 이 앱의 [앱] > [어드민 키]에 운영의 새 키를 만든다. 개발 서버의 키와 따로 만든다. 대표 키는 지우지 못하므로 대표 키로 정하지 않는다.
+
+   | 설정 | 값 |
+   |---|---|
+   | 사용 가능 API | "특정 API 사용 가능"에서 "카카오 로그인"만 고른다. 연결 해제가 여기에 들어 있고, 연결 해제만 따로 고르지는 못한다 |
+   | 호출 허용 IP 설정 | 등록하지 않는다. 등록하면 맥미니의 공인 IP가 바뀐 뒤의 연결 해제가 모두 실패한다 |
+
+2. 키를 붙여 넣고 Enter와 Ctrl-D를 누른다.
+   ```bash
+   cat > ~/yakmeogeotgae/secrets/kakao_admin_key
+   ```
+   확인:
+   ```bash
+   sed 's/.*/header = "Authorization: KakaoAK &"/' ~/yakmeogeotgae/secrets/kakao_admin_key | curl -s -o /dev/null -w '%{http_code}\n' -K - 'https://kapi.kakao.com/v1/user/ids?limit=1'
+   ```
+   기대 결과: `200`이 나온다. 다른 값이 나오면 키와 "사용 가능 API"가 1과 같은지 본다.
+3. 서버를 다시 만들고 위의 확인을 한다. 키가 비었거나 키에 공백이 있으면 서버가 뜨지 않는다. 틀린 키로는 서버가 뜨지만, 탈퇴할 때 카카오 연결을 해제하지 못한다.
+   ```bash
+   yak up -d --no-deps --force-recreate server
+   ```
+4. 카카오디벨로퍼스에서 운영의 옛 키를 지운다. 개발 서버의 키도 같은 화면에 있다.
 
 ## apple_private_key
 1. Apple 개발자 화면의 Certificates, Identifiers & Profiles > Keys에서 새 키를 만들고 `.p8` 파일을 받는다.
