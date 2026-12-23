@@ -20,7 +20,7 @@ Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 
 |---|---|---|
 | 서버가 답하지 않음 | 수집기가 운영 서버의 지표를 2분 동안 읽지 못했다 | `yak ps -a`와 `curl -s http://127.0.0.1:8080/actuator/health`를 본다. 서버가 `Up`이 아니면 `yak logs --tail 50 server db`로 원인을 보고 `yak up -d`로 켠다. `{"status":"UP"}`이 나오면 수집기가 멈춘 것이다([monitoring.md](monitoring.md)의 "지표가 들어오지 않을 때"). 수집을 되살린 뒤 멈춘 동안의 `ERROR`를 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 로그는 알리지 않는다 |
 | 서버의 오류 | 운영 서버가 `ERROR` 로그를 남겼다. API의 500과 스케줄 작업의 예외가 여기에 든다. 알림에 오류가 난 클래스와 그때까지 5분 동안의 건수가 있다 | Grafana에서 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 오류를 본다. 같은 클래스의 오류는 5분 안에 다시 나면 따로 알리지 않고, 다른 클래스에서 나면 다시 온다 |
-| 푸시 실패 | 푸시를 보내지 못했거나, 대기가 가득 차 알림 작업을 버렸다. 등록이 해제된 기기뿐인 실패는 알리지 않는다 | Grafana에서 `{env="prod", service="server"} \|~ "알림 발송 실패\|알림 작업 버림"`을 조회한다. `failures`에 FCM의 오류 코드와 건수가 있다 |
+| 푸시 실패 | 푸시를 보내지 못했거나, 대기가 가득 차 알림 작업을 버렸다. 등록이 해제된 기기뿐인 실패는 알리지 않는다 | Grafana에서 `{env="prod", service="server"} \|~ "알림 발송 실패\|알림 작업 버림"`을 조회한다. `failures`에 오류 코드와 건수가 있다. 코드마다 할 일은 "푸시의 오류 코드"에 있다 |
 | 알림 규칙을 확인하지 못함 | Grafana가 Loki를 조회하지 못했다. 그동안 "서버의 오류"와 "푸시 실패"를 알리지 못한다 | [monitoring.md](monitoring.md)의 "로그가 들어오지 않을 때"를 본다. 되살린 뒤 멈춘 동안의 `ERROR`를 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 로그는 알리지 않는다 |
 | 맥미니의 메모리가 모자람 | 맥미니의 메모리를 5분 동안 80% 넘게 썼다 | 화면 `서버`의 맥미니 칸에서 언제부터 늘었는지 본다. `docker stats --no-stream`으로 많이 쓰는 컨테이너를 본다 |
 | 맥미니의 CPU가 모자람 | 맥미니의 CPU를 5분 동안 80% 넘게 썼다 | "맥미니의 메모리가 모자람"과 같다 |
@@ -32,6 +32,20 @@ Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 
 | 오늘의 복용이 생기지 않음 | 0시 0분 10초에 도는 오늘의 복용 생성이 0시 5분까지 성공하지 않았다. 그날의 복용이 없다 | "서버의 오류"가 함께 왔으면 그 오류를 먼저 고친다. 0시 10분 뒤에 서버를 다시 만든다. 서버는 켜질 때 오늘의 복용을 만든다. 다시 만들면 켜질 때의 생성이 실패해도 해결의 알림이 온다. `yak logs --since 5m server \| grep DoseScheduler`에 `오늘의 복용 생성`이 나오는지 본다 |
 | 백업이 멈춤 | 운영 DB의 백업이 2시간 동안 성공하지 않았거나, 성공한 시각의 지표가 없다 | [backup.md](backup.md)의 "기록 보기"를 본다 |
 | UptimeRobot의 Down | 밖에서 부른 `https://api.<도메인>/actuator/health`의 응답에 `"status":"UP"`이 없다 | 채널에 Grafana의 알림도 왔으면 그 알림의 할 일을 한다. 오지 않았으면 맥미니의 전기나 인터넷이 끊긴 것이다. 맥미니에 닿으면 `yak ps -a`와 `yak logs --tail 20 tunnel nginx`를 본다 |
+
+### 푸시의 오류 코드
+FCM이 오류 코드를 주지 않은 실패에는 Firebase SDK가 붙인 코드가 로그에 남는다. 표에는 둘을 함께 적는다.
+
+| 오류 코드 | 뜻 | 할 일 |
+|---|---|---|
+| `UNREGISTERED` | 앱을 지웠거나 기기 토큰이 만료됐다 | 없다. 서버가 등록을 지웠다 |
+| `INVALID_ARGUMENT` | 기기 토큰의 형식이나 알림의 내용이 틀렸다 | 한 가족에서만 나면 앱이 FCM에서 받은 토큰을 그대로 등록하는지 본다. 여러 가족에서 나면 최근 배포가 알림의 내용을 바꿨는지 본다 |
+| `SENDER_ID_MISMATCH` | 앱과 서버가 다른 Firebase 프로젝트를 쓴다 | 앱의 Firebase 설정과 `firebase_credentials`의 `project_id`가 같은지 본다 |
+| `THIRD_PARTY_AUTH_ERROR` | Firebase에 등록한 APNs 인증 키가 틀렸거나 없다. iOS의 기기만 실패한다 | Firebase 콘솔에서 APNs 인증 키를 확인한다 |
+| `QUOTA_EXCEEDED` | FCM의 발송 한도를 넘었다 | Grafana에서 `{env="prod", service="server"} \|= "[NotificationSender]"`를 조회해 어느 가족에 몰렸는지 본다 |
+| `UNAVAILABLE`, `INTERNAL`, `DEADLINE_EXCEEDED` | FCM이 처리하지 못했거나, FCM에 연결하지 못했거나, 제한 시간 안에 답하지 않았다 | Firebase의 상태 페이지를 본다. 장애가 없으면 맥미니의 인터넷을 본다. 실패한 알림은 다시 보내지 않는다 |
+| `UNAUTHENTICATED`, `PERMISSION_DENIED` | FCM이 서버의 서비스 계정을 거절했다 | Google Cloud에서 서비스 계정의 권한과 FCM API의 사용 설정을 본다 |
+| `UNKNOWN` | FCM과의 연결이 끊겼거나, 서비스 계정의 키로 접속 토큰을 받지 못했다 | 모든 푸시가 실패하면 Google Cloud에서 서비스 계정의 키가 있는지 본다. 없으면 [secrets.md](secrets.md)의 "firebase_credentials"의 순서로 키를 바꾼다 |
 
 ## 시험하기
 운영 서버의 로그에 `ERROR` 한 줄을 적는다. 회원의 요청은 바뀌지 않는다.
