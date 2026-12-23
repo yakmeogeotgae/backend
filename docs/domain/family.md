@@ -30,7 +30,7 @@
 - 구성원 (`FamilyMember`): 가족의 엔티티
 
 #### 행위
-- 만들기 (`create`): 만든 회원이 구성원이자 가족장이 된다 (R-FAMILY-1, R-FAMILY-6)
+- 만들기 (`create`): 만든 회원이 구성원이자 가족장이 된다 (R-FAMILY-1, R-FAMILY-6, R-FAMILY-13)
 - 이름 변경 (`rename`) (R-FAMILY-6, R-FAMILY-8)
 - 탈퇴하는 구성원 빼기 (`leave`): 차단과 내보내짐 안내를 남기지 않는다. 가족장이 탈퇴하면 다른 구성원 중 한 명이 다음 가족장이 되고, 혼자인 가족은 삭제한다 (R-FAMILY-1, R-FAMILY-7, R-FAMILY-12)
 - 삭제 (`delete`): 구성원도 함께 삭제한다 (R-FAMILY-7, R-FAMILY-8, R-FAMILY-10, R-FAMILY-12)
@@ -44,6 +44,7 @@
 - R-FAMILY-8: 가족을 관리하는 일은 가족장만 한다 (FAM-9 가족장만 하는 일)
 - R-FAMILY-10: 내보내짐 안내는 내보내진 회원이 확인하거나 그 가족에 다시 참여하거나 탈퇴할 때까지 남는다. 차단을 풀거나 가족을 삭제해도 남는다 (NOTI-6 내보내진 사람 안내, 담당자 결정)
 - R-FAMILY-12: 삭제한 가족의 가족 이름, 구성원, 차단, 초대 코드, 반려동물, 약, 처방, 복용, 기록, 잔소리는 남지 않는다. 삭제 상태인 것도 남지 않고, 하나씩 삭제할 때의 제한(R-PET-5, R-MED-3, R-MED-10)은 따르지 않는다. 남은 내보내짐 안내가 있는 경우에는 그 안내와 가족 이름이 마지막 안내가 없어질 때까지 남는다 (FAM-16 가족 삭제, FAM-22 가족장의 탈퇴, NOTI-6 내보내진 사람 안내, 담당자 결정)
+- R-FAMILY-13: 회원 한 명이 속하는 가족은 정한 수 이하다 (FAM-3 여러 가족)
 
 ### 구성원 (`FamilyMember`, 가족의 엔티티)
 #### 속성
@@ -53,8 +54,8 @@
 - 내보내짐 안내 (`removalNoticePending`) (R-FAMILY-10)
 
 #### 행위
-- 참여 (`join`) (R-FAMILY-2, R-FAMILY-3)
-- 다시 참여 (`rejoin`) (R-FAMILY-2, R-FAMILY-3, R-FAMILY-10)
+- 참여 (`join`) (R-FAMILY-2, R-FAMILY-3, R-FAMILY-13)
+- 다시 참여 (`rejoin`) (R-FAMILY-2, R-FAMILY-3, R-FAMILY-10, R-FAMILY-13)
 - 내보내기 (`remove`): 차단하고 내보내짐 안내를 남긴다 (R-FAMILY-1, R-FAMILY-3, R-FAMILY-8, R-FAMILY-10)
 - 차단 해제 (`unban`) (R-FAMILY-3, R-FAMILY-8, R-FAMILY-10)
 - 내보내짐 안내 확인 (`confirmRemovalNotice`) (R-FAMILY-10, R-FAMILY-12)
