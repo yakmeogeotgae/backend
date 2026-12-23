@@ -22,6 +22,7 @@ public enum ErrorCode {
     DEFAULT_CONFLICT               (HttpStatus.CONFLICT, "요청이 현재 상태와 충돌합니다.", LogLevel.INFO),
     DEFAULT_UNSUPPORTED_MEDIA_TYPE (HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 본문 형식입니다.", LogLevel.INFO),
     DEFAULT_INTERNAL_ERROR         (HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", LogLevel.ERROR),
+    DEFAULT_TEMPORARILY_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.", LogLevel.ERROR),
 
     AUTH_PROVIDER_UNAVAILABLE      (HttpStatus.SERVICE_UNAVAILABLE, "소셜 로그인을 잠시 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.", LogLevel.WARN),
 
