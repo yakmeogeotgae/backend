@@ -21,6 +21,7 @@
 | 차단하면 안 되는 IP가 403을 받는다 | [block.md](runbook/block.md) | "풀기" |
 | 공격하는 IP를 막는다 | [block.md](runbook/block.md) | "손으로 차단하기" |
 | 서버의 오류나 요청을 찾는다 | [monitoring.md](runbook/monitoring.md) | "노트북에서 접속하기", "추적 id로 찾기" |
+| 알림이 안 왔다는 문의를 받았다 | [monitoring.md](runbook/monitoring.md) | "알림이 안 왔다는 문의를 받았을 때" |
 | Grafana에 로그나 지표가 없다 | [monitoring.md](runbook/monitoring.md) | "로그가 들어오지 않을 때", "지표가 들어오지 않을 때" |
 | 오래된 앱에 업데이트를 요구하거나 약관 변경을 알린다 | [secrets.md](runbook/secrets.md) | "앱 안내" |
 | 운영의 비밀 값을 바꾼다 | [secrets.md](runbook/secrets.md) | "DB 비밀번호 셋", "카카오와 Apple의 ID", "jwt_secret", "apple_private_key", "firebase_credentials", "tunnel_token" |

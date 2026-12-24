@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.notification;
 
 import com.yakmeogeotgae.notification.domain.Notification;
+import com.yakmeogeotgae.notification.dto.result.PushResult;
 import com.yakmeogeotgae.notification.implement.PushClient;
 import java.util.List;
 import java.util.Set;
@@ -17,6 +18,7 @@ public final class FakePushClient implements PushClient {
 
     private final List<Push> pushes = new CopyOnWriteArrayList<>();
     private final Set<String> unusableTokens = ConcurrentHashMap.newKeySet();
+    private final Set<String> rejectedTokens = ConcurrentHashMap.newKeySet();
     private final Set<String> failingTokens = ConcurrentHashMap.newKeySet();
     private volatile CountDownLatch response = new CountDownLatch(0);
     private volatile boolean failing;
@@ -24,6 +26,11 @@ public final class FakePushClient implements PushClient {
     /** FCM이 더는 쓸 수 없다고 답하게 한다. */
     public void expire(String fcmToken) {
         unusableTokens.add(fcmToken);
+    }
+
+    /** FCM이 등록 해제가 아닌 오류로 답하게 한다. */
+    public void reject(String fcmToken) {
+        rejectedTokens.add(fcmToken);
     }
 
     public void fail() {
@@ -53,21 +60,28 @@ public final class FakePushClient implements PushClient {
         respond();
         pushes.clear();
         unusableTokens.clear();
+        rejectedTokens.clear();
         failingTokens.clear();
         failing = false;
     }
 
     @Override
-    public List<String> send(Notification notification, List<String> fcmTokens) {
+    public PushResult send(Notification notification, List<String> fcmTokens) {
         awaitResponse();
         if (failing || fcmTokens.stream().anyMatch(failingTokens::contains)) {
             throw new IllegalStateException("FCM을 쓸 수 없다");
         }
         pushes.add(new Push(notification, List.copyOf(fcmTokens)));
 
-        return fcmTokens.stream()
+        List<String> expiredTokens = fcmTokens.stream()
             .filter(unusableTokens::contains)
             .toList();
+
+        long rejectedCount = fcmTokens.stream()
+            .filter(rejectedTokens::contains)
+            .count();
+
+        return PushResult.of(fcmTokens.size() - expiredTokens.size() - (int) rejectedCount, expiredTokens);
     }
 
     /** 부른 쪽이 기다려도 테스트가 멈추지 않게 10초 뒤에는 답한다. */

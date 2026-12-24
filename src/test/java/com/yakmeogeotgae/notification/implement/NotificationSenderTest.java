@@ -16,8 +16,12 @@ import com.yakmeogeotgae.shared.IntegrationTest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 @IntegrationTest
+@ExtendWith(OutputCaptureExtension.class)
 @RequiredArgsConstructor
 class NotificationSenderTest {
 
@@ -48,28 +52,61 @@ class NotificationSenderTest {
         });
     }
 
-    @Covers("194:AC-9")
     @Test
-    void 받을_기기가_하나도_없으면_FCM을_부르지_않는다() {
+    void 받을_기기가_하나도_없으면_FCM을_부르지_않고_기기가_0인_결과_로그를_남긴다(CapturedOutput output) {
         var motherId = signUp();
 
         notificationSender.send(List.of(motherId), NOTIFICATION);
 
         assertThat(pushClient.pushes()).isEmpty();
+        assertThat(resultLogsOf(output)).singleElement()
+            .asString()
+            .endsWith(
+                "[NotificationSender] 알림 발송 - type=DOSE_GIVEN, familyId=3, tokens=0, successes=0, deleted=0"
+            );
     }
 
-    @Covers({"194:AC-12", "194:AC-13", "R-NOTI-11"})
     @Test
-    void FCM이_더는_쓸_수_없다고_답한_기기_토큰의_등록만_지운다() {
+    void FCM이_더는_쓸_수_없다고_답한_기기_토큰의_등록만_지우고_결과를_기기_토큰과_이름_없이_로그에_남긴다(CapturedOutput output) {
         var motherId = signUp();
+        var fatherId = signUp();
         registerDevice(motherId, "old-phone");
         registerDevice(motherId, "new-phone");
+        registerDevice(fatherId, "father-phone");
         pushClient.expire("old-phone");
+
+        notificationSender.send(List.of(motherId, fatherId), NOTIFICATION);
+
+        assertThat(deviceTokenRepository.findAll()).extracting(DeviceToken::getFcmToken)
+            .containsExactlyInAnyOrder("new-phone", "father-phone");
+        assertThat(resultLogsOf(output)).singleElement()
+            .asString()
+            .endsWith(
+                "[NotificationSender] 알림 발송 - type=DOSE_GIVEN, familyId=3, tokens=3, successes=2, deleted=1"
+            );
+        assertThat(output)
+            .doesNotContain("old-phone", "new-phone", "father-phone", "우리 가족", "누나", "콩이", "넥스가드");
+    }
+
+    @Test
+    void FCM이_다른_오류로_답한_기기는_결과_로그의_보낸_기기에만_센다(CapturedOutput output) {
+        var motherId = signUp();
+        registerDevice(motherId, "failed-phone");
+        registerDevice(motherId, "new-phone");
+        pushClient.reject("failed-phone");
 
         notificationSender.send(List.of(motherId), NOTIFICATION);
 
-        assertThat(deviceTokenRepository.findAll()).extracting(DeviceToken::getFcmToken)
-            .containsExactly("new-phone");
+        assertThat(resultLogsOf(output)).singleElement()
+            .asString()
+            .endsWith("tokens=2, successes=1, deleted=0");
+    }
+
+    private static List<String> resultLogsOf(CapturedOutput output) {
+        return output.getOut()
+            .lines()
+            .filter(line -> line.contains("[NotificationSender]"))
+            .toList();
     }
 
     private Long signUp() {
