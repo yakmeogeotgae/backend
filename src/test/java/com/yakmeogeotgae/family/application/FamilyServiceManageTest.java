@@ -26,6 +26,7 @@ import com.yakmeogeotgae.notification.infrastructure.NudgeRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.DatabaseCleaner;
 import com.yakmeogeotgae.shared.IntegrationTest;
 import com.yakmeogeotgae.shared.entity.EntityStatus;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -34,9 +35,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,6 +45,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @IntegrationTest
 @RequiredArgsConstructor
 class FamilyServiceManageTest {
+
+    /** 가족에 딸린 테이블은 여기에 더하지 않고, 지우는 코드와 {@link #saveRecords}의 행을 더한다. */
+    private static final Set<String> TABLES_OUTSIDE_FAMILY = Set.of(
+        "member",
+        "social_account",
+        "refresh_token",
+        "device_token",
+        "invite_attempt_limit",
+        "invite_attempt_failure"
+    );
 
     private final FamilyManager familyManager;
     private final FamilyService familyService;
@@ -70,7 +81,7 @@ class FamilyServiceManageTest {
         saveRecords(otherFamilyId, leaderId, bannedId, EntityStatus.ACTIVE);
         saveRecords(otherFamilyId, leaderId, bannedId, EntityStatus.DELETED);
         var rowsOfOtherFamily = findRows();
-        assertThat(rowsOfOtherFamily.values()).noneMatch(List::isEmpty);
+        assertThat(rowsOfOtherFamily).allSatisfy((table, rows) -> assertThat(rows).as(table).isNotEmpty());
         var familyId = createFamilyWithBanned(leaderId, bannedId);
         saveRecords(familyId, leaderId, bannedId, EntityStatus.ACTIVE);
         saveRecords(familyId, leaderId, bannedId, EntityStatus.DELETED);
@@ -142,19 +153,9 @@ class FamilyServiceManageTest {
     }
 
     private Map<String, List<Map<String, Object>>> findRows() {
-        return Stream.of(
-            "family",
-            "family_member",
-            "invite_code",
-            "pet",
-            "medicine",
-            "prescription",
-            "prescription_dose_time",
-            "dose",
-            "dose_record",
-            "nudge",
-            "nudge_receiver"
-        )
+        return DatabaseCleaner.findTables(jdbcTemplate)
+            .stream()
+            .filter(table -> !TABLES_OUTSIDE_FAMILY.contains(table))
             .collect(
                 Collectors.toMap(
                     Function.identity(),
