@@ -535,7 +535,7 @@
             "uid": "prometheus"
           },
           "expr": "executor_queued_tasks{env=\"$env\", name=\"notificationExecutor\"}",
-          "legendFormat": "대기",
+          "legendFormat": "완료 알림과 잔소리 대기",
           "refId": "A",
           "range": true
         },
@@ -545,8 +545,28 @@
             "uid": "prometheus"
           },
           "expr": "executor_active_threads{env=\"$env\", name=\"notificationExecutor\"}",
-          "legendFormat": "보내는 중",
+          "legendFormat": "완료 알림과 잔소리 보내는 중",
           "refId": "B",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "executor_queued_tasks{env=\"$env\", name=\"doseReminderExecutor\"}",
+          "legendFormat": "미복용 알림 대기",
+          "refId": "C",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "executor_active_threads{env=\"$env\", name=\"doseReminderExecutor\"}",
+          "legendFormat": "미복용 알림 보내는 중",
+          "refId": "D",
           "range": true
         }
       ],

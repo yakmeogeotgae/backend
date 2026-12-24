@@ -27,8 +27,8 @@ services:
     image: ${SERVER_IMAGE:?}
     restart: unless-stopped
     logging: *collected-logging
-    # 앱이 남은 요청(30초)과 비동기 작업(실행기 둘이 10초씩)을 기다리는 시간보다 길게 둔다.
-    stop_grace_period: 60s
+    # 앱이 남은 요청(30초)과 비동기 작업(실행기 셋이 10초씩)을 기다리는 시간보다 길게 둔다.
+    stop_grace_period: 70s
     mem_limit: 2g
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]

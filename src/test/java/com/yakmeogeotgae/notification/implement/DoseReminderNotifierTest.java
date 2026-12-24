@@ -31,11 +31,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 @IntegrationTest
 @ExtendWith(OutputCaptureExtension.class)
@@ -49,6 +52,7 @@ class DoseReminderNotifierTest {
     private final FamilyMemberManager familyMemberManager;
     private final FakePushClient pushClient;
     private final AsyncTasks asyncTasks;
+    private final ThreadPoolTaskExecutor doseReminderExecutor;
     private final DoseRepository doseRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final MedicineRepository medicineRepository;
@@ -159,6 +163,33 @@ class DoseReminderNotifierTest {
             .singleElement(STRING)
             .contains("ERROR", "DoseReminderSender", "args=[" + familyId + ",", "doseId=" + failedId)
             .doesNotContain("콩이", "넥스가드");
+    }
+
+    @Test
+    void 대기열이_가득_차면_확인은_보내기를_기다리지_않고_끝나고_알림은_버려지고_로그를_남긴다(CapturedOutput output) throws Exception {
+        var familyId = createFamily(signUp("누나", "sister-phone"), "우리 가족");
+        var eight = DATE.atTime(8, 0);
+        saveDose(savePet(familyId, "콩이"), saveMedicine(familyId, "넥스가드"), eight);
+        var release = new CountDownLatch(1);
+        var running = new CountDownLatch(10);
+        for (int i = 0; i < 10; i++) {
+            doseReminderExecutor.submit(() -> {
+                running.countDown();
+                return release.await(10, TimeUnit.SECONDS);
+            });
+        }
+        running.await(10, TimeUnit.SECONDS);
+        for (int i = 0; i < 1000; i++) {
+            doseReminderExecutor.submit(() -> release.await(10, TimeUnit.SECONDS));
+        }
+
+        doseReminderNotifier.notifyReminders(eight);
+
+        asyncTasks.forgetDiscarded();
+        release.countDown();
+        asyncTasks.awaitAll();
+        assertThat(pushClient.pushes()).isEmpty();
+        assertThat(output).containsOnlyOnce("알림 작업 버림");
     }
 
     private static List<String> sorted(List<String> fcmTokens) {
