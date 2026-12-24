@@ -56,6 +56,22 @@ class AsyncConfig implements AsyncConfigurer {
         return executor;
     }
 
+    /** 가득 차면 버린다. 맡긴 스레드가 실행하면 하나뿐인 스케줄러의 스레드가 FCM의 응답을 기다려, 다음 분의 확인과 다른 스케줄 작업이 밀린다. */
+    @Bean
+    ThreadPoolTaskExecutor doseReminderExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setThreadNamePrefix("dose-reminder-");
+        executor.setCorePoolSize(10);
+        executor.setMaxPoolSize(10);
+        executor.setQueueCapacity(1000);
+        executor.setWaitForTasksToCompleteOnShutdown(true); // 서버를 끌 때 실행 중이거나 대기 중인 작업을 버리지 않고 마저 실행한다
+        executor.setAwaitTerminationSeconds(10); // 그 작업을 최대 10초까지 기다린다. 넘으면 기다리지 않고 종료를 이어 간다
+        executor.setTaskDecorator(mdcTaskDecorator);
+        executor.setRejectedExecutionHandler(AsyncConfig::discard);
+
+        return executor;
+    }
+
     @Override
     public Executor getAsyncExecutor() {
         return applicationTaskExecutor();

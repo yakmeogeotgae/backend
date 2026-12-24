@@ -1,6 +1,6 @@
 package com.yakmeogeotgae.notification.presentation;
 
-import com.yakmeogeotgae.notification.implement.DoseReminderNotifier;
+import com.yakmeogeotgae.notification.implement.DoseReminderTracker;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,11 +12,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class DoseReminderScheduler {
 
-    private final DoseReminderNotifier doseReminderNotifier;
+    private final DoseReminderTracker doseReminderTracker;
 
     @Scheduled(cron = "20 * * * * *") // 오늘의 복용은 0시 0분 10초에 생긴다. 그보다 일찍 실행되면 0시의 복용을 찾지 못한다.
     void notifyReminders() {
-        int count = doseReminderNotifier.notifyReminders(LocalDateTime.now());
+        int count = doseReminderTracker.notifyUnchecked(LocalDateTime.now());
 
         // 1분마다 실행해, 보낼 것이 없을 때도 남기면 하루에 1440줄이 쌓인다.
         if (count > 0) {
