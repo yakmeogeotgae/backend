@@ -22,12 +22,14 @@
 | 공격하는 IP를 막는다 | [block.md](runbook/block.md) | "손으로 차단하기" |
 | 서버의 오류나 요청을 찾는다 | [monitoring.md](runbook/monitoring.md) | "노트북에서 접속하기", "추적 id로 찾기" |
 | Grafana에 로그나 지표가 없다 | [monitoring.md](runbook/monitoring.md) | "로그가 들어오지 않을 때", "지표가 들어오지 않을 때" |
+| 오래된 앱에 업데이트를 요구하거나 약관 변경을 알린다 | [secrets.md](runbook/secrets.md) | "앱 안내" |
 | 운영의 비밀 값을 바꾼다 | [secrets.md](runbook/secrets.md) | "DB 비밀번호 셋", "카카오와 Apple의 ID", "jwt_secret", "apple_private_key", "firebase_credentials", "tunnel_token" |
 | Grafana의 비밀번호나 수집기의 인증서를 바꾼다 | [monitoring.md](runbook/monitoring.md) | "비밀번호 바꾸기", "인증서 바꾸기" |
 | 운영 장애 채널의 웹훅 주소를 바꾼다 | [alerts.md](runbook/alerts.md) | "웹훅 주소 바꾸기" |
 | IP 차단의 API 키를 바꾼다 | [block.md](runbook/block.md) | "API 키 바꾸기" |
 | 백업의 R2 키나 암호화 키를 바꾼다 | [backup.md](runbook/backup.md) | "R2 키 바꾸기", "암호화 키 바꾸기" |
 | 개발 서버의 비밀 값을 바꾼다 | [dev-server.md](runbook/dev-server.md) | "비밀 값 바꾸기" |
+| 개발 서버의 최소 버전이나 약관이 바뀌는 날을 바꾼다 | [dev-server.md](runbook/dev-server.md) | "앱 안내" |
 | 개발 서버에 배포하거나 되돌린다 | [dev-server.md](runbook/dev-server.md) | "손으로 배포하기", "버전을 지정해 되돌리기" |
 | 개발 서버의 DB를 비운다 | [dev-server.md](runbook/dev-server.md) | "DB 비우기" |
 

@@ -164,6 +164,21 @@ yakdev up -d --no-deps --force-recreate server
 ```
 기대 결과: 모두 실제 값이면 `grep`의 출력이 없다. 서버는 위의 확인과 같다.
 
+### 앱 안내
+운영과 다른 값을 둬도 된다. 값과 올리기 전에 볼 것은 [secrets.md](secrets.md)의 "앱 안내"에 있는 표와 같다. `~/yakmeogeotgae/dev/env`를 고친 뒤 형식을 본다.
+```bash
+grep -E '^((IOS|ANDROID)_MINIMUM_VERSION=([0-9]+(\.[0-9]+)*)?|TERMS_CHANGES_ON=([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))?)$' ~/yakmeogeotgae/dev/env
+```
+기대 결과: 고친 줄이 모두 나온다. 나오지 않은 줄은 형식이 틀렸다.
+```bash
+yakdev up -d --no-deps --force-recreate server
+```
+위의 확인을 한 뒤 값을 본다.
+```bash
+curl -s http://127.0.0.1:8081/api/v1/app-notice
+```
+기대 결과: 적은 값이 `data`에 있고, 비운 값의 필드는 없다.
+
 ### jwt_secret
 개발 서버의 모든 회원이 로그아웃되고, 다시 로그인해야 한다.
 ```bash
