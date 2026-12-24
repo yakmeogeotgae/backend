@@ -35,6 +35,7 @@ public abstract class FamilyMemberControllerDocs {
         - `code`가 그 가족의 쓸 수 있는 코드가 아니면 DEFAULT_NOT_FOUND(404)다. 만료됐거나 다시 발급하기 전의 코드, 다른 가족의 코드가 그렇다.
         - 가족이 없거나 삭제됐으면 DEFAULT_NOT_FOUND(404)다.
         - 요청한 회원이 그 가족에서 차단됐으면 FAMILY_BANNED(403)다.
+        - 요청한 회원이 이미 다른 가족 5개에 속해 있으면 FAMILY_LIMIT_REACHED(409)이고, 구성원이 되지 않는다. 만든 가족과 참여한 가족을 함께 센다.
         - `code`가 없거나 `null`이면 DEFAULT_VALIDATION_FAILED(400)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)

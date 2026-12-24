@@ -39,6 +39,8 @@ public interface FamilyMemberRepository extends JpaRepository<FamilyMember, Long
 
     List<FamilyMember> findAllByMemberIdAndRemovalNoticePending(Long memberId, boolean removalNoticePending);
 
+    long countByMemberIdAndStatus(Long memberId, EntityStatus status);
+
     boolean existsByFamilyId(Long familyId);
 
     @Query("""
