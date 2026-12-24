@@ -10,7 +10,7 @@ public record DeviceTokenRegisterRequest(
     String refreshToken,
 
     @NotBlank(message = "deviceToken은 필수입니다.")
-    @Schema(description = "FCM에서 받은 기기 토큰", example = "fMEQ8Rk2T0yX:APA91bH...")
+    @Schema(description = "FCM에서 받은 기기 토큰. 500자 이하다", example = "fMEQ8Rk2T0yX:APA91bH...")
     String deviceToken
 ) {
 

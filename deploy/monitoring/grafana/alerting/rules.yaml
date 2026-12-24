@@ -37,7 +37,36 @@ groups:
         annotations:
           summary: 운영 서버가 2분 동안 답하지 않습니다. 수집기가 멈춰 서버의 상태를 모르는 것일 수도 있습니다.
 
-      # 로그의 규칙. 5분 안에 걸리는 로그가 없으면 정상으로 돌아가고, 해결을 알리지 않는다(notify_resolved).
+      # 켜진 지 5분이 안 된 서버다. 2분 안에 다시 떠 "서버가 답하지 않음"이 오지 않은 것도 안다. 배포로 켜진 것과 가르지 않는다(담당자 결정).
+      # 5분이 지나면 정상으로 돌아가고, 해결을 알리지 않는다(notify_resolved).
+      - uid: server-restarted
+        title: 서버가 다시 시작함
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: time() - process_start_time_seconds{job="server", env="prod"}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: lt, params: [300]}
+        noDataState: OK
+        execErrState: KeepLast
+        for: 0s
+        labels:
+          notify_resolved: "false"
+        annotations:
+          summary: 운영 서버가 켜졌습니다. 배포한 것이 아니면 서버가 죽었다가 다시 뜬 것입니다.
+
+      # 로그의 규칙. 조회하는 기간 안에 걸리는 로그가 없으면 정상으로 돌아가고, 해결을 알리지 않는다(notify_resolved).
       # Loki를 조회하지 못하면 "알림 규칙을 확인하지 못함"으로 알린다(execErrState: Error).
       - uid: server-error
         title: 서버의 오류
@@ -104,6 +133,68 @@ groups:
           notify_resolved: "false"
         annotations:
           summary: 운영 서버가 푸시를 보내지 못했거나, 대기가 가득 차 알림 작업을 버렸습니다.
+
+      - uid: social-login-failure
+        title: 소셜 로그인이 실패함
+        condition: C
+        data:
+          - refId: A
+            queryType: instant
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              # 카카오나 Apple이 답하지 않거나 오류로 답한 것이다. 토큰이 틀린 거절은 다른 코드라 세지 않는다.
+              # 어느 제공자인지는 메시지에 없어, 같은 로그의 스택 트레이스에 있는 클래스의 이름에서 꺼낸다.
+              expr: |-
+                sum by (provider) (count_over_time({env="prod", service="server"}
+                  |= `예외 응답 - code=AUTH_PROVIDER_UNAVAILABLE`
+                  | regexp `\.auth\.external\.(?P<provider>[A-Za-z]+)Client\.`
+                  [10m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [2]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          notify_resolved: "false"
+        annotations:
+          summary: '{{ if eq $labels.provider "Kakao" }}카카오{{ else }}{{ $labels.provider }}{{ end }} 로그인이 10분 동안 {{ printf "%.0f" $values.A.Value }}건 실패했습니다.'
+
+      # 회원이 없는 시각에도 UptimeRobot이 5분마다 불러 접속 로그가 남는다. 로그가 없으면 위의 로그의 규칙이 모두 정상으로 보인다.
+      # 로그가 하나도 없으면 Loki는 0이 아니라 빈 결과를 내, 데이터가 없는 것을 알린다. 로그가 다시 들어오면 해결을 알린다.
+      - uid: log-stalled
+        title: 로그 수집이 멈춤
+        condition: C
+        data:
+          - refId: A
+            queryType: instant
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: sum(count_over_time({env="prod", service="nginx"} [15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: lt, params: [1]}
+        noDataState: Alerting
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: 운영 nginx의 접속 로그가 15분 동안 들어오지 않았습니다. 로그 수집이 멈췄거나 요청이 nginx에 오지 않는 것입니다.
 
       # 맥미니와 컨테이너의 규칙. 값은 맥미니의 스크립트(../../host-metrics.sh)가 1분마다 적는다. 맥미니의 지표에는 env가 없다.
       # 메모리, CPU, 컨테이너는 알림을 따로 보낸다(담당자 결정).

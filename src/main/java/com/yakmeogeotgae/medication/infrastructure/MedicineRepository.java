@@ -31,6 +31,8 @@ public interface MedicineRepository extends JpaRepository<Medicine, Long> {
 
     List<Medicine> findAllByFamilyIdAndStatus(Long familyId, EntityStatus status);
 
+    long countByFamilyIdAndStatus(Long familyId, EntityStatus status);
+
     @Modifying
     @Query("""
         DELETE FROM Medicine medicine

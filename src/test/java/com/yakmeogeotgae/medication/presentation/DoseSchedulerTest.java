@@ -22,13 +22,18 @@ import com.yakmeogeotgae.shared.IntegrationTest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 @IntegrationTest
 @ExtendWith(OutputCaptureExtension.class)
@@ -68,15 +73,24 @@ class DoseSchedulerTest {
             );
     }
 
-    @Test
-    void 가족_삭제와_서로를_기다리다_끊기면_바로_한_번_다시_실행한다() {
+    @ParameterizedTest
+    @MethodSource("databaseFailures")
+    void DB를_기다리다_실패하면_바로_한_번_다시_실행한다(RuntimeException failure) {
         var doseManager = mock(DoseManager.class);
-        when(doseManager.scheduleToday()).thenThrow(new CannotAcquireLockException("교착"))
+        when(doseManager.scheduleToday()).thenThrow(failure)
             .thenReturn(2);
 
         new DoseScheduler(doseManager).scheduleToday();
 
         verify(doseManager, times(2)).scheduleToday();
+    }
+
+    private static Stream<RuntimeException> databaseFailures() {
+        return Stream.of(
+            new CannotAcquireLockException("잠금"),
+            new QueryTimeoutException("쿼리"),
+            new CannotCreateTransactionException("연결")
+        );
     }
 
 }

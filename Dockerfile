@@ -8,4 +8,5 @@ COPY build/libs/*.jar app.jar
 USER 10001:10001
 EXPOSE 8080
 # 힙의 최대는 컨테이너 메모리 상한의 75%다. exec 형식이라 종료 신호가 Java에 전달된다.
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+# 힙이 모자라면 서버가 끝나고 Docker가 다시 띄운다. 끝나지 않으면 일부 스레드만 죽은 채로 요청을 받는다.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]

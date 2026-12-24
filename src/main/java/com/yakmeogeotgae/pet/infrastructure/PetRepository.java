@@ -22,6 +22,8 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
 
     List<Pet> findAllByFamilyIdAndStatusAndLifeStatus(Long familyId, EntityStatus status, PetLifeStatus lifeStatus);
 
+    long countByFamilyIdAndStatusAndLifeStatus(Long familyId, EntityStatus status, PetLifeStatus lifeStatus);
+
     @Query("""
         SELECT COUNT(pet) > 0 FROM Pet pet
         WHERE pet.familyId = :familyId
