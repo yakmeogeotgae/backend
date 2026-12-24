@@ -26,7 +26,6 @@ public class DeviceToken extends BaseEntity {
     private String fcmToken;
 
     public static DeviceToken register(Long refreshTokenId, String fcmToken) {
-        requireNonNull(fcmToken, "fcmToken");
         validateFcmToken(fcmToken);
 
         DeviceToken deviceToken = new DeviceToken();
@@ -38,6 +37,7 @@ public class DeviceToken extends BaseEntity {
     }
 
     private static void validateFcmToken(String fcmToken) {
+        requireNonNull(fcmToken, "fcmToken");
         if (fcmToken.codePointCount(0, fcmToken.length()) > FCM_TOKEN_MAX_LENGTH) {
             throw CustomException.validation("deviceToken", "기기 토큰은 500자 이하여야 합니다.");
         }
