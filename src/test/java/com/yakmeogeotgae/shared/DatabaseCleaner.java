@@ -22,20 +22,24 @@ public class DatabaseCleaner implements BeforeEachCallback {
     /** JUnit 확장이 닿지 않는, 테스트가 직접 띄운 앱의 DB를 비울 때 쓴다. */
     public static void clean(DataSource dataSource) throws SQLException {
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
-        // Flyway의 이력은 스키마의 일부라 남긴다.
-        List<String> tables = jdbcTemplate.queryForList(
-            """
-                SELECT table_name FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'flyway_schema_history'
-                """,
-            String.class
-        );
+        List<String> tables = findTables(jdbcTemplate);
 
         if (isH2(dataSource)) {
             truncateOnH2(jdbcTemplate, tables);
             return;
         }
         jdbcTemplate.execute("TRUNCATE TABLE " + String.join(", ", tables) + " RESTART IDENTITY CASCADE");
+    }
+
+    /** Flyway의 이력은 스키마의 일부라 뺀다. */
+    public static List<String> findTables(JdbcTemplate jdbcTemplate) {
+        return jdbcTemplate.queryForList(
+            """
+                SELECT table_name FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'flyway_schema_history'
+                """,
+            String.class
+        );
     }
 
     private static boolean isH2(DataSource dataSource) throws SQLException {

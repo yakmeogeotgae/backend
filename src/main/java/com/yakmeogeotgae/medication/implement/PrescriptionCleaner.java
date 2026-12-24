@@ -1,9 +1,7 @@
 package com.yakmeogeotgae.medication.implement;
 
 import com.yakmeogeotgae.medication.domain.Prescription;
-import com.yakmeogeotgae.medication.domain.PrescriptionDoseTime;
 import com.yakmeogeotgae.medication.domain.PrescriptionProgressStatus;
-import com.yakmeogeotgae.medication.infrastructure.PrescriptionDoseTimeRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.pet.domain.PetDeleted;
 import com.yakmeogeotgae.pet.domain.PetSentToStar;
@@ -23,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PrescriptionCleaner {
 
     private final PrescriptionRepository prescriptionRepository;
-    private final PrescriptionDoseTimeRepository prescriptionDoseTimeRepository;
+    private final PrescriptionManager prescriptionManager;
     private final DoseRecordReader doseRecordReader;
     private final DoseManager doseManager;
 
@@ -72,15 +70,7 @@ public class PrescriptionCleaner {
             .toList();
         validateNoRecords(prescriptionIds);
 
-        List<PrescriptionDoseTime> doseTimes = prescriptionDoseTimeRepository.findAllByPrescriptionIdInAndStatus(
-            prescriptionIds,
-            EntityStatus.ACTIVE
-        );
-        LocalDateTime now = LocalDateTime.now();
-
-        prescriptions.forEach(prescription -> prescription.delete(now));
-        doseTimes.forEach(doseTime -> doseTime.delete(now));
-        doseManager.deleteAll(prescriptionIds, now);
+        prescriptionManager.deleteAll(prescriptions, false, LocalDateTime.now());
     }
 
     private void validateNoRecords(List<Long> prescriptionIds) {
