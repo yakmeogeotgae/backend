@@ -89,13 +89,21 @@ public class PrescriptionManager {
     public void delete(Long petId, Long prescriptionId) {
         Prescription prescription = prescriptionReader.findInPet(petId, prescriptionId);
         boolean recorded = doseRecordReader.existsByPrescriptions(List.of(prescription.getId()));
-        LocalDateTime now = LocalDateTime.now();
 
-        prescription.delete(recorded, now);
-        prescriptionDoseTimeRepository
-            .findAllByPrescriptionIdAndStatus(prescription.getId(), EntityStatus.ACTIVE)
+        deleteAll(List.of(prescription), recorded, LocalDateTime.now());
+    }
+
+    /** 처방의 삭제와 반려동물의 삭제가 함께 쓴다. 처방에 딸린 테이블을 더하면 여기에서 함께 삭제한다. */
+    @Transactional
+    public void deleteAll(List<Prescription> prescriptions, boolean recorded, LocalDateTime now) {
+        List<Long> prescriptionIds = prescriptions.stream()
+            .map(Prescription::getId)
+            .toList();
+
+        prescriptions.forEach(prescription -> prescription.delete(recorded, now));
+        prescriptionDoseTimeRepository.findAllByPrescriptionIdInAndStatus(prescriptionIds, EntityStatus.ACTIVE)
             .forEach(doseTime -> doseTime.delete(now));
-        doseManager.deleteAll(List.of(prescription.getId()), now);
+        doseManager.deleteAll(prescriptionIds, now);
     }
 
     @Transactional
