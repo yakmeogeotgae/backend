@@ -69,6 +69,27 @@ class FamilyManagerTest {
         assertThat(familyRepository.count()).isZero();
     }
 
+    @Test
+    void 속한_가족이_5개인_회원이_가족을_만들면_거절하고_4개이면_만든다() {
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        for (int i = 0; i < 2; i++) {
+            FamilyFixture.createFamily(familyManager, memberId);
+            var joinedId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+            FamilyMemberRows.insert(jdbcTemplate, joinedId, memberId);
+        }
+        var otherLeaderId = MemberFixture.saveMember(memberRepository).getId();
+        var removedFamilyId = FamilyFixture.createFamily(familyManager, otherLeaderId).getId();
+        FamilyMemberRows.insert(jdbcTemplate, removedFamilyId, memberId);
+        familyMemberManager.remove(removedFamilyId, otherLeaderId, memberId);
+
+        var fifthId = familyManager.create(memberId, "다섯째 가족").getId();
+
+        assertRejected(() -> familyManager.create(memberId, "여섯째 가족"), ErrorCode.FAMILY_LIMIT_REACHED);
+        assertThat(familyRepository.findAll()).hasSize(6)
+            .extracting(Family::getId)
+            .contains(fifthId);
+    }
+
     @Covers("64:AC-1")
     @Test
     void 가족_이름을_바꾸면_정리한_새_이름이_남는다() {

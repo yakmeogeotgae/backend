@@ -3,6 +3,7 @@ package com.yakmeogeotgae.medication.domain;
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.error.ErrorCode;
@@ -12,6 +13,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -36,6 +38,13 @@ class PrescriptionTest {
         var duplicated = new DoseTime(LocalTime.of(8, 0), new BigDecimal("0.5"));
 
         assertRejectedField(() -> prescribeWith(List.of(EIGHT_ONE, duplicated), TODAY, null), "doseTimes");
+    }
+
+    @Test
+    void 복용_시각이_11개이면_거절하고_10개이면_받는다() {
+        assertRejectedField(() -> prescribeWith(doseTimesOf(11), TODAY, null), "doseTimes");
+
+        assertThatCode(() -> prescribeWith(doseTimesOf(10), TODAY, null)).doesNotThrowAnyException();
     }
 
     @Test
@@ -243,6 +252,12 @@ class PrescriptionTest {
         prescription.delete(false, TODAY.atTime(9, 0));
 
         assertThat(prescription.isDeleted()).isTrue();
+    }
+
+    private List<DoseTime> doseTimesOf(int count) {
+        return IntStream.range(0, count)
+            .mapToObj(hour -> new DoseTime(LocalTime.of(hour, 0), BigDecimal.ONE))
+            .toList();
     }
 
     private Prescription endedWithEndDate(LocalDate endDate) {

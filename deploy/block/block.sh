@@ -1,5 +1,5 @@
 #!/bin/sh
-# 맥미니: 운영과 개발 서버의 접속 로그에서 악성으로 보이는 IP를 찾아 Cloudflare의 차단 목록에 넣는다.
+# 맥미니: 운영과 개발 서버의 접속 로그에서 악성으로 보이는 IP를 찾아 Cloudflare의 차단 목록에 넣고, Discord의 배포·개발 채널로 알린다.
 # launchd(yakmeogeotgae-block.plist)가 1분마다 실행한다. 사용법은 ../runbook/block.md에 있다.
 # 저장소 폴더는 배포할 때 바뀌어, 이 파일을 ~/.local/bin/yak-block으로 복사해 실행한다.
 set -eu
@@ -8,6 +8,10 @@ PATH="$HOME/.orbstack/bin:$PATH"
 
 base="$HOME/yakmeogeotgae/block"
 api=https://api.cloudflare.com/client/v4
+# 개발 서버의 배포(../dev/deploy.sh)와 같은 채널이라 웹훅도 같이 쓴다.
+webhook_file="$HOME/yakmeogeotgae/dev/deploy/discord_webhook"
+# 알린 IP 가운데 아직 접속 로그에서 걸리는 것
+notified_file="$base/notified"
 
 # 두 번의 실행에 걸친 요청도 세고 실패한 차단을 다시 하도록, 1분마다 3분을 본다.
 log_period=3m
@@ -139,7 +143,52 @@ block() {
   fi
 }
 
+notify() {
+  webhook=$(cat "$webhook_file" 2> /dev/null) || webhook=
+  if [ -z "$webhook" ]; then
+    say "Discord에 알리지 못했다: 웹훅 주소가 없다"
+    return 1
+  fi
+  body=$(jq -n --arg content "$1" '{content: $content, allowed_mentions: {parse: []}}')
+  # 주소를 인자로 넘기면 프로세스 목록에, curl의 오류를 남기면 기록에 보인다.
+  code=0
+  status=$(printf 'url = "%s"\n' "$webhook" |
+    curl -sf -m 10 -K - -H 'Content-Type: application/json' -d "$body" -o /dev/null -w '%{http_code}' 2> /dev/null) || code=$?
+  if [ "$code" -ne 0 ]; then
+    say "Discord에 알리지 못했다: curl exit $code, HTTP $status"
+    return 1
+  fi
+}
+
+# 같은 이유는 한 줄로 묶는다. Discord는 2,000자까지 받아, 이유의 길이와 줄의 수를 줄인다. IP는 넣지 않는다.
+# shellcheck disable=SC2016
+jq_message='
+(map(.reason[:150]) | group_by(.) | sort_by(-length) | map("- `\(.[0])` (\(length)개)")) as $lines
+| ["🛡️ IP \(length)개를 자동으로 차단했습니다"] + $lines[:10]
+  + (if ($lines | length) > 10 then ["- 그 밖의 이유 \($lines | length - 10)줄"] else [] end)
+| join("\n")
+'
+
+# 접속 로그에서 더 걸리지 않는 IP를 지워, IP를 기간 없이 남기지 않는다.
+forget_notified() {
+  [ -s "$notified_file" ] || return 0
+  (umask 077 && grep -Fx "$(printf '%s' "$found" | jq -r .ip)" "$notified_file" > "$notified_file.partial") || :
+  mv -f "$notified_file.partial" "$notified_file"
+}
+
+# 차단한 IP는 접속 로그에 3분 동안 남아 다시 걸린다. 앞에서 알린 IP는 빼고 알린다.
+# 알리지 못하면 적지 않아, 다음 실행이 다시 알린다.
+notify_blocked() {
+  notified=$(cat "$notified_file" 2> /dev/null) || notified=
+  # shellcheck disable=SC2016
+  new=$(printf '%s' "$1" | jq -c --arg notified "$notified" 'map(select(.ip | IN($notified | split("\n")[]) | not))')
+  [ "$new" != '[]' ] || return 0
+  notify "$(printf '%s' "$new" | jq -r "$jq_message")" || return 0
+  (umask 077 && printf '%s' "$new" | jq -r '.[].ip' >> "$notified_file")
+}
+
 found=$(find_bad_ips)
+forget_notified
 [ -n "$found" ] || exit 0
 
 if ! allowed=$(allowed_ips); then
@@ -159,12 +208,15 @@ fi
 
 # 운영과 개발 서버에서 모두 걸린 IP는 이유를 합쳐 한 번만 넣는다.
 # shellcheck disable=SC2016
-items=$(printf '%s\n' "$found" | jq -sc --arg allowed "$allowed
-$own_ipv6" --argjson skip_ipv6 "$skip_ipv6" --arg now "$(date '+%Y-%m-%d %H:%M:%S')" "$jq_ip"'
+bad=$(printf '%s\n' "$found" | jq -sc --arg allowed "$allowed
+$own_ipv6" --argjson skip_ipv6 "$skip_ipv6" "$jq_ip"'
   ($allowed | split("\n") | map(select(. != "") | ip_key)) as $allowed
-  | group_by(.ip) | map({ip: .[0].ip, comment: "\($now) \(map(.reason) | join(" / "))"})
+  | group_by(.ip) | map({ip: .[0].ip, reason: map(.reason) | join(" / ")})
   | map(select(.ip | IN($allowed[]) or ($skip_ipv6 and contains(":")) | not))')
-[ "$items" != '[]' ] || exit 0
+[ "$bad" != '[]' ] || exit 0
 
+# shellcheck disable=SC2016
+items=$(printf '%s' "$bad" | jq -c --arg now "$(date '+%Y-%m-%d %H:%M:%S')" 'map({ip, comment: "\($now) \(.reason)"})')
 block "$items"
-say "차단했다: $(printf '%s' "$items" | jq length)개"
+say "차단했다: $(printf '%s' "$bad" | jq length)개"
+notify_blocked "$bad"

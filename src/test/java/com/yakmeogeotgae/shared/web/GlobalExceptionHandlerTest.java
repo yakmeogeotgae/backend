@@ -19,13 +19,18 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -141,6 +146,20 @@ class GlobalExceptionHandlerTest {
             .isEqualTo(errorBody(500, "DEFAULT_INTERNAL_ERROR", "서버 내부 오류가 발생했습니다."), JsonCompareMode.STRICT);
     }
 
+    @ParameterizedTest
+    @EnumSource
+    void DB를_기다리다_실패하면_내부_정보_없이_잠시_후_다시_시도하라고_응답된다(DatabaseFailure failure) {
+        mvcTester.get()
+            .uri("/api/v1/samples/database/{failure}", failure)
+            .assertThat()
+            .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+            .bodyJson()
+            .isEqualTo(
+                errorBody(503, "DEFAULT_TEMPORARILY_UNAVAILABLE", "지금은 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."),
+                JsonCompareMode.STRICT
+            );
+    }
+
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
         없는 상수     | {"name": "콩이", "kind": "UNKNOWN"}
@@ -254,6 +273,29 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/samples/crash")
         ApiResponse<Void> crash() {
             throw new IllegalStateException("내부 예외의 메시지");
+        }
+
+        @GetMapping("/samples/database/{failure}")
+        ApiResponse<Void> database(@PathVariable DatabaseFailure failure) {
+            throw failure.exception();
+        }
+
+    }
+
+    enum DatabaseFailure {
+
+        LOCK_WAIT,
+        QUERY_TIMEOUT,
+        CONNECTION_WAIT_WITH_TRANSACTION,
+        CONNECTION_WAIT_WITHOUT_TRANSACTION;
+
+        RuntimeException exception() {
+            return switch (this) {
+                case LOCK_WAIT -> new CannotAcquireLockException("내부 예외의 메시지");
+                case QUERY_TIMEOUT -> new QueryTimeoutException("내부 예외의 메시지");
+                case CONNECTION_WAIT_WITH_TRANSACTION -> new CannotCreateTransactionException("내부 예외의 메시지");
+                case CONNECTION_WAIT_WITHOUT_TRANSACTION -> new DataAccessResourceFailureException("내부 예외의 메시지");
+            };
         }
 
     }

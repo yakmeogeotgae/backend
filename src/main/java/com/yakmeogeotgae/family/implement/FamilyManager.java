@@ -21,10 +21,13 @@ public class FamilyManager {
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
     private final FamilyReader familyReader;
+    private final FamilyValidator familyValidator;
     private final FamilyEraser familyEraser;
 
     @Transactional
     public Family create(Long memberId, String name) {
+        familyValidator.validateFamilyLimit(memberId);
+
         Family family = familyRepository.save(Family.create(new FamilyName(name), memberId));
 
         familyMemberRepository.save(FamilyMember.join(family.getId(), memberId));

@@ -1,6 +1,7 @@
 package com.yakmeogeotgae.notification.implement;
 
 import static com.yakmeogeotgae.shared.Rejections.assertRejected;
+import static com.yakmeogeotgae.shared.Rejections.assertRejectedField;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -52,6 +53,15 @@ class DeviceTokenManagerTest {
         deviceTokenManager.register("phone", "new-token");
 
         assertOnlyRegistered(phone, "new-token");
+    }
+
+    @Test
+    void 너무_긴_기기_토큰을_등록하면_거절하고_그_로그인에_있던_등록은_그대로다() {
+        var phone = login(signUp(), "phone");
+        deviceTokenManager.register("phone", "phone-token");
+
+        assertRejectedField(() -> deviceTokenManager.register("phone", "a".repeat(501)), "deviceToken");
+        assertOnlyRegistered(phone, "phone-token");
     }
 
     @Covers("193:AC-3")

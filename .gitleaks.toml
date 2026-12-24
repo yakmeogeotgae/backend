@@ -1,0 +1,70 @@
+# 커밋 전의 훅(.claude/hooks/pre-commit)과 CI의 secret-scan이 함께 쓰는 규칙이다.
+# 기본 규칙에 이 프로젝트가 쓰는 값의 형식과 기본 규칙이 놓치는 형식을 더한다.
+minVersion = "v8.25.0"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "discord-webhook"
+description = "Discord 웹훅 주소"
+regex = '''(?i)discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/[\w-]{20,}'''
+keywords = ["webhooks/"]
+
+[[rules]]
+id = "cloudflare-prefixed-key"
+description = "접두사가 있는 Cloudflare API 키"
+regex = '''\bcf(?:k|ut|at|ast)_[A-Za-z0-9_-]{30,}'''
+keywords = ["cfk_", "cfut_", "cfat_", "cfast_"]
+
+# {"a":" 로 시작하는 JSON을 base64로 바꾼 값이다.
+[[rules]]
+id = "cloudflare-tunnel-token"
+description = "Cloudflare Tunnel 토큰"
+regex = '''\beyJhIjoi[A-Za-z0-9+/_-]{60,}={0,2}'''
+keywords = ["eyjhijoi"]
+
+[[rules]]
+id = "r2-key-pair"
+description = "R2 키 (Access Key ID:Secret Access Key)"
+regex = '''(?i)\b[a-f0-9]{32}:[a-f0-9]{64}\b'''
+
+# 기본 규칙은 끝줄까지 있는 키만 찾는다.
+[[rules]]
+id = "private-key-header"
+description = "개인 키의 첫 줄"
+regex = '''-----BEGIN [A-Z ]*PRIVATE KEY-----'''
+keywords = ["-----begin"]
+
+# 기본 규칙은 api03과 admin01만 찾는다.
+[[rules]]
+id = "anthropic-key"
+description = "Anthropic 키"
+regex = '''sk-ant-[A-Za-z0-9_-]{20,}'''
+keywords = ["sk-ant-"]
+
+# 기본 규칙은 xoxs-의 옛 모양만 찾는다.
+[[rules]]
+id = "slack-token"
+description = "Slack 토큰"
+regex = '''xox[abprs]-[A-Za-z0-9-]{10,}'''
+keywords = ["xoxa-", "xoxb-", "xoxp-", "xoxr-", "xoxs-"]
+
+# 기본 규칙은 값 뒤에 따옴표나 공백이 있을 때만 찾는다. 주소와 XML 안의 키를 놓친다.
+[[rules]]
+id = "google-api-key"
+description = "Google API 키"
+regex = '''AIza[0-9A-Za-z_-]{35}'''
+keywords = ["aiza"]
+
+# 기본 규칙은 +나 /로 시작하는 base64 값, 우연히 흔한 단어가 든 값, 뒤에 괄호나 &가 붙은 값을 놓친다.
+[[rules]]
+id = "named-random-secret"
+description = "이름이 붙은 무작위 비밀 값"
+regex = '''(?i)(?:passw(?:or)?d|secret|token|key|credential)[\w.-]{0,20}['"\x60]?[ \t]*[:=][ \t]*['"\x60]?([a-z0-9+/]{32,}={0,2})(?:[^\w+/=.(-]|\.\s|\.?$)'''
+entropy = 3
+keywords = ["passwd", "password", "secret", "token", "key", "credential"]
+
+# 숫자가 없으면 코드의 이름이나 경로로 본다.
+[[rules.allowlists]]
+regexes = ['''^[A-Za-z/]+$''']
