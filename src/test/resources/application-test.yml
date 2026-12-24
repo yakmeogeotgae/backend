@@ -3,6 +3,7 @@ jwt:
   secret: test-only-secret-for-signing-tokens-0123456789
 kakao:
   app-id: 12345
+  admin-key: test-only-kakao-admin-key
 # apple.private-key는 테스트를 실행할 때 만든 키를 AppleTestKeyContextCustomizerFactory가 넣는다.
 apple:
   client-ids: com.yakmeogeotgae.app

@@ -120,6 +120,42 @@ class MemberServiceWithdrawalTest {
     }
 
     @Test
+    void 카카오_회원이_탈퇴하면_탈퇴하고_그_회원의_카카오_연결을_해제한다() {
+        Long memberId = signUp(SocialProvider.KAKAO, TOKEN).member().getId();
+
+        memberService.withdraw(memberId, NO_NEXT_LEADERS, WITHOUT_APPLE);
+
+        assertThat(memberRepository.findById(memberId).orElseThrow().isDeleted()).isTrue();
+        assertThat(providers.kakaoConnection().disconnections()).containsExactly("1001");
+    }
+
+    @Test
+    void 카카오_연결을_해제하지_못해도_탈퇴는_남는다() {
+        SignUpResult signUp = signUp(SocialProvider.KAKAO, TOKEN);
+        providers.kakaoConnection().fail(ErrorCode.AUTH_PROVIDER_UNAVAILABLE);
+
+        memberService.withdraw(signUp.member().getId(), NO_NEXT_LEADERS, WITHOUT_APPLE);
+
+        assertThat(providers.kakaoConnection().disconnections()).hasSize(1);
+        assertThat(memberRepository.findById(signUp.member().getId()).orElseThrow().isDeleted()).isTrue();
+        assertThat(socialAccountRepository.findAll()).isEmpty();
+        assertReissueRejected(signUp.tokens().refreshToken());
+    }
+
+    @Test
+    void 다음_가족장을_고르지_않아_거절된_카카오_회원의_탈퇴는_카카오_연결을_해제하지_않는다() {
+        Long memberId = signUp(SocialProvider.KAKAO, TOKEN).member().getId();
+        Long familyId = familyManager.create(memberId, "우리 가족").getId();
+        familyMemberManager.join(familyId, signUp(SocialProvider.KAKAO, OTHER_TOKEN).member().getId());
+
+        assertRejected(
+            () -> memberService.withdraw(memberId, NO_NEXT_LEADERS, WITHOUT_APPLE),
+            ErrorCode.FAMILY_NEXT_LEADER_REQUIRED
+        );
+        assertThat(providers.kakaoConnection().disconnections()).isEmpty();
+    }
+
+    @Test
     void 탈퇴하면_그_회원의_정보와_모든_기기의_로그인이_사라지고_다른_회원은_그대로다() {
         SignUpResult signUp = signUp(SocialProvider.KAKAO, TOKEN);
         TokenResponse otherDevice = authService.login(LoginCredential.of(SocialProvider.KAKAO, TOKEN, null));

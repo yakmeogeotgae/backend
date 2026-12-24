@@ -19,6 +19,10 @@ public record SocialIdentity(
             .build();
     }
 
+    public boolean isKakaoAccount() {
+        return provider == SocialProvider.KAKAO;
+    }
+
     public boolean isAppleAccount() {
         return provider == SocialProvider.APPLE;
     }

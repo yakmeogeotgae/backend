@@ -2,6 +2,7 @@
 # source로 불러 쓴다. 실제 외부 시스템에서는 아무것도 할 수 없는 값이다.
 export JWT_SECRET=ci-only-ci-only-ci-only-ci-only-0000
 export KAKAO_APP_ID=0
+export KAKAO_ADMIN_KEY=ci-only
 export APPLE_CLIENT_IDS=ci.only.app
 export APPLE_TEAM_ID=CIONLY0000
 export APPLE_KEY_ID=CIONLY0000

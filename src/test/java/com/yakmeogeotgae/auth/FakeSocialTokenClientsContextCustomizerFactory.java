@@ -46,7 +46,8 @@ class FakeSocialTokenClientsContextCustomizerFactory implements ContextCustomize
             beanFactory.registerSingleton("fakeSocialTokenClients", fakes);
             beanFactory.registerSingleton("fakeKakaoTokenClient", fakes.kakao());
             beanFactory.registerSingleton("fakeAppleTokenClient", fakes.apple());
-            // 실제 Apple 클라이언트는 Apple 토큰 해지의 클라이언트이기도 해서, 지우면 그 빈도 사라진다.
+            // 실제 클라이언트는 카카오 연결 해제와 Apple 토큰 해지의 클라이언트이기도 해서, 지우면 그 빈도 사라진다.
+            beanFactory.registerSingleton("fakeKakaoConnectionClient", fakes.kakaoConnection());
             beanFactory.registerSingleton("fakeAppleAuthorizationClient", fakes.appleAuthorization());
         }
 
