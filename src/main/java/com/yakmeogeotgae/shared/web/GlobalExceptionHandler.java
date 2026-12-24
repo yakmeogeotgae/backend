@@ -12,10 +12,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.logging.LogLevel;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
@@ -46,6 +50,27 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         );
 
         return ResponseEntity.status(errorCode.getStatus()).body(ApiResponse.error(errorCode, ex.getData()));
+    }
+
+    /**
+     * DB의 연결, 잠금, 쿼리를 상한까지 기다렸거나 DB가 교착을 끊었다. 저장된 것이 없어 다시 보내도 된다. 커밋하는 도중에 DB와의 연결이 끊긴 경우에는 저장됐을 수 있다.
+     */
+    @ExceptionHandler({
+        PessimisticLockingFailureException.class,
+        QueryTimeoutException.class,
+        CannotCreateTransactionException.class,
+        DataAccessResourceFailureException.class
+    })
+    ResponseEntity<ApiResponse<Void>> handleDatabaseUnavailable(Exception ex) {
+        ErrorCode errorCode = ErrorCode.DEFAULT_TEMPORARILY_UNAVAILABLE;
+        logByLevel(
+            errorCode.getLogLevel(),
+            "[GlobalExceptionHandler] DB 대기 실패 - type=%s, code=%s"
+                .formatted(ex.getClass().getSimpleName(), errorCode.name()),
+            ex
+        );
+
+        return ResponseEntity.status(errorCode.getStatus()).body(ApiResponse.error(errorCode));
     }
 
     @ExceptionHandler(Exception.class)
