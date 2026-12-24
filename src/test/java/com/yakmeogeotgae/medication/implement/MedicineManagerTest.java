@@ -1,5 +1,6 @@
 package com.yakmeogeotgae.medication.implement;
 
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -83,6 +84,26 @@ class MedicineManagerTest {
         assertThat(medicineRepository.findById(registered.getId())).get()
             .extracting(Medicine::getFamilyId, Medicine::isDeleted)
             .containsExactly(familyId, false);
+    }
+
+    @Test
+    void 가족의_약이_50개이면_등록을_거절하고_49개이면_등록한다() {
+        saveMedicine(FamilyFixture.saveFamily(memberRepository, familyRepository).getId(), "남의 약");
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        medicineManager.delete(familyId, saveMedicine(familyId, "삭제한 약"));
+        for (int i = 1; i <= 49; i++) {
+            saveMedicine(familyId, "약" + i);
+        }
+
+        medicineManager.register(familyId, NewMedicine.of("쉰째 약", DoseUnit.TABLET, null));
+
+        assertRejected(
+            () -> medicineManager.register(familyId, NewMedicine.of("쉰한째 약", DoseUnit.TABLET, null)),
+            ErrorCode.MEDICINE_LIMIT_REACHED
+        );
+        assertThat(medicineRepository.findAll()).extracting(medicine -> medicine.getName().value())
+            .contains("쉰째 약")
+            .doesNotContain("쉰한째 약");
     }
 
     @Test

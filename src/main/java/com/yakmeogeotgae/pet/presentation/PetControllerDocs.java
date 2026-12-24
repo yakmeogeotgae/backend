@@ -19,6 +19,7 @@ public abstract class PetControllerDocs {
 
         - `type`, `name`, `icon`이 없거나 `null`이거나 규칙에 맞지 않으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있고, 반려동물은 생기지 않는다.
         - 같은 가족에 같은 이름이나 영문 대소문자만 다른 이름의 반려동물이 있으면 PET_NAME_DUPLICATED(409)이고, 반려동물은 생기지 않는다.
+        - 가족의 반려동물이 6마리이면 PET_LIMIT_REACHED(409)이고, 반려동물은 생기지 않는다. 별로 보낸 반려동물은 세지 않는다.
         - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
@@ -102,6 +103,7 @@ public abstract class PetControllerDocs {
         요청 헤더의 액세스 토큰(`Authorization: Bearer 토큰`)으로 알아본 회원이 가족장일 때 별로 보낸 반려동물(`petId`)을 되돌린다.
         되돌린 반려동물은 가족의 반려동물 목록에 다시 보이고 별로 보낸 반려동물 목록에서 사라진다.
 
+        - 가족의 반려동물이 6마리이면 PET_LIMIT_REACHED(409)이고, 반려동물은 별로 보낸 그대로다. 별로 보낸 반려동물은 세지 않는다.
         - 가족장이 아닌 구성원이 요청하면 DEFAULT_FORBIDDEN(403)이다.
         - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니거나, 반려동물이 없거나 삭제됐거나 다른 가족의 반려동물이거나 별로 보내지 않은 반려동물이면 DEFAULT_NOT_FOUND(404)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.

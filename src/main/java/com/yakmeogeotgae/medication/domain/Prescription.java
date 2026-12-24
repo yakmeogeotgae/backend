@@ -22,6 +22,8 @@ import lombok.NoArgsConstructor;
 @Entity
 public class Prescription extends BaseEntity {
 
+    private static final int DOSE_TIME_LIMIT = 10;
+
     @Column(nullable = false)
     private Long petId;
 
@@ -143,6 +145,9 @@ public class Prescription extends BaseEntity {
     private static void validateDoseTimes(List<DoseTime> doseTimes) {
         if (doseTimes.isEmpty()) {
             throw CustomException.validation("doseTimes", "복용 시각은 하나 이상이어야 합니다.");
+        }
+        if (doseTimes.size() > DOSE_TIME_LIMIT) {
+            throw CustomException.validation("doseTimes", "복용 시각은 10개 이하여야 합니다.");
         }
         if (doseTimes.stream().map(DoseTime::time).distinct().count() != doseTimes.size()) {
             throw CustomException.validation("doseTimes", "한 처방에 같은 복용 시각을 두 번 넣을 수 없습니다.");

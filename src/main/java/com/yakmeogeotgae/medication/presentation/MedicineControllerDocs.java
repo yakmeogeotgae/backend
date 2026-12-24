@@ -18,6 +18,7 @@ public abstract class MedicineControllerDocs {
 
         - `name`, `unit`이 없거나 `null`이거나 규칙에 맞지 않거나, `memo`가 200자를 넘으면 DEFAULT_VALIDATION_FAILED(400)다. 오류 항목마다 field와 reason이 있고, 약은 생기지 않는다.
         - 같은 가족에 같은 이름이나 영문 대소문자만 다른 이름의 약이 있으면 MEDICINE_NAME_DUPLICATED(409)이고, 약은 생기지 않는다.
+        - 가족의 약이 50개이면 MEDICINE_LIMIT_REACHED(409)이고, 약은 생기지 않는다.
         - 가족이 없거나 삭제됐거나 요청한 회원이 그 가족의 구성원이 아니면 DEFAULT_NOT_FOUND(404)다.
         - 토큰이 없거나 `Bearer 토큰` 형식이 아니거나 서명이 다르거나 만료됐거나 액세스 토큰이 아니면 DEFAULT_UNAUTHENTICATED(401)다.
         """)

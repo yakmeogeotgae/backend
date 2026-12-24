@@ -29,7 +29,7 @@ public record PrescriptionUpdateRequest(
     LocalDate nextDoseDate,
 
     @NotNull(message = "doseTimes는 필수입니다.")
-    @Schema(description = "하루의 복용 시각과 그 시각의 양. 하나 이상이고 같은 시각은 한 번만 넣는다. 보낸 것만 남는다", example = "[{\"time\": \"09:00\", \"amount\": 0.5}, {\"time\": \"20:00\", \"amount\": 1}]")
+    @Schema(description = "하루의 복용 시각과 그 시각의 양. 하나 이상 10개 이하이고 같은 시각은 한 번만 넣는다. 보낸 것만 남는다", example = "[{\"time\": \"09:00\", \"amount\": 0.5}, {\"time\": \"20:00\", \"amount\": 1}]")
     List<@NotNull(message = "doseTimes의 항목은 비울 수 없습니다.") @Valid DoseTime> doseTimes,
 
     @Schema(description = "끝나는 날. 선택이고 오늘이나 그 뒤이면서 시작일이나 그 뒤의 날이다. 없으면 계속 먹이는 약이다", example = "2026-12-31")

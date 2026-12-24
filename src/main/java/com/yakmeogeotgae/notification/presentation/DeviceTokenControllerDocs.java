@@ -14,7 +14,7 @@ public abstract class DeviceTokenControllerDocs {
         로그인 하나에 기기 토큰 하나만 남는다. 다시 등록하면 새 기기 토큰으로 바꾼다. 다른 로그인에 등록된 기기 토큰이면 앞 로그인의 등록은 없어진다.
         로그아웃하거나 탈퇴하면 서버가 등록을 지운다.
 
-        - refreshToken이나 deviceToken이 없거나 공백뿐이면 DEFAULT_VALIDATION_FAILED(400)다.
+        - refreshToken이나 deviceToken이 없거나 공백뿐이거나, deviceToken이 500자를 넘으면 DEFAULT_VALIDATION_FAILED(400)다.
         - 리프레시 토큰이 아니거나, 만료됐거나, 재발급에 이미 썼거나, 로그아웃하거나 탈퇴로 해지한 것이면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
     public abstract ApiResponse<Void> registerDeviceToken(DeviceTokenRegisterRequest request);
