@@ -61,17 +61,50 @@ class FamilyMemberManagerTest {
             .containsExactlyInAnyOrder(otherFamilyId, familyId);
     }
 
-    @Covers({"61:AC-7", "R-FAMILY-2"})
     @Test
-    void 이미_구성원인_회원이_참여해도_구성원_기록은_늘지_않는다() {
-        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+    void 속한_가족이_5개인_회원이_다른_가족에_참여하면_거절하고_4개이면_참여한다() {
         var memberId = MemberFixture.saveMember(memberRepository).getId();
+        saveJoinedFamilies(memberId, 4);
+        var fifthId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var sixthId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+
+        familyMemberManager.join(fifthId, memberId);
+
+        assertRejected(() -> familyMemberManager.join(sixthId, memberId), ErrorCode.FAMILY_LIMIT_REACHED);
+        assertThat(familyMemberRepository.findAll()).hasSize(5)
+            .extracting(FamilyMember::getFamilyId)
+            .contains(fifthId)
+            .doesNotContain(sixthId);
+    }
+
+    @Test
+    void 속한_가족이_5개인_회원이_차단이_풀린_가족에_다시_참여하면_거절하고_내보내짐_안내가_남는다() {
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        saveJoinedFamilies(memberId, 5);
+        var unbannedFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        saveUnbannedMember(unbannedFamilyId, memberId);
+
+        assertRejected(() -> familyMemberManager.join(unbannedFamilyId, memberId), ErrorCode.FAMILY_LIMIT_REACHED);
+        assertThat(familyMemberRepository.findByFamilyIdAndMemberId(unbannedFamilyId, memberId))
+            .hasValueSatisfying(saved -> {
+                assertThat(saved.isDeleted()).isTrue();
+                assertThat(saved.isRemovalNoticePending()).isTrue();
+            });
+    }
+
+    @Test
+    void 속한_가족이_5개인_회원이_이미_구성원인_가족에_참여하면_그_가족을_돌려주고_구성원_기록은_늘지_않는다() {
+        var memberId = MemberFixture.saveMember(memberRepository).getId();
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        saveJoinedFamilies(memberId, 4);
 
-        familyMemberManager.join(familyId, memberId);
+        var joined = familyMemberManager.join(familyId, memberId);
 
-        assertThat(familyMemberRepository.findAll()).extracting(FamilyMember::getMemberId)
-            .containsExactly(memberId);
+        assertThat(joined.getId()).isEqualTo(familyId);
+        assertThat(familyMemberRepository.findAll()).hasSize(5)
+            .extracting(FamilyMember::getMemberId)
+            .containsOnly(memberId);
     }
 
     @Covers({"62:AC-1", "R-FAMILY-3"})
@@ -343,6 +376,13 @@ class FamilyMemberManagerTest {
         assertThat(familyMemberRepository.findAll()).filteredOn(FamilyMember::isRemovalNoticePending)
             .extracting(FamilyMember::getMemberId)
             .containsExactly(removedId);
+    }
+
+    private void saveJoinedFamilies(Long memberId, int count) {
+        for (int i = 0; i < count; i++) {
+            var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+            FamilyMemberRows.insert(jdbcTemplate, familyId, memberId);
+        }
     }
 
     private void saveUnbannedMember(Long familyId, Long memberId) {

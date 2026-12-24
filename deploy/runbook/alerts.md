@@ -1,14 +1,14 @@
 # 장애 알림
 
-Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 운영 장애 채널로 알린다. 맥미니의 전기나 인터넷이 끊긴 것은 밖의 UptimeRobot이 5분마다 `https://api.<도메인>/actuator/health`를 불러 찾는다. 개발 서버의 장애는 알리지 않는다. 개발 서버의 배포 결과는 배포·개발 채널로 온다([dev-server.md](dev-server.md)의 "개발 서버의 배포").
+Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 운영 장애 채널로 알린다. 맥미니의 전기나 인터넷이 끊긴 것은 밖의 UptimeRobot이 5분마다 `https://api.<도메인>/actuator/health`를 불러 찾는다. 개발 서버의 장애는 알리지 않는다. 개발 서버의 배포 결과와 IP의 자동 차단은 배포·개발 채널로 온다([dev-server.md](dev-server.md)의 "알림을 받았을 때").
 
-- 끝나지 않은 장애는 4시간마다 다시 온다. 끝나면 "✅ 해결"이 온다. "서버의 오류", "푸시 실패", "알림 규칙을 확인하지 못함"은 해결을 알리지 않는다.
-- 알림에는 제목, 무슨 일인지, 시작한 시각(한국 시간), 할 일이 있다. "서버의 오류"에는 오류가 난 클래스의 이름과 건수가 있다. 로그의 메시지는 없다.
+- 끝나지 않은 장애는 4시간마다 다시 온다. 끝나면 "✅ 해결"이 온다. "서버가 다시 시작함", "서버의 오류", "푸시 실패", "소셜 로그인이 실패함", "알림 규칙을 확인하지 못함"은 해결을 알리지 않는다.
+- 알림에는 제목, 무슨 일인지, 시작한 시각(한국 시간), 할 일이 있다. "서버의 오류"에는 오류가 난 클래스의 이름과 건수가, "소셜 로그인이 실패함"에는 카카오인지 Apple인지와 건수가 있다. 로그의 메시지는 없다.
 - 로그와 화면은 Grafana에서 본다. 알림 아래의 "Grafana 열기"도 노트북에서 SSH를 연 뒤에만 열린다([monitoring.md](monitoring.md)의 "노트북에서 접속하기").
 - 규칙, 보낼 곳, 메시지는 `deploy/monitoring/grafana/alerting/`에 있다. Grafana의 화면에서 고친 것은 Grafana를 다시 만들면 사라진다.
 - Grafana를 다시 만들면 끝나지 않은 장애를 다시 알린다. 다시 만든 뒤 1분이 지나야 알림을 보낸다.
 - Grafana가 멈추면 맥미니 안의 장애는 알림이 오지 않는다. 서버가 멈춘 것은 UptimeRobot이 알린다.
-- 배포나 점검으로 운영 서버를 2분 넘게 멈추면 "서버가 답하지 않음"이 온다.
+- 배포나 점검으로 운영 서버를 2분 넘게 멈추면 "서버가 답하지 않음"이 온다. 서버를 다시 만들거나 켤 때마다 "서버가 다시 시작함"이 온다.
 - 운영 서버가 멈추면 걸려 있던 스케줄 작업의 알림("복용 알림의 확인이 멈춤", "처방의 종료가 멈춤", "오늘의 복용이 생기지 않음")은 해결로 온다. 서버가 켜진 뒤에도 끝나지 않았으면 다시 온다.
 
 이 파일의 `yak`는 운영, `yakmon`은 수집기다. 새 셸에서는 [README](../README.md)의 "셸을 열 때마다"를 먼저 실행한다.
@@ -18,10 +18,13 @@ Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 
 
 | 알림 | 뜻 | 할 일 |
 |---|---|---|
-| 서버가 답하지 않음 | 수집기가 운영 서버의 지표를 2분 동안 읽지 못했다 | `yak ps -a`와 `curl -s http://127.0.0.1:8080/actuator/health`를 본다. 서버가 `Up`이 아니면 `yak logs --tail 50 server db`로 원인을 보고 `yak up -d`로 켠다. `{"status":"UP"}`이 나오면 수집기가 멈춘 것이다([monitoring.md](monitoring.md)의 "지표가 들어오지 않을 때"). 수집을 되살린 뒤 멈춘 동안의 `ERROR`를 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 로그는 알리지 않는다 |
-| 서버의 오류 | 운영 서버가 `ERROR` 로그를 남겼다. API의 500과 스케줄 작업의 예외가 여기에 든다. 알림에 오류가 난 클래스와 그때까지 5분 동안의 건수가 있다 | Grafana에서 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 오류를 본다. 같은 클래스의 오류는 5분 안에 다시 나면 따로 알리지 않고, 다른 클래스에서 나면 다시 온다 |
-| 푸시 실패 | 푸시를 보내지 못했거나, 대기가 가득 차 알림 작업을 버렸다. 등록이 해제된 기기뿐인 실패는 알리지 않는다 | Grafana에서 `{env="prod", service="server"} \|~ "알림 발송 실패\|알림 작업 버림"`을 조회한다. `failures`에 FCM의 오류 코드와 건수가 있다 |
-| 알림 규칙을 확인하지 못함 | Grafana가 Loki를 조회하지 못했다. 그동안 "서버의 오류"와 "푸시 실패"를 알리지 못한다 | [monitoring.md](monitoring.md)의 "로그가 들어오지 않을 때"를 본다. 되살린 뒤 멈춘 동안의 `ERROR`를 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 로그는 알리지 않는다 |
+| 서버가 답하지 않음 | 수집기가 운영 서버의 지표를 2분 동안 읽지 못했다 | `yak ps -a`와 `curl -s http://127.0.0.1:8080/actuator/health`를 본다. 서버가 `Up`이 아니면 `yak logs --tail 50 server db`로 원인을 보고 `yak up -d`로 켠다. `{"status":"UP"}`이 나오면 수집기가 멈춘 것이다([monitoring.md](monitoring.md)의 "지표가 들어오지 않을 때"). 수집을 되살린 뒤 멈춘 동안의 `ERROR`를 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 `ERROR`는 알리지 않는다 |
+| 서버가 다시 시작함 | 운영 서버가 켜졌다. 배포로 켜진 것과 스스로 죽었다가 켜진 것을 가르지 않는다. 켜진 뒤 5분 안에 다시 켜지면 따로 알리지 않는 경우가 있다 | 서버를 다시 만들거나 켠 때면 없다. 아니면 `docker inspect yakmeogeotgae-server-1 --format '{{.RestartCount}} {{.State.StartedAt}}'`로 스스로 다시 켜진 횟수와 마지막으로 켜진 시각(UTC)을 본다. Grafana에서 `{env="prod", service="server"}`를 조회해 켜지기 바로 전의 로그를 보고, 화면 `서버`에서 그때의 메모리를 본다 |
+| 서버의 오류 | 운영 서버가 `ERROR` 로그를 남겼다. API의 500, DB를 기다리다 실패한 503, 스케줄 작업의 예외가 여기에 든다. 알림에 오류가 난 클래스와 그때까지 5분 동안의 건수가 있다 | Grafana에서 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 오류를 본다. 같은 클래스의 오류는 5분 안에 다시 나면 따로 알리지 않고, 다른 클래스에서 나면 다시 온다 |
+| 푸시 실패 | 푸시를 보내지 못했거나, 대기가 가득 차 알림 작업을 버렸다. 등록이 해제된 기기뿐인 실패는 알리지 않는다 | Grafana에서 `{env="prod", service="server"} \|~ "알림 발송 실패\|알림 작업 버림"`을 조회한다. `failures`에 오류 코드와 건수가 있다. 코드마다 할 일은 "푸시의 오류 코드"에 있다 |
+| 소셜 로그인이 실패함 | 카카오나 Apple 한 곳에서 로그인과 가입이 10분 안에 3건 실패했다. 그곳이 3초 안에 답하지 않거나, 연결하지 못하거나, 오류로 답했다. 토큰이 틀린 로그인은 세지 않는다 | Grafana에서 `{env="prod", service="server"} \|= "code=AUTH_PROVIDER_UNAVAILABLE"`을 조회한다. 스택 트레이스의 `Caused by`에 원인이 있다. 카카오와 Apple이 함께 실패하면 맥미니의 인터넷을 본다. 한 곳만 실패하면 그 회사가 알린 장애가 있는지 본다. 그곳이 되살아나면 할 일은 없다 |
+| 로그 수집이 멈춤 | 운영 nginx의 접속 로그가 15분 동안 Loki에 들어오지 않았다. 로그 수집이 멈췄거나, 터널이나 nginx가 멈춰 요청이 오지 않거나, UptimeRobot이 부르지 않는 것이다. 로그 수집이 멈춘 동안 "서버의 오류", "푸시 실패", "소셜 로그인이 실패함"을 알리지 못한다 | `yak logs --no-log-prefix --since 15m nginx`를 본다. 접속 로그가 있으면 [monitoring.md](monitoring.md)의 "로그가 들어오지 않을 때"를 본다. 되살린 뒤 멈춘 동안의 `ERROR`를 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 본다. 접속 로그가 없으면 `yak ps -a`와 `yak logs --tail 20 tunnel nginx`를 본다. 둘 다 정상이면 UptimeRobot의 모니터가 켜져 있는지 본다 |
+| 알림 규칙을 확인하지 못함 | Grafana가 Loki를 조회하지 못했다. 그동안 "서버의 오류", "푸시 실패", "소셜 로그인이 실패함", "로그 수집이 멈춤"을 알리지 못한다 | [monitoring.md](monitoring.md)의 "로그가 들어오지 않을 때"를 본다. 되살린 뒤 멈춘 동안의 `ERROR`를 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 `ERROR`는 알리지 않는다 |
 | 맥미니의 메모리가 모자람 | 맥미니의 메모리를 5분 동안 80% 넘게 썼다 | 화면 `서버`의 맥미니 칸에서 언제부터 늘었는지 본다. `docker stats --no-stream`으로 많이 쓰는 컨테이너를 본다 |
 | 맥미니의 CPU가 모자람 | 맥미니의 CPU를 5분 동안 80% 넘게 썼다 | "맥미니의 메모리가 모자람"과 같다 |
 | 운영 컨테이너의 메모리가 모자람 | 알림에 적힌 운영 컨테이너가 메모리를 5분 동안 상한의 80% 넘게 썼다. 상한이 없으면 Docker 가상 머신의 메모리와 비교한다 | 화면 `서버`의 컨테이너 칸에서 언제부터 늘었는지 본다 |
@@ -32,6 +35,20 @@ Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 
 | 오늘의 복용이 생기지 않음 | 0시 0분 10초에 도는 오늘의 복용 생성이 0시 5분까지 성공하지 않았다. 그날의 복용이 없다 | "서버의 오류"가 함께 왔으면 그 오류를 먼저 고친다. 0시 10분 뒤에 서버를 다시 만든다. 서버는 켜질 때 오늘의 복용을 만든다. 다시 만들면 켜질 때의 생성이 실패해도 해결의 알림이 온다. `yak logs --since 5m server \| grep DoseScheduler`에 `오늘의 복용 생성`이 나오는지 본다 |
 | 백업이 멈춤 | 운영 DB의 백업이 2시간 동안 성공하지 않았거나, 성공한 시각의 지표가 없다 | [backup.md](backup.md)의 "기록 보기"를 본다 |
 | UptimeRobot의 Down | 밖에서 부른 `https://api.<도메인>/actuator/health`의 응답에 `"status":"UP"`이 없다 | 채널에 Grafana의 알림도 왔으면 그 알림의 할 일을 한다. 오지 않았으면 맥미니의 전기나 인터넷이 끊긴 것이다. 맥미니에 닿으면 `yak ps -a`와 `yak logs --tail 20 tunnel nginx`를 본다 |
+
+### 푸시의 오류 코드
+FCM이 오류 코드를 주지 않은 실패에는 Firebase SDK가 붙인 코드가 로그에 남는다. 표에는 둘을 함께 적는다.
+
+| 오류 코드 | 뜻 | 할 일 |
+|---|---|---|
+| `UNREGISTERED` | 앱을 지웠거나 기기 토큰이 만료됐다 | 없다. 서버가 등록을 지웠다 |
+| `INVALID_ARGUMENT` | 기기 토큰의 형식이나 알림의 내용이 틀렸다 | 한 가족에서만 나면 앱이 FCM에서 받은 토큰을 그대로 등록하는지 본다. 여러 가족에서 나면 최근 배포가 알림의 내용을 바꿨는지 본다 |
+| `SENDER_ID_MISMATCH` | 앱과 서버가 다른 Firebase 프로젝트를 쓴다 | 앱의 Firebase 설정과 `firebase_credentials`의 `project_id`가 같은지 본다 |
+| `THIRD_PARTY_AUTH_ERROR` | Firebase에 등록한 APNs 인증 키가 틀렸거나 없다. iOS의 기기만 실패한다 | Firebase 콘솔에서 APNs 인증 키를 확인한다 |
+| `QUOTA_EXCEEDED` | FCM의 발송 한도를 넘었다 | Grafana에서 `{env="prod", service="server"} \|= "[NotificationSender]"`를 조회해 어느 가족에 몰렸는지 본다 |
+| `UNAVAILABLE`, `INTERNAL`, `DEADLINE_EXCEEDED` | FCM이 처리하지 못했거나, FCM에 연결하지 못했거나, 제한 시간 안에 답하지 않았다 | Firebase의 상태 페이지를 본다. 장애가 없으면 맥미니의 인터넷을 본다. 실패한 알림은 다시 보내지 않는다 |
+| `UNAUTHENTICATED`, `PERMISSION_DENIED` | FCM이 서버의 서비스 계정을 거절했다 | Google Cloud에서 서비스 계정의 권한과 FCM API의 사용 설정을 본다 |
+| `UNKNOWN` | FCM과의 연결이 끊겼거나, 서비스 계정의 키로 접속 토큰을 받지 못했다 | 모든 푸시가 실패하면 Google Cloud에서 서비스 계정의 키가 있는지 본다. 없으면 [secrets.md](secrets.md)의 "firebase_credentials"의 순서로 키를 바꾼다 |
 
 ## 시험하기
 운영 서버의 로그에 `ERROR` 한 줄을 적는다. 회원의 요청은 바뀌지 않는다.
@@ -78,15 +95,15 @@ yakmon up -d --no-deps --force-recreate grafana
    cat ~/yakmeogeotgae/metrics/backup.prom
    ```
    기대 결과: `yak_backup_last_success_timestamp_seconds`와 방금의 시각(초)이 한 줄 나온다.
-4. 2와 3을 마친 뒤에 저장소를 받고 수집기를 다시 만든다([monitoring.md](monitoring.md)의 "설정을 바꿨을 때").
+4. "UptimeRobot"을 한다. 부르는 것이 없는 채로 규칙을 켜면 "로그 수집이 멈춤"이 온다.
+5. 2부터 4까지 마친 뒤에 저장소를 받고 수집기를 다시 만든다([monitoring.md](monitoring.md)의 "설정을 바꿨을 때").
 
    확인 (1분 뒤):
    ```bash
    printf 'user = "admin:%s"\n' "$(cat ~/yakmeogeotgae/secrets/grafana_admin_password)" | curl -s -K - http://127.0.0.1:8082/api/prometheus/grafana/api/v1/rules | jq -r '.data.groups[].rules[] | "\(.state) \(.health) \(.name)"'
    ```
-   기대 결과: 규칙 열둘이 `inactive ok`로 시작한다. `pending`이나 `firing`인 규칙은 지금 걸린 장애다. `error`인 규칙은 조회에 실패한 것이라 [monitoring.md](monitoring.md)의 "로그가 들어오지 않을 때"와 "지표가 들어오지 않을 때"를 본다.
-5. "시험하기"를 한다.
-6. "UptimeRobot"을 한다.
+   기대 결과: 규칙 열다섯이 `inactive ok`로 시작한다. `pending`이나 `firing`인 규칙은 지금 걸린 장애다. `error`인 규칙은 조회에 실패한 것이라 [monitoring.md](monitoring.md)의 "로그가 들어오지 않을 때"와 "지표가 들어오지 않을 때"를 본다.
+6. "시험하기"를 한다.
 
 ## UptimeRobot
 담당자의 계정으로 한 번 한다. 맥미니 밖에서 5분마다 운영 서버를 부른다.

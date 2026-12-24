@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -79,6 +80,17 @@ class GlobalExceptionHandlerLogTest {
 
         assertThat(handlerLogs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getThrowableProxy().getMessage()).isEqualTo("원인");
+        });
+    }
+
+    @Test
+    void DB를_기다리다_실패한_예외는_원인과_함께_오류_수준으로_한_번_남는다() {
+        mvcTester.get().uri("/api/v1/samples/lock-wait").exchange();
+
+        assertThat(handlerLogs.list).singleElement().satisfies(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).contains("DEFAULT_TEMPORARILY_UNAVAILABLE");
             assertThat(event.getThrowableProxy().getMessage()).isEqualTo("원인");
         });
     }
@@ -161,6 +173,11 @@ class GlobalExceptionHandlerLogTest {
         @GetMapping("/samples/crash")
         ApiResponse<Void> crash() {
             throw new IllegalStateException("원인");
+        }
+
+        @GetMapping("/samples/lock-wait")
+        ApiResponse<Void> lockWait() {
+            throw new CannotAcquireLockException("원인");
         }
 
     }

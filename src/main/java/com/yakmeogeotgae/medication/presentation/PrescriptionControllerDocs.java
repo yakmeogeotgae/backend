@@ -20,7 +20,7 @@ public abstract class PrescriptionControllerDocs {
         - `medicineId`, `repeatType`, `doseTimes`, `time`, `amount`, `startDate`가 없거나 `null`이면 DEFAULT_VALIDATION_FAILED(400)다.
         - `repeatType`이나 `weekdays`가 정한 값이 아니면 DEFAULT_VALIDATION_FAILED(400)다.
         - 요일 지정의 요일이 없거나 비었거나, 며칠마다의 날수가 없거나 2보다 작거나, 매달 같은 날의 날짜가 없거나 1~31이 아니면 DEFAULT_VALIDATION_FAILED(400)다.
-        - `doseTimes`가 비었거나 같은 시각이 두 번 있거나, 양이 0 이하이거나 999.9보다 크거나 소수 둘째 자리가 있으면 DEFAULT_VALIDATION_FAILED(400)다.
+        - `doseTimes`가 비었거나 10개보다 많거나 같은 시각이 두 번 있거나, 양이 0 이하이거나 999.9보다 크거나 소수 둘째 자리가 있으면 DEFAULT_VALIDATION_FAILED(400)다.
         - 시작일이 오늘보다 앞이거나, 끝나는 날이 시작일보다 앞이면 DEFAULT_VALIDATION_FAILED(400)다.
         - 400 DEFAULT_VALIDATION_FAILED에는 오류 항목마다 field와 reason이 있고, 처방은 생기지 않는다.
         - `time`이 `HH:mm` 형식이 아니거나 날짜가 `YYYY-MM-DD` 형식이 아니면 DEFAULT_MALFORMED_REQUEST(400)다.
@@ -62,7 +62,7 @@ public abstract class PrescriptionControllerDocs {
         - `repeatType`이나 `weekdays`가 정한 값이 아니면 DEFAULT_VALIDATION_FAILED(400)다.
         - 요일 지정의 요일이 없거나 비었거나, 며칠마다의 날수가 없거나 2보다 작거나, 매달 같은 날의 날짜가 없거나 1~31이 아니면 DEFAULT_VALIDATION_FAILED(400)다.
         - 며칠마다의 `nextDoseDate`가 없거나 오늘이거나 그 앞이면 DEFAULT_VALIDATION_FAILED(400)다.
-        - `doseTimes`가 비었거나 같은 시각이 두 번 있거나, 양이 0 이하이거나 999.9보다 크거나 소수 둘째 자리가 있으면 DEFAULT_VALIDATION_FAILED(400)다.
+        - `doseTimes`가 비었거나 10개보다 많거나 같은 시각이 두 번 있거나, 양이 0 이하이거나 999.9보다 크거나 소수 둘째 자리가 있으면 DEFAULT_VALIDATION_FAILED(400)다.
         - 끝나는 날이 오늘보다 앞이거나 시작일보다 앞이면 DEFAULT_VALIDATION_FAILED(400)다.
         - 400 DEFAULT_VALIDATION_FAILED에는 오류 항목마다 field와 reason이 있고, 처방은 바뀌지 않는다.
         - `time`이 `HH:mm` 형식이 아니거나 날짜가 `YYYY-MM-DD` 형식이 아니면 DEFAULT_MALFORMED_REQUEST(400)다.

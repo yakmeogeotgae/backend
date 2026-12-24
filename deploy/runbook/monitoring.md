@@ -4,7 +4,7 @@ Loki가 운영과 개발 서버의 로그를 함께 보관하고, Grafana로 찾
 
 Prometheus가 운영과 개발 서버, 이 서비스의 컨테이너, 맥미니의 지표를 30일 보관하고, Grafana의 화면 `서버`로 본다. 서버의 지표는 Alloy가 30초마다 읽는다. 컨테이너와 맥미니의 지표는 맥미니의 launchd가 1분마다 `yak-metrics`로 재서 `~/yakmeogeotgae/metrics`에 적고, Alloy가 그 파일을 읽는다.
 
-이 파일의 `yakmon`은 수집기다([README](../README.md)의 "셸을 열 때마다").
+이 파일의 `yak`는 운영, `yakmon`은 수집기다([README](../README.md)의 "셸을 열 때마다").
 
 ## 노트북에서 접속하기
 노트북에서 실행하고, 로그를 보는 동안 SSH를 끊지 않는다.
@@ -41,6 +41,36 @@ nginx의 접속 로그에는 추적 id가 없다. 같은 시각의 로그를 경
 ```
 {env="prod", service="nginx"} | json | path="<경로>"
 ```
+
+## 알림이 안 왔다는 문의를 받았을 때
+서버는 푸시를 보낼 때마다 결과를 로그 한 줄로 남긴다. 알림이 와야 했던 때를 기간으로 고르고, 그 가족의 id로 조회한다. id 뒤의 쉼표를 빼면 3을 찾을 때 30도 나온다.
+```
+{env="prod", service="server"} |= "[NotificationSender]" |= "familyId=<가족 id>,"
+```
+기대 결과: `[NotificationSender] 알림 발송 - type=DOSE_DUE, familyId=3, tokens=3, successes=2, deleted=1`처럼 나온다. `type`은 알림의 종류, `tokens`는 보낸 기기의 수, `successes`는 FCM이 받은 기기의 수, `deleted`는 등록이 해제되어 서버가 등록을 지운 기기의 수다.
+
+| 로그 | 뜻 |
+|---|---|
+| 그 시각에 결과 로그가 없다 | 보내지 않았다. 보낼 알림이 없었거나, 대기가 가득 차 버렸거나(`알림 작업 버림`), 예외가 났다(`비동기 작업 실패`). 예외가 난 경우에는 일부 기기에 이미 보냈을 수 있다 |
+| `tokens=0` | 받을 구성원이 없거나, 받을 구성원에게 등록된 기기가 없다 |
+| `successes`가 `tokens`보다 작다 | 차이만큼의 기기에 보내지 못했다. 같은 추적 id의 `알림 발송 실패` 가운데 `type`과 `familyId`가 같은 줄에 오류 코드가 있다. 코드마다 할 일은 [alerts.md](alerts.md)의 "푸시의 오류 코드"에 있다 |
+| `successes`가 `tokens`와 같다 | FCM이 모두 받았다. 기기에 도착했는지는 서버가 모른다. 기기의 알림 설정과 인터넷을 확인한다 |
+
+로그에는 누구의 기기인지가 없다. 그 가족의 회원마다 지금 등록된 기기를 DB에서 본다. 그 사이에 로그아웃했으면 보낸 때의 상태는 알 수 없다.
+```bash
+yak exec -T db psql -U postgres -d yakmeogeotgae -v ON_ERROR_STOP=1 <<'SQL'
+SELECT family_member.member_id,
+       count(device_token.id) AS tokens,
+       string_agg(to_char(device_token.created_at, 'YYYY-MM-DD HH24:MI'), ', ' ORDER BY device_token.created_at) AS registered_at
+FROM family_member
+LEFT JOIN refresh_token ON refresh_token.member_id = family_member.member_id
+LEFT JOIN device_token ON device_token.refresh_token_id = refresh_token.id
+WHERE family_member.family_id = <가족 id> AND family_member.status = 'ACTIVE'
+GROUP BY family_member.member_id
+ORDER BY family_member.member_id;
+SQL
+```
+기대 결과: 회원마다 한 줄이고, 등록된 기기의 수(`tokens`)와 기기마다 등록한 시각(`registered_at`)이 있다. `tokens`가 0인 회원은 알림을 받을 기기가 없다. 기기 토큰은 나오지 않는다.
 
 ## 로그가 들어오지 않을 때
 `loki`가 `Up`이 아니면 원인을 고치고 `loki`만 먼저 켠다. `alloy`는 다시 시작하거나 다시 만들지 않는다. Loki가 멈춘 채 Alloy가 다시 시작하면 그동안의 로그가 Loki에 들어오지 않는다.
@@ -127,7 +157,7 @@ launchctl bootout gui/$(id -u)/yakmeogeotgae-metrics
 확인: "지표 스크립트 설치하기"의 `launchctl print`가 `Could not find service`를 낸다.
 
 ## 처음 띄우기
-운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기"와 [alerts.md](alerts.md)의 "알림 켜기"의 1과 2도 먼저 한다. 웹훅 주소의 파일이 없으면 수집기가 뜨지 않는다("설정을 바꿨을 때").
+운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기"와 [alerts.md](alerts.md)의 "알림 켜기"의 1, 2, 4도 먼저 한다. 웹훅 주소의 파일이 없으면 수집기가 뜨지 않는다("설정을 바꿨을 때").
 
 저장소를 최신으로 받고, Grafana의 비밀번호와 Loki의 인증서를 만들고, 지표 파일의 폴더를 환경 변수 파일에 적은 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다. `umask 022`가 없으면 새로 받은 설정 파일이 600이 된다. 폴더를 받은 뒤 운영 서버를 다시 만들 때는 먼저 "지표 켜기"의 3으로 이미지를 폴더와 같은 커밋으로 바꾼다.
 ```bash
