@@ -12,6 +12,8 @@ import com.yakmeogeotgae.medication.infrastructure.DoseRepository;
 import com.yakmeogeotgae.medication.infrastructure.MedicineRepository;
 import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.notification.implement.DoseReminderNotifier;
+import com.yakmeogeotgae.notification.implement.DoseReminderTracker;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.AsyncTasks;
@@ -34,7 +36,7 @@ import org.springframework.scheduling.support.CronExpression;
 @RequiredArgsConstructor
 class DoseReminderSchedulerTest {
 
-    private final DoseReminderScheduler doseReminderScheduler;
+    private final DoseReminderNotifier doseReminderNotifier;
     private final AsyncTasks asyncTasks;
     private final DoseRepository doseRepository;
     private final PrescriptionRepository prescriptionRepository;
@@ -62,7 +64,7 @@ class DoseReminderSchedulerTest {
 
     @Test
     void 보낼_알림이_있으면_건수를_로그에_남기고_없으면_남기지_않는다(CapturedOutput output) {
-        doseReminderScheduler.notifyReminders();
+        newScheduler().notifyReminders();
         var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
         var petId = PetFixture.savePet(petRepository, familyId, "보리").getId();
         var medicineId = MedicineFixture.saveMedicine(medicineRepository, familyId).getId();
@@ -72,13 +74,18 @@ class DoseReminderSchedulerTest {
         DoseFixture.saveDose(doseRepository, prescriptionId, thisMinute);
         DoseFixture.saveDose(doseRepository, prescriptionId, thisMinute.plusMinutes(1));
 
-        doseReminderScheduler.notifyReminders();
+        newScheduler().notifyReminders();
 
         asyncTasks.awaitAll();
         assertThat(output.getOut().lines())
             .filteredOn(line -> line.contains("[DoseReminderScheduler]"))
             .singleElement(STRING)
             .endsWith("count=1");
+    }
+
+    /** 한 번 확인한 분은 다시 확인하지 않아, 같은 분에 두 번 부르려면 새로 만든다. */
+    private DoseReminderScheduler newScheduler() {
+        return new DoseReminderScheduler(new DoseReminderTracker(doseReminderNotifier));
     }
 
     private static CronExpression cronOf(Class<?> scheduler) {
