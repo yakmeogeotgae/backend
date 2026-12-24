@@ -32,7 +32,7 @@ public record PrescriptionCreateRequest(
     Integer dayOfMonth,
 
     @NotNull(message = "doseTimes는 필수입니다.")
-    @Schema(description = "하루의 복용 시각과 그 시각의 양. 하나 이상이고 같은 시각은 한 번만 넣는다", example = "[{\"time\": \"08:00\", \"amount\": 1}, {\"time\": \"20:00\", \"amount\": 0.5}]")
+    @Schema(description = "하루의 복용 시각과 그 시각의 양. 하나 이상 10개 이하이고 같은 시각은 한 번만 넣는다", example = "[{\"time\": \"08:00\", \"amount\": 1}, {\"time\": \"20:00\", \"amount\": 0.5}]")
     List<@NotNull(message = "doseTimes의 항목은 비울 수 없습니다.") @Valid DoseTime> doseTimes,
 
     @NotNull(message = "startDate는 필수입니다.")

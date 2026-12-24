@@ -79,6 +79,26 @@ class PetManagerTest {
             .containsExactly(familyId, false);
     }
 
+    @Test
+    void 가족의_함께_있는_반려동물이_6마리이면_등록을_거절하고_5마리이면_등록한다() {
+        var otherFamilyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        PetFixture.savePet(petRepository, otherFamilyId, "남의 보리");
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        saveStarPet(familyId, "별");
+        petManager.delete(familyId, PetFixture.savePet(petRepository, familyId, "삭제").getId());
+        savePets(familyId, 5);
+
+        petManager.register(familyId, NewPet.of(PetType.DOG, "여섯째", PetIcon.ICON_1));
+
+        assertRejected(
+            () -> petManager.register(familyId, NewPet.of(PetType.DOG, "일곱째", PetIcon.ICON_1)),
+            ErrorCode.PET_LIMIT_REACHED
+        );
+        assertThat(petRepository.findAll()).extracting(pet -> pet.getName().value())
+            .contains("여섯째")
+            .doesNotContain("일곱째");
+    }
+
     @Covers("108:AC-1")
     @Test
     void 정보를_수정하면_새_종류와_정리한_새_이름과_새_아이콘이_남는다() {
@@ -187,6 +207,24 @@ class PetManagerTest {
         });
     }
 
+    @Test
+    void 가족의_함께_있는_반려동물이_6마리이면_되돌리기를_거절하고_5마리이면_되돌린다() {
+        var familyId = FamilyFixture.saveFamily(memberRepository, familyRepository).getId();
+        var petId = saveStarPet(familyId, "별").getId();
+        savePets(familyId, 5);
+        var sixth = PetFixture.savePet(petRepository, familyId, "여섯째");
+
+        assertRejected(() -> petManager.bringBack(familyId, petId), ErrorCode.PET_LIMIT_REACHED);
+        assertThat(petRepository.findById(petId))
+            .hasValueSatisfying(pet -> assertThat(pet.getLifeStatus()).isEqualTo(PetLifeStatus.IN_STAR));
+
+        petManager.sendToStar(familyId, sixth.getId());
+        petManager.bringBack(familyId, petId);
+
+        assertThat(petRepository.findById(petId))
+            .hasValueSatisfying(pet -> assertThat(pet.getLifeStatus()).isEqualTo(PetLifeStatus.WITH_FAMILY));
+    }
+
     @Covers("109:AC-8")
     @Test
     void 별로_보내지_않은_반려동물을_되돌리면_리소스를_찾을_수_없다고_거절한다() {
@@ -223,6 +261,12 @@ class PetManagerTest {
 
         assertRejected(() -> petManager.delete(familyId, petId), ErrorCode.DEFAULT_NOT_FOUND);
         assertThat(petRepository.findById(petId)).hasValueSatisfying(pet -> assertThat(pet.isDeleted()).isFalse());
+    }
+
+    private void savePets(Long familyId, int count) {
+        for (int i = 1; i <= count; i++) {
+            PetFixture.savePet(petRepository, familyId, "보리" + i);
+        }
     }
 
     private Pet saveStarPet(Long familyId, String name) {

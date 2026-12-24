@@ -3,6 +3,7 @@ package com.yakmeogeotgae.pet.implement;
 import com.yakmeogeotgae.family.domain.FamilyDeleted;
 import com.yakmeogeotgae.pet.domain.Pet;
 import com.yakmeogeotgae.pet.domain.PetDeleted;
+import com.yakmeogeotgae.pet.domain.PetLifeStatus;
 import com.yakmeogeotgae.pet.domain.PetName;
 import com.yakmeogeotgae.pet.domain.PetSentToStar;
 import com.yakmeogeotgae.pet.dto.command.NewPet;
@@ -23,12 +24,16 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PetManager {
 
+    private static final int PET_LIMIT = 6;
+
     private final PetRepository petRepository;
     private final PetReader petReader;
     private final ApplicationEventPublisher eventPublisher;
 
     public Pet register(Long familyId, NewPet newPet) {
         PetName petName = new PetName(newPet.name());
+
+        validatePetLimit(familyId);
 
         if (petRepository.existsByFamilyIdAndNameIgnoreCase(familyId, petName.value(), EntityStatus.ACTIVE)) {
             throw new CustomException(ErrorCode.PET_NAME_DUPLICATED);
@@ -78,6 +83,7 @@ public class PetManager {
     public void bringBack(Long familyId, Long petId) {
         Pet pet = petReader.findInStar(familyId, petId);
 
+        validatePetLimit(familyId);
         pet.bringBack();
     }
 
@@ -87,6 +93,16 @@ public class PetManager {
     @Transactional
     public void eraseAllOfFamily(FamilyDeleted familyDeleted) {
         petRepository.deleteAllByFamilyId(familyDeleted.familyId());
+    }
+
+    private void validatePetLimit(Long familyId) {
+        if (petRepository.countByFamilyIdAndStatusAndLifeStatus(
+            familyId,
+            EntityStatus.ACTIVE,
+            PetLifeStatus.WITH_FAMILY
+        ) >= PET_LIMIT) {
+            throw new CustomException(ErrorCode.PET_LIMIT_REACHED);
+        }
     }
 
 }

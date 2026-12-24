@@ -33,11 +33,14 @@ public enum ErrorCode {
     FAMILY_BANNED                  (HttpStatus.FORBIDDEN, "이 가족에 참여할 수 없습니다. 가족장에게 확인해 주세요.", LogLevel.WARN),
     FAMILY_INVITE_ATTEMPT_LIMITED  (HttpStatus.TOO_MANY_REQUESTS, "초대 코드를 여러 번 틀렸습니다. 잠시 후 다시 시도해 주세요.", LogLevel.WARN),
     FAMILY_NEXT_LEADER_REQUIRED    (HttpStatus.CONFLICT, "다음 가족장을 골라야 탈퇴할 수 있습니다.", LogLevel.INFO),
+    FAMILY_LIMIT_REACHED           (HttpStatus.CONFLICT, "한 사람이 속하는 가족은 5개까지입니다.", LogLevel.INFO),
 
     PET_NAME_DUPLICATED            (HttpStatus.CONFLICT, "같은 이름의 반려동물이 이미 있습니다.", LogLevel.INFO),
+    PET_LIMIT_REACHED              (HttpStatus.CONFLICT, "한 가족의 반려동물은 6마리까지입니다.", LogLevel.INFO),
     PET_HAS_RECORDS                (HttpStatus.CONFLICT, "먹임이나 건너뛰기 기록이 있는 반려동물은 삭제할 수 없습니다.", LogLevel.INFO),
 
     MEDICINE_NAME_DUPLICATED       (HttpStatus.CONFLICT, "같은 이름의 약이 이미 있습니다.", LogLevel.INFO),
+    MEDICINE_LIMIT_REACHED         (HttpStatus.CONFLICT, "한 가족의 약은 50개까지입니다.", LogLevel.INFO),
     MEDICINE_ALREADY_PRESCRIBED    (HttpStatus.CONFLICT, "처방한 적이 있는 약은 삭제하거나 이름과 단위를 바꿀 수 없습니다.", LogLevel.INFO),
 
     PRESCRIPTION_ALREADY_ACTIVE    (HttpStatus.CONFLICT, "이 반려동물에게 같은 약의 처방이 이미 있습니다.", LogLevel.INFO),

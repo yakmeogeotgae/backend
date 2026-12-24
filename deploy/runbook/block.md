@@ -2,6 +2,8 @@
 
 맥미니의 launchd가 1분마다 `yak-block`으로 운영과 개발 서버의 접속 로그를 3분씩 보고, 아래 조건에 걸린 IP를 Cloudflare의 차단 목록 `blocked_ips`에 넣는다. 목록에 있는 IP의 요청은 운영과 개발 서버에서 모두 403을 받는다. 사람이 지울 때까지 풀리지 않는다.
 
+차단하면 Discord의 배포·개발 채널로 차단한 수와 이유를 알린다. IP는 보내지 않는다. 웹훅은 개발 서버의 배포와 같은 파일을 쓴다([dev-server.md](dev-server.md)의 "자동 배포 켜기"의 2). 알린 IP는 접속 로그에서 걸리는 동안 `~/yakmeogeotgae/block/notified`에 있고 다시 알리지 않는다.
+
 | 조건 | 차단하지 않는 것 |
 |---|---|
 | 없는 경로를 1번 부름. 예: `/.env` | `/`, `/favicon.ico`, `/robots.txt`, `/apple-touch-icon…`, `/.well-known/…`, 개발 서버의 API 문서 |
@@ -46,6 +48,7 @@ tail -20 ~/Library/Logs/yakmeogeotgae-block.log
 | `Cloudflare에 요청하지 못했다` | 맥미니의 인터넷과 Cloudflare의 상태를 본다. 1분 뒤의 실행이 다시 넣는다 |
 | `Cloudflare의 오류` | `9106`이나 `10000`은 키가 틀린 것이다. "API 키 바꾸기"를 한다. 다른 번호는 Cloudflare의 문서에서 찾는다 |
 | `차단했는지 확인하지 못했다` | 목록이 가득 찼는지 본다. 1분 뒤의 실행이 다시 넣는다 |
+| `Discord에 알리지 못했다` | 차단은 됐다. 접속 로그에 그 IP가 남아 있는 3분 동안 다음 실행이 다시 알린다. `웹훅 주소가 없다`나 `HTTP 404`가 나오면 [dev-server.md](dev-server.md)의 "웹훅 주소 바꾸기"를 한다 |
 
 ## 요청이 많은 IP 찾기
 Grafana의 Explore에서 본다([monitoring.md](monitoring.md)의 "노트북에서 접속하기"). 요청이 많은 IP는 아래의 조회를 적은 뒤 Options의 Type을 Instant로 바꾸고 실행한다. 최근 1시간의 요청 수가 나온다.
