@@ -15,7 +15,7 @@ contactPoints:
           title: '{{ template "yak.title" . }}'
           message: '{{ template "yak.message" . }}'
 
-  # 오류와 푸시 실패의 규칙은 5분 동안 새로 나지 않으면 정상으로 돌아간다. 고쳐진 것이 아니라 해결을 알리지 않는다.
+  # notify_resolved가 false인 규칙은 시간이 지나면 정상으로 돌아간다. 고쳐진 것이 아니라 해결을 알리지 않는다.
   - orgId: 1
     name: 운영 장애 (해결을 알리지 않음)
     receivers:
@@ -34,6 +34,11 @@ policies:
     # 끝나지 않은 장애를 다시 알리는 간격 (담당자 결정)
     repeat_interval: 4h
     routes:
+      # 조회에 실패한 규칙이 여럿이어도 메시지 하나로 온다. 해결을 알리는 규칙의 조회 실패도 여기로 온다.
+      - receiver: 운영 장애 (해결을 알리지 않음)
+        object_matchers:
+          - [alertname, "=", DatasourceError]
+        group_interval: 1m
       - receiver: 운영 장애 (해결을 알리지 않음)
         object_matchers:
           - [notify_resolved, "=", "false"]
