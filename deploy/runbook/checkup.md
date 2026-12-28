@@ -64,6 +64,24 @@
    curl -s 'https://hub.docker.com/v2/repositories/nginxinc/nginx-unprivileged/tags?name=alpine-slim&page_size=100' | jq -r '"nginx-unprivileged: " + ([.results[].name | select(test("^[0-9]+[.][0-9]+[.][0-9]+-alpine-slim$"))][:8] | join(" "))'
    ```
    기대 결과: 마지막 숫자만 다른 더 높은 버전이 없다. 예: `13.4.0`을 쓰는데 `v13.4.1`이 나오면 올리는 티켓을 만든다. Grafana의 `v13.0.1+security-01`처럼 쓰는 버전에 `security`가 붙은 것도 올린다. `diffplug/spotless`는 `gradle/`로 시작하는 것을 본다. 앞의 숫자가 다른 버전으로 올릴지는 담당자가 정한다.
+5. 맥미니에서 운영과 개발 서버의 이미지에 빠진 보안 수정이 있는지 본다.
+   ```bash
+   for server in server dev-server; do
+     image=$(docker inspect yakmeogeotgae-$server-1 --format '{{.Config.Image}}')
+     echo "$image"
+     docker run --rm -u 0 --entrypoint sh "$image" -c 'java -version 2>&1 | sed -n 2p; apt-get update -qq -o APT::Update::Error-Mode=any && echo "빠진 수정: $(apt-get -s upgrade | grep -c "^Inst")"'
+   done
+   curl -s 'https://hub.docker.com/v2/repositories/bellsoft/liberica-openjre-debian/tags?name=25.&page_size=100' | jq -r '.results[].name | select(test("^25[0-9.]*-[0-9]+$"))' | sort -V | tail -1
+   ```
+   기대 결과: 두 이미지에 모두 `빠진 수정: 0`이 나온다. 마지막 줄은 Java 25의 가장 높은 버전이고 이미지의 Java와 같다. Java의 `25.0.5.1+5`와 마지막 줄의 `25.0.5.1-5`는 같은 버전이다. `빠진 수정`이 없고 `E:`로 시작하는 줄이 나오면 Debian의 저장소에 접속하지 못한 것이라 다시 실행한다.
+
+   `빠진 수정`이 1 이상이거나 Java가 마지막 줄보다 낮으면 빠진 것이 있는 이미지다.
+
+   | 운영의 이미지 | 개발 서버의 이미지 | 할 일 |
+   |---|---|---|
+   | 빠진 것이 없음 | 보지 않음 | 없음 |
+   | 빠진 것이 있음 | 빠진 것이 없음 | 새로 만들지 않고 [prod-deploy.md](prod-deploy.md)의 "내보내기"를 한다 |
+   | 빠진 것이 있음 | 빠진 것이 있음 | 티켓을 만들어 `Dockerfile`의 "이미지만 새로 만든 날"을 바꾸는 PR을 `develop`에 병합한다. 개발 서버가 새 이미지로 바뀌면 위의 명령을 다시 실행해 빠진 것이 없는지 보고, [prod-deploy.md](prod-deploy.md)의 "내보내기"를 한다 |
 
 ## 백업
 [backup.md](backup.md)의 "백업 켜기"의 10을 어제의 백업 하나로 한다. 받은 파일은 확인한 뒤 지운다.

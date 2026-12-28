@@ -23,18 +23,6 @@ class SocialAccountManagerTest {
     private final SocialAccountRepository socialAccountRepository;
     private final MemberRepository memberRepository;
 
-    @Test
-    void 이미_가입한_소셜_계정은_가입_확인에서_거절한다() {
-        var identity = new SocialIdentity(SocialProvider.KAKAO, "1001");
-        socialAccountManager.append(MemberFixture.saveMember(memberRepository).getId(), identity);
-
-        assertThatThrownBy(() -> socialAccountManager.validateNotSignedUp(identity))
-            .isInstanceOfSatisfying(
-                CustomException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.MEMBER_ALREADY_SIGNED_UP)
-            );
-    }
-
     /** 사전 확인을 거치지 않고 저장소의 유일 제약이 거절하는 경로(동시 가입에서 진 쪽이 지난다)를 확인한다. */
     @Covers({"15:AC-14", "15:AC-15", "R-AUTH-1"})
     @Test

@@ -22,7 +22,6 @@ import com.yakmeogeotgae.medication.infrastructure.PrescriptionRepository;
 import com.yakmeogeotgae.member.fixture.MemberFixture;
 import com.yakmeogeotgae.member.infrastructure.MemberRepository;
 import com.yakmeogeotgae.pet.fixture.PetFixture;
-import com.yakmeogeotgae.pet.implement.PetManager;
 import com.yakmeogeotgae.pet.infrastructure.PetRepository;
 import com.yakmeogeotgae.shared.Covers;
 import com.yakmeogeotgae.shared.IntegrationTest;
@@ -49,8 +48,6 @@ class PrescriptionServiceTest {
     private final PetRepository petRepository;
 
     private final FamilyManager familyManager;
-
-    private final PetManager petManager;
 
     private final MemberRepository memberRepository;
 
@@ -174,20 +171,27 @@ class PrescriptionServiceTest {
         assertUnchanged(prescriptionId);
     }
 
-    @Covers("125:AC-13")
     @Test
     void 별로_보낸_반려동물의_처방을_수정하면_리소스를_찾을_수_없다고_거절하고_처방은_그대로다() {
         var leaderId = MemberFixture.saveMember(memberRepository).getId();
         var familyId = FamilyFixture.createFamily(familyManager, leaderId).getId();
-        var petId = PetFixture.savePet(petRepository, familyId).getId();
-        var prescriptionId = prescribe(leaderId, familyId, petId);
-        petManager.sendToStar(familyId, petId);
+        var inStarPetId = petRepository.saveAndFlush(
+            PetFixture.pet()
+                .familyId(familyId)
+                .inStar()
+                .create()
+        ).getId();
+        var prescriptionId = PrescriptionFixture.savePrescription(
+            prescriptionRepository,
+            inStarPetId,
+            MedicineFixture.saveMedicine(medicineRepository, familyId).getId()
+        ).getId();
 
         assertRejected(
             () -> prescriptionService.updatePrescription(
                 leaderId,
                 familyId,
-                petId,
+                inStarPetId,
                 updatePrescription(prescriptionId)
             ),
             ErrorCode.DEFAULT_NOT_FOUND

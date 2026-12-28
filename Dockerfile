@@ -2,6 +2,7 @@
 # 이미지를 만들기 전에 ./gradlew bootJar로 jar를 만든다.
 FROM bellsoft/liberica-openjre-debian:25
 # 베이스 이미지가 새로 나오기 전에도 Debian이 고친 패키지를 받는다. 빌드 캐시를 쓰면 다시 받지 않는다.
+# 이미지만 새로 만든 날: 2026-12-28. 보안 수정을 받으려고 이미지만 새로 만들 때 이 날짜를 바꾼다(deploy/runbook/checkup.md).
 RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY build/libs/*.jar app.jar

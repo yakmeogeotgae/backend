@@ -92,9 +92,9 @@ class PetReaderTest {
                 .name("콩이")
         ).getId();
 
-        assertThat(petReader.findInFamily(familyId, withFamily).getId()).isEqualTo(withFamily);
+        assertThat(petReader.findWithFamily(familyId, withFamily).getId()).isEqualTo(withFamily);
         for (Long petId : List.of(inStar, deleted, others)) {
-            assertRejected(() -> petReader.findInFamily(familyId, petId), ErrorCode.DEFAULT_NOT_FOUND);
+            assertRejected(() -> petReader.findWithFamily(familyId, petId), ErrorCode.DEFAULT_NOT_FOUND);
         }
     }
 
