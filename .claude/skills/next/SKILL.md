@@ -86,13 +86,13 @@ AI가 스스로 골라 시작하지 않는다. 담당 지정은 팀에 보이는
 | 엔드포인트를 둘 이상 새로 만듦 | 나누자고 제안 |
 
 ### 겹침 점검
-진행 중인 것은 기본 브랜치에 병합되지 않은 로컬 브랜치(`backup/*` 제외)와 열린 PR이다. 변경 경로의 겹침을 알린다.
+진행 중인 것은 기본 브랜치에 병합되지 않은 로컬 브랜치(`backup/*`, `main` 제외)와 열린 PR(`main`으로 보내는 것 제외)이다. 변경 경로의 겹침을 알린다.
 
 아래 명령은 하나씩 실행한다. 워크트리 세션은 `$(…)`나 반복문이 든 git 명령을 거절하므로, `<…>` 자리에는 앞에서 읽은 값을 직접 적고 대상이 여럿이면 하나마다 실행한다. 대상을 빠뜨리면 겹침을 놓친다.
 
 브랜치 이름과 ref는 작은따옴표 안에 적는다. 영문, 숫자, `.`, `_`, `/`, `-` 밖의 문자가 든 이름은 명령에 적지 않고, 그 브랜치가 점검에서 빠졌다고 알린다. 밖에서 연 PR의 이름은 남이 정하므로 그대로 적으면 일부가 셸 명령으로 실행될 수 있다.
 
-1. 원격을 가져오고, 로컬 브랜치의 목록을 읽는다. `backup/*`와 기본 브랜치는 뺀다.
+1. 원격을 가져오고, 로컬 브랜치의 목록을 읽는다. `backup/*`, `main`, 기본 브랜치는 뺀다.
    ```bash
    git fetch -q origin
    git for-each-ref --format='%(refname:short)' refs/heads
@@ -103,7 +103,7 @@ AI가 스스로 골라 시작하지 않는다. 담당 지정은 팀에 보이는
    ```
 3. 열린 PR의 변경 파일을 본다.
    ```bash
-   gh pr list --state open --json number,headRefName,files --jq '.[] | "#\(.number) \(.headRefName): \([.files[].path] | join(", "))"'
+   gh pr list --state open --json number,headRefName,baseRefName,files --jq '.[] | select(.baseRefName != "main") | "#\(.number) \(.headRefName): \([.files[].path] | join(", "))"'
    ```
 
 - 워크트리의 커밋하지 않은 변경은 `git -C <경로> status --short`로 본다.
