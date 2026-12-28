@@ -1,6 +1,6 @@
 # 백업과 복구
 
-맥미니의 launchd가 매시 5분에 `yak-backup`으로 운영 DB를 통째로 읽어 `age`의 공개 키로 암호화하고, Cloudflare R2의 버킷 `yakmeogeotgae-backup`에 `<연-월-일>T<시분>.dump.age`로 올린다. 이름의 시각은 한국 시간이다. R2는 올린 지 7일이 안 된 백업의 삭제와 덮어쓰기를 거절하고, 30일이 지난 백업을 지운다. 개발 서버의 DB, 로그, 지표는 백업하지 않는다.
+맥미니의 launchd가 매시 5분에 `yak-backup`으로 운영 DB를 통째로 읽어 `age`의 공개 키로 암호화하고, Cloudflare R2의 버킷 `yakmeogeotgae-backup`에 `<연-월-일>T<시분초>.dump.age`로 올린다. 이름의 시각은 한국 시간이다. R2는 올린 지 7일이 안 된 백업의 삭제와 덮어쓰기를 거절하고, 30일이 지난 백업을 지운다. 개발 서버의 DB, 로그, 지표는 백업하지 않는다.
 
 - 푸는 키는 노트북의 비밀번호 관리자에만 둔다. 맥미니에 절대 두지 않는다. 푸는 키를 잃으면 백업을 열지 못한다.
 - 백업이 2시간 동안 성공하지 않으면 "백업이 멈춤"의 알림이 온다([alerts.md](alerts.md)). 실패한 이유는 "기록 보기"로 본다.
@@ -23,6 +23,7 @@
    | 경우 | 고를 백업 |
    |---|---|
    | 데이터가 망가짐 | 망가지기 전의 마지막 백업 |
+   | 배포한 뒤 두 버전이 모두 뜨지 않음 | 배포 직전의 백업. 찾는 명령은 [prod-deploy.md](prod-deploy.md)의 "두 버전이 모두 뜨지 않을 때"의 2에 있다 |
    | 맥미니의 계정이 뚫림 | 버킷에 올라온 시각(Modified)이 뚫리기 전인 마지막 백업. 맥미니의 R2 키를 가진 사람은 앞선 시각의 이름으로도 백업을 올린다 |
    | 그 밖 | 1의 백업 |
 3. 맥미니에서 지금의 DB를 `yakmeogeotgae_old`로 바꿔 남긴다.
@@ -61,12 +62,14 @@
 
    백업보다 새 마이그레이션은 서버가 켜지며 적용한다. 데이터를 망가뜨린 것이 서버의 버전이면 같은 일이 되풀이되므로, 켜기 전에 원인을 고친 버전이나 망가지기 전의 버전으로 바꾼다.
    ```bash
-   sha=<커밋 SHA>
-   docker image inspect yakmeogeotgae-server:$sha --format ok
-   (umask 022 && git -C ~/yakmeogeotgae/repo fetch -q origin && git -C ~/yakmeogeotgae/repo checkout -q --detach $sha)
-   sed -i '' "s|^SERVER_IMAGE=.*|SERVER_IMAGE=yakmeogeotgae-server:$sha|" ~/yakmeogeotgae/env
+   version=<버전>
+   config=$(mktemp -d) && echo '{"auths":{"ghcr.io":{}}}' > $config/config.json
+   docker --config $config -H "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" pull -q ghcr.io/yakmeogeotgae/server:$version
+   (umask 022 && git -C ~/yakmeogeotgae/repo fetch -q --tags origin main && git -C ~/yakmeogeotgae/repo checkout -q --detach $version)
+   sed -i '' "s|^SERVER_IMAGE=.*|SERVER_IMAGE=ghcr.io/yakmeogeotgae/server:$version|" ~/yakmeogeotgae/env
+   git -C ~/yakmeogeotgae/repo describe --tags
    ```
-   기대 결과: `ok`가 나온다. 나오지 않으면 [setup.md](setup.md)의 "4. 서버 이미지"로 그 커밋의 이미지를 보낸다. 나중에 폴더를 최신으로 바꿀 때는 `git -C ~/yakmeogeotgae/repo switch develop`을 먼저 한다.
+   기대 결과: 이미지의 이름과 `<버전>`이 나온다. 맥미니에 저장된 GHCR 로그인은 다른 서비스의 것이라 빈 설정으로 받는다. 서버를 켠 뒤 `main`에 배포한 적이 없는 더 높은 버전이 있으면 자동 배포가 그 버전을 배포한다.
 
    서버를 켠다.
    ```bash
@@ -121,7 +124,7 @@
 4. "되살리기"의 8로 빈 `yakmeogeotgae_old`를 지운다.
 5. [setup.md](setup.md)의 7로 접속을 확인한다.
 6. "백업 켜기"의 6부터 한다. R2 키는 비밀번호 관리자의 것을 넣는다.
-7. 개발 서버([dev-server.md](dev-server.md)), 수집기([monitoring.md](monitoring.md)), IP 차단([block.md](block.md))을 다시 만든다.
+7. 운영의 자동 배포([prod-deploy.md](prod-deploy.md)의 "자동 배포 켜기"), 개발 서버([dev-server.md](dev-server.md)), 수집기([monitoring.md](monitoring.md)), IP 차단([block.md](block.md))을 다시 만든다.
 
 ## 되살아난 탈퇴 회원 찾기
 백업의 시각 뒤에 탈퇴한 회원은 되살린 DB에 다시 있다. Grafana의 Explore에서 기간을 백업 이름의 시각부터 서버를 멈춘 시각까지로 고르고 아래를 조회한다([monitoring.md](monitoring.md)의 "노트북에서 접속하기").
@@ -140,7 +143,7 @@ tail -20 ~/Library/Logs/yakmeogeotgae-backup.log
 |---|---|
 | `백업했다` | 없다 |
 | `DB를 읽거나 암호화하지 못했다` | 종료 값의 뒤가 0이 아니면 디스크에 빈 곳이 있는지 보고, "백업 켜기"의 6에 있는 확인을 한다. 앞만 0이 아니면 `yak ps -a`로 DB가 떠 있는지 본다 |
-| `R2에 올리지 못했다` | HTTP가 `000`이면 맥미니의 인터넷, Cloudflare의 상태, `env`의 `ACCOUNT_ID`를 본다. `400`, `401`, `403`이면 "백업 켜기"의 6에 있는 확인을 하고, Cloudflare에 그 키가 있는지 본다. 모두 맞는데 `400`이면 올리는 도중에 파일이 깨진 것이라 다음 시각의 백업을 본다. `409`면 같은 분에 올린 백업이 이미 있다 |
+| `R2에 올리지 못했다` | HTTP가 `000`이면 맥미니의 인터넷, Cloudflare의 상태, `env`의 `ACCOUNT_ID`를 본다. `400`, `401`, `403`이면 "백업 켜기"의 6에 있는 확인을 하고, Cloudflare에 그 키가 있는지 본다. 모두 맞는데 `400`이면 올리는 도중에 파일이 깨진 것이라 다음 시각의 백업을 본다. `409`면 같은 이름의 백업이 이미 있다 |
 | `다른 백업이 돌고 있다` | 손으로 한 백업과 겹친 것이다. 다음 시각에도 나오면 `pgrep -fl yak-backup`으로 멈춘 백업을 찾는다 |
 | `env 파일을 읽지 못했다`, `r2_key 파일을 읽지 못했다`, `폴더가 없다` | "백업 켜기"의 6을 한다 |
 | `암호화한 파일의 해시를 구하지 못했다` | 바로 윗줄의 오류를 본다 |
@@ -249,19 +252,19 @@ launchctl bootout gui/$(id -u)/yakmeogeotgae-backup
 7. 스크립트와 launchd 설정을 설치한다. 스크립트가 바뀌었을 때도 이 명령으로 다시 설치한다. 배포는 스크립트를 바꾸지 않는다.
    ```bash
    mkdir -p ~/.local/bin ~/Library/LaunchAgents
-   git -C ~/yakmeogeotgae/repo fetch -q origin develop
-   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/backup/backup.sh > ~/.local/bin/yak-backup.new
-   chmod 700 ~/.local/bin/yak-backup.new
-   mv ~/.local/bin/yak-backup.new ~/.local/bin/yak-backup
-   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/backup/yakmeogeotgae-backup.plist > ~/Library/LaunchAgents/yakmeogeotgae-backup.plist
+   git -C ~/yakmeogeotgae/repo fetch -q origin main &&
+     git -C ~/yakmeogeotgae/repo show origin/main:deploy/backup/backup.sh > ~/.local/bin/yak-backup.new &&
+     chmod 700 ~/.local/bin/yak-backup.new &&
+     mv ~/.local/bin/yak-backup.new ~/.local/bin/yak-backup &&
+     git -C ~/yakmeogeotgae/repo show origin/main:deploy/backup/yakmeogeotgae-backup.plist > ~/Library/LaunchAgents/yakmeogeotgae-backup.plist
    ```
    확인:
    ```bash
-   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/backup/backup.sh | cmp - ~/.local/bin/yak-backup && echo same
+   git -C ~/yakmeogeotgae/repo show origin/main:deploy/backup/backup.sh | cmp - ~/.local/bin/yak-backup && echo same
    plutil -lint ~/Library/LaunchAgents/yakmeogeotgae-backup.plist
    ```
    기대 결과: `same`과 `OK`가 나온다.
-8. 손으로 한 번 백업한다. 매시 5분에는 하지 않는다. 같은 분의 백업은 이름이 같아 R2가 거절한다.
+8. 손으로 한 번 백업한다.
    ```bash
    yak-backup
    ```

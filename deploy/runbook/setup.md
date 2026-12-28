@@ -6,12 +6,17 @@
 ```bash
 mkdir -m 700 ~/yakmeogeotgae ~/yakmeogeotgae/secrets
 git clone https://github.com/yakmeogeotgae/backend.git ~/yakmeogeotgae/repo
+git -C ~/yakmeogeotgae/repo tag --merged origin/main --sort=-version:refname | head -1
+```
+마지막 줄이 운영에 내보낸 마지막 버전이다. 아래의 `<버전>`에 모두 이 값을 적는다. 폴더를 그 버전으로 맞춘다.
+```bash
+git -C ~/yakmeogeotgae/repo checkout -q --detach <버전>
 ```
 확인:
 ```bash
-git -C ~/yakmeogeotgae/repo status -sb
+git -C ~/yakmeogeotgae/repo describe --tags
 ```
-기대 결과: `## develop...origin/develop` 한 줄이 나온다.
+기대 결과: `<버전>`이 나온다.
 
 ## 2. 비밀 값 파일
 [README](../README.md)의 "셸을 열 때마다"를 먼저 실행한다. DB 비밀번호 셋과 `jwt_secret`은 새로 만든다.
@@ -55,10 +60,10 @@ stat -f '%Lp %Su %z %N' ~/yakmeogeotgae/secrets ~/yakmeogeotgae/secrets/*
 기대 결과: 폴더는 700, 파일 여덟은 600이고 주인은 서버 전용 사용자다. 크기(세 번째 값)가 0인 파일이 없다.
 
 ## 3. 환경 변수 파일
-`<커밋 SHA>`는 4단계에서 만드는 이미지의 태그다. 준비되지 않은 ID는 `KAKAO_APP_ID`에 `1`, `APPLE_*`에 `placeholder`를 적는다. 가짜 ID로는 그 로그인이 되지 않는다.
+준비되지 않은 ID는 `KAKAO_APP_ID`에 `1`, `APPLE_*`에 `placeholder`를 적는다. 가짜 ID로는 그 로그인이 되지 않는다.
 ```bash
 cat > ~/yakmeogeotgae/env <<END
-SERVER_IMAGE=yakmeogeotgae-server:<커밋 SHA>
+SERVER_IMAGE=ghcr.io/yakmeogeotgae/server:<버전>
 SECRETS_DIR=$HOME/yakmeogeotgae/secrets
 KAKAO_APP_ID=<카카오 앱 ID>
 APPLE_CLIENT_IDS=<앱 ID>
@@ -74,19 +79,15 @@ yak config --quiet && echo ok
 기대 결과: 600이고 주인은 서버 전용 사용자다. `ok`가 나온다. 빠진 환경 변수가 있으면 그 이름이 나온다.
 
 ## 4. 서버 이미지
-노트북에서 최신 `develop`을 체크아웃한 저장소의 맨 위 폴더에서 실행한다. `--no-cache`가 없으면 Debian의 패키지를, `--pull`이 없으면 베이스 이미지를 다시 받지 않는다.
+GitHub Actions가 만들어 개발 서버에서 확인한 이미지를 받는다.
 ```bash
-image=yakmeogeotgae-server:$(git rev-parse HEAD)
-./gradlew bootJar
-docker build --no-cache --pull -t $image .
-docker save $image | gzip | ssh <맥미니> 'zsh -lc "docker load"'
-echo $image
+docker pull -q ghcr.io/yakmeogeotgae/server:<버전>
 ```
-확인 (맥미니에서):
+확인:
 ```bash
-docker image ls yakmeogeotgae-server
+docker image inspect $(sed -n 's/^SERVER_IMAGE=//p' ~/yakmeogeotgae/env) --format '{{.Architecture}}'
 ```
-기대 결과: 노트북에서 나온 태그가 있고, `~/yakmeogeotgae/env`의 `SERVER_IMAGE`와 같다.
+기대 결과: `arm64`가 나온다. `No such image`가 나오면 `SERVER_IMAGE`의 버전이 받은 것과 다르다.
 
 ## 5. Compose 띄우기
 띄우기 전에 다른 서비스의 컨테이너를 적어 둔다.
@@ -184,4 +185,4 @@ sudo shutdown -r now
 ```bash
 curl -si https://api.<도메인>/actuator/health
 ```
-기대 결과: 200과 `{"status":"UP"}`이 나온다. 맥미니의 `yak ps`에 네 컨테이너가 `Up`이다. 확인한 뒤 DB 백업을 켠다([backup.md](backup.md)의 "백업 켜기").
+기대 결과: 200과 `{"status":"UP"}`이 나온다. 맥미니의 `yak ps`에 네 컨테이너가 `Up`이다. 확인한 뒤 DB 백업을 켜고([backup.md](backup.md)의 "백업 켜기"), 자동 배포를 켠다([prod-deploy.md](prod-deploy.md)의 "자동 배포 켜기").

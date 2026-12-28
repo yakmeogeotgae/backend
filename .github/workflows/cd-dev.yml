@@ -1,7 +1,7 @@
 name: CD (dev)
 
 # develop에 병합된 서버를 CI가 통과한 뒤 이미지로 만들어 GHCR에 올린다. 개발 서버에 배포하는 것은 맥미니다.
-# 맥미니의 배포 스크립트(deploy/dev/deploy.sh)가 이 파일의 이름으로 마지막으로 성공한 실행을 묻는다.
+# 맥미니의 배포 스크립트(deploy/deploy.sh)가 이 파일의 이름으로 마지막으로 성공한 실행을 묻는다.
 on:
   push:
     branches: [develop]
