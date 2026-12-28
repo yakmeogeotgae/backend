@@ -16,15 +16,6 @@ public class SocialAccountManager {
 
     private final SocialAccountRepository socialAccountRepository;
 
-    public void validateNotSignedUp(SocialIdentity identity) {
-        if (socialAccountRepository.existsByProviderAndSocialId(
-            identity.provider(),
-            identity.socialId()
-        )) {
-            throw new CustomException(ErrorCode.MEMBER_ALREADY_SIGNED_UP);
-        }
-    }
-
     /** 같은 소셜 계정의 가입이 동시에 오면 DB의 유일 제약이 하나만 통과시킨다. 진 쪽은 이미 가입한 것으로 거절한다. */
     public SocialAccount append(Long memberId, SocialIdentity identity) {
         try {
