@@ -38,7 +38,7 @@ trap 'rm -f "$file"' EXIT
 . "$base/env"
 key=$(cat "$base/r2_key") || fail "r2_key 파일을 읽지 못했다"
 
-name="$(date '+%Y-%m-%dT%H%M').dump.age"
+name="$(date '+%Y-%m-%dT%H%M%S').dump.age"
 
 # 암호화하지 않은 백업은 파이프로만 넘겨 디스크에 쓰지 않는다.
 # 테이블의 잠금은 60초, 올리기는 240초까지만 기다린다. Docker가 응답하지 않으면 끝나지 않는다.
