@@ -12,7 +12,6 @@ PATH="$HOME/.orbstack/bin:$PATH"
 # 배포하는 도중에 SSH가 끊기거나 Ctrl-C를 눌러도 헬스 체크와 되돌리기까지 마친다.
 trap '' HUP INT
 
-notice_webhook="$HOME/yakmeogeotgae/dev/deploy/discord_webhook"
 case "${0##*/}" in
   yakdev-deploy)
     server=dev
@@ -29,7 +28,8 @@ case "${0##*/}" in
     server_container=yakmeogeotgae-dev-server-1
     health_url=http://127.0.0.1:8081/actuator/health
     log_file="$HOME/Library/Logs/yakmeogeotgae-dev-deploy.log"
-    alert_webhook="$notice_webhook"
+    success_webhook="$base/deploy/discord_webhook"
+    alert_webhook="$success_webhook"
     # 되돌린 SHA. 성공하면 지운다.
     skip_file=failed
     ;;
@@ -48,6 +48,7 @@ case "${0##*/}" in
     server_container=yakmeogeotgae-server-1
     health_url=http://127.0.0.1:8080/actuator/health
     log_file="$HOME/Library/Logs/yakmeogeotgae-deploy.log"
+    success_webhook="$base/secrets/discord_prod_deploy_webhook"
     alert_webhook="$base/secrets/discord_alert_webhook"
     # 배포를 시작했거나 떠 있던 버전. 지우지 않아, 사람이 이전 버전으로 되돌린 뒤 자동 배포가 다시 바꾸지 않는다.
     skip_file=started
@@ -329,9 +330,9 @@ deploy() {
     say "배포했다: $version"
     if [ "$server" = dev ]; then
       clear_skipped "$version" || say "되돌린 SHA의 기록을 지우지 못했다: $version"
-      notify "$notice_webhook" "✅ ${server_name}에 배포했습니다: $version $(git -C "$repo" log -1 --format=%s "$commit")" || :
+      notify "$success_webhook" "✅ ${server_name}에 배포했습니다: $version $(git -C "$repo" log -1 --format=%s "$commit")" || :
     else
-      notify "$notice_webhook" "✅ ${server_name}에 배포했습니다: $version" || :
+      notify "$success_webhook" "✅ ${server_name}에 배포했습니다: $version" || :
     fi
     remove_old_images
   else
