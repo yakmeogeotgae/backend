@@ -15,6 +15,8 @@
 | `yakdev-deploy --auto` | launchd가 쓴다. 사람은 5분을 기다리지 않을 때만 쓴다 |
 
 ### 알림을 받았을 때
+배포·개발 채널의 알림이다. 개발 장애 채널의 알림은 [alerts.md](alerts.md)의 "알림마다 할 일"을 본다.
+
 | 알림 | 할 일 |
 |---|---|
 | 개발 서버에 배포했습니다 | 없다 |
@@ -82,6 +84,7 @@ ls ~/yakmeogeotgae/dev/deploy
 확인: 2의 확인과 같다.
 
 ## 멈추고 켜기
+멈추면 개발 장애 채널에 알림이 온다([alerts.md](alerts.md)).
 ```bash
 yakdev stop
 ```
