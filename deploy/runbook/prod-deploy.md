@@ -32,7 +32,7 @@
    기대 결과: 배포·개발 채널에 "✅ 운영 서버에 배포했습니다"가 온다. 두 이미지의 태그와 셋째 명령의 값이 그 버전이고 `{"status":"UP"}`이 나온다. 개발 서버와 다른 서비스의 컨테이너는 `Up` 시간이 배포 전부터다. 운영 장애 채널에는 "서버가 다시 시작함"이 온다.
 5. 배포가 반영하지 않는 파일이 바뀌었는지 본다.
    ```bash
-   git -C ~/yakmeogeotgae/repo diff --stat <이전 버전> <버전> -- deploy/monitoring deploy/block deploy/backup deploy/deploy.sh deploy/yakmeogeotgae-deploy.plist
+   git -C ~/yakmeogeotgae/repo diff --stat <이전 버전> <버전> -- deploy/monitoring deploy/access-log deploy/block deploy/backup deploy/deploy.sh deploy/yakmeogeotgae-deploy.plist
    ```
    기대 결과: 아무것도 나오지 않는다. 나온 파일은 [README](../README.md)의 "상황마다 볼 파일"의 둘째 표대로 반영한다.
 

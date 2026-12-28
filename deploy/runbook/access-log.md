@@ -40,9 +40,9 @@ Grafana의 Explore에서 Options의 Type을 Instant로 바꾸고 1과 2를 조�
    ```
    sum by (program) (count_over_time({env="prod", service="db"} |= "LOG:  connection authorized:" | regexp `application_name=(?P<program>\S+)` [31d]))
    ```
-   맥미니에서 백업이 돈 수를 센다. 기록을 켠 지 31일이 지나지 않았으면 `from=`의 뒤를 켠 시각으로 바꾼다. 예: `from="2027-01-10 14:30:00"`
+   맥미니에서 매시간과 배포할 때의 백업이 돈 수를 센다. 기록을 켠 지 31일이 지나지 않았으면 `from=`의 뒤를 켠 시각으로 바꾼다. 예: `from="2027-01-10 14:30:00"`
    ```bash
-   awk -v from="$(date -v-31d '+%Y-%m-%d %H:%M:%S')" '$0 >= from && /백업했다|백업하지 못했다/' ~/Library/Logs/yakmeogeotgae-backup.log | wc -l
+   cat ~/Library/Logs/yakmeogeotgae-{backup,deploy}.log 2> /dev/null | awk -v from="$(date -v-31d '+%Y-%m-%d %H:%M:%S')" '$0 >= from && /백업했다|백업하지 못했다/' | wc -l
    ```
    기대 결과: 프로그램은 `psql`과 `pg_dump`이고, 백업을 되살린 달에는 `pg_restore`도 있다. `pg_dump`의 수가 백업이 돈 수와 같다. 손으로 한 백업의 수만큼은 많아도 된다. 그보다 많으면 누가 DB를 통째로 받은 것이다. 적으면 DB를 읽기 전에 실패한 백업이 있거나 기록이 빠진 것이라, [monitoring.md](monitoring.md)의 "로그가 들어오지 않을 때"를 한다.
 3. 명령의 기록이 켜져 있는지 본다.
@@ -72,7 +72,7 @@ Grafana의 Explore에서 Options의 Type을 Instant로 바꾸고 1과 2를 조�
    {env="prod", service="db"} |= "connection authorized"
    {service="ssh"}
    ```
-   줄의 수가 5000이면 잘린 것이라 기간을 나눠 다시 받는다. 둘째에 매시 5분이 아닌 `pg_dump`가 있으면 그 시각의 `{env="prod", service="db"}`도 받는다.
+   줄의 수가 5000이면 잘린 것이라 기간을 나눠 다시 받는다. 둘째에 매시 5분이나 배포한 때가 아닌 `pg_dump`가 있으면 그 시각의 `{env="prod", service="db"}`도 받는다.
 4. [secrets.md](secrets.md)의 "유출된 때"에서 맥미니의 계정이 뚫린 경우를 따른다.
 5. 3의 기록에서 그 접속이 본 회원을 찾는다. 조건이 없는 조회나 `pg_dump`가 있으면 회원 모두다.
 6. 회원의 정보가 나갔거나 나갔을 수 있으면, 안 때부터 72시간 안에 회원에게 알리고 신고한다. 대상과 방법은 [개인정보 보호법](https://www.law.go.kr/법령/개인정보보호법) 제34조와 시행령 제39조, 제40조를 본다.
@@ -88,8 +88,9 @@ Grafana의 Explore에서 Options의 Type을 Instant로 바꾸고 1과 2를 조�
    기대 결과: 처음이면 `No such file or directory`가 나온다. 이 저장소의 것이 아닌 내용이 나오면 멈춘다.
    ```bash
    mkdir -p -m 700 ~/.ssh ~/yakmeogeotgae/access-log
-   git -C ~/yakmeogeotgae/repo fetch -q origin develop
-   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/access-log/ssh-rc.sh > ~/.ssh/rc
+   git -C ~/yakmeogeotgae/repo fetch -q origin main &&
+     git -C ~/yakmeogeotgae/repo show origin/main:deploy/access-log/ssh-rc.sh > ~/.ssh/rc.new &&
+     mv ~/.ssh/rc.new ~/.ssh/rc
    ```
    지금의 SSH를 끊지 않고, 노트북의 새 터미널에서 확인한다.
    ```bash
@@ -102,18 +103,19 @@ Grafana의 Explore에서 Options의 Type을 Instant로 바꾸고 1과 2를 조�
    ```bash
    echo "ACCESS_LOG_DIR=$HOME/yakmeogeotgae/access-log" >> ~/yakmeogeotgae/env
    ```
-3. DB의 기록을 켠다. DB를 다시 만드는 몇 초 동안 요청이 실패한다. [secrets.md](secrets.md)의 "모든 값에 같은 것"의 시각과 백업이 도는 매시 5분을 피한다.
+3. DB의 기록을 켠다. 기록의 설정이 든 버전을 운영에 배포하면 배포가 DB를 그 설정으로 다시 만든다. 배포한 뒤에 한다.
    ```bash
-   (umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
-   yak up -d --no-deps --wait db
+   docker inspect yakmeogeotgae-db-1 --format '{{.Config.Cmd}}'
+   ```
+   기대 결과: `log_connections=authorization`이 있다. 없으면 아직 배포하지 않은 것이다([prod-deploy.md](prod-deploy.md)의 "기록 보기").
+   ```bash
    yak exec -T db psql -U postgres -c "ALTER ROLE postgres SET log_statement = 'all'" < /dev/null
    ```
    확인:
    ```bash
    yak exec -T db psql -U postgres -Atc 'show log_statement' < /dev/null
    yak exec -T db psql -w -U yakmeogeotgae_app -d yakmeogeotgae -c 'select 1' < /dev/null
-   curl -s http://127.0.0.1:8080/actuator/health
    ```
-   기대 결과: `all`이 나온다. 앱 계정은 `no pg_hba.conf entry`로 거절된다. 서버는 `{"status":"UP"}`이고, DB에 다시 접속하는 동안에는 `DOWN`이 나온다.
+   기대 결과: `all`이 나오고, 앱 계정은 `no pg_hba.conf entry`로 거절된다.
 4. [monitoring.md](monitoring.md)의 "설정을 바꿨을 때"로 수집기를 다시 만든다.
 5. "기록 보기"의 조회로 3에서 실행한 `show log_statement`와 1에서 접속한 IP가 있는지 본다. 다음 매시 10분에 `{env="prod", service="db"} |= "application_name=pg_dump"`가 한 줄 나오고, 백업이 성공했는지 본다([backup.md](backup.md)의 "기록 보기").
