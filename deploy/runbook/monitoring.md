@@ -1,6 +1,6 @@
 # 로그와 지표 보기
 
-Loki가 운영과 개발 서버의 로그를 함께 보관하고, Grafana로 찾는다. nginx의 로그는 92일, 서버의 로그는 30일이 지나면 지워진다. DB와 터널의 로그는 모으지 않아 `yak logs`로 본다.
+Loki가 운영과 개발 서버의 로그를 함께 보관하고, Grafana로 찾는다. nginx의 로그는 92일, 서버의 로그는 30일이 지나면 지워진다. 운영자의 접속 기록은 [access-log.md](access-log.md)에 있다. DB의 다른 로그와 터널의 로그는 모으지 않아 `yak logs`로 본다.
 
 Prometheus가 운영과 개발 서버, 이 서비스의 컨테이너, 맥미니의 지표를 30일 보관하고, Grafana의 화면 `서버`로 본다. 서버의 지표는 Alloy가 30초마다 읽는다. 컨테이너와 맥미니의 지표는 맥미니의 launchd가 1분마다 `yak-metrics`로 재서 `~/yakmeogeotgae/metrics`에 적고, Alloy가 그 파일을 읽는다.
 
@@ -15,8 +15,8 @@ ssh -L 8082:127.0.0.1:8082 <맥미니>
 
 | 라벨 | 값 |
 |---|---|
-| `env` | `prod`(운영), `dev`(개발 서버) |
-| `service` | `server`, `nginx` |
+| `env` | `prod`(운영), `dev`(개발 서버). `ssh`에는 없다 |
+| `service` | `server`, `nginx`, `db`(운영 DB의 관리자 계정), `ssh`(맥미니의 SSH 접속) |
 
 확인: 아래의 조회에 방금 부른 `/actuator/health`가 나온다.
 ```
@@ -83,9 +83,11 @@ yakmon up -d --no-deps loki
 ```bash
 yakmon ps -a --format '{{.Service}} {{.Status}}'
 yakmon logs --since 1h alloy loki | grep -E 'level=(warn|error)' | tail -20
-docker inspect yakmeogeotgae-{server,nginx}-1 yakmeogeotgae-dev-{server,nginx}-1 --format '{{.Name}} {{.HostConfig.LogConfig.Config}}'
+docker inspect yakmeogeotgae-{server,nginx,db}-1 yakmeogeotgae-dev-{server,nginx}-1 --format '{{.Name}} {{.HostConfig.LogConfig.Config}}'
 ```
-기대 결과: `loki`와 `alloy`가 `Up`이고, 셋째 명령의 네 줄에 모두 `tag:{{.Name}}`이 있다. 없으면 이름표를 붙이기 전에 만든 컨테이너라 [secrets.md](secrets.md)의 "모든 값에 같은 것"의 시각을 피해 운영은 `yak up -d`, 개발 서버는 `yakdev up -d`로 다시 만든다. 그동안의 로그는 `yak logs`와 `yakdev logs`로 본다. 서버와 nginx마다 3MB까지만 남는다.
+기대 결과: `loki`와 `alloy`가 `Up`이고, 셋째 명령의 다섯 줄에 모두 `tag:{{.Name}}`이 있다. 없으면 이름표를 붙이기 전에 만든 컨테이너라 [secrets.md](secrets.md)의 "모든 값에 같은 것"의 시각을 피해 운영은 `yak up -d`, 개발 서버는 `yakdev up -d`로 다시 만든다. 그동안의 로그는 `yak logs`와 `yakdev logs`로 본다. 서버와 nginx는 3MB, DB는 30MB까지만 남는다.
+
+SSH의 접속 기록만 없으면 맥미니에서 `tail -1 ~/yakmeogeotgae/access-log/ssh.log`를 본다. 방금 접속한 줄이 없으면 [access-log.md](access-log.md)의 "기록 켜기"의 1을 한다.
 
 ## 지표가 들어오지 않을 때
 `prometheus`가 `Up`이 아니면 원인을 고치고 `prometheus`만 먼저 켠다. `alloy`는 다시 시작하거나 다시 만들지 않는다. Alloy는 보내지 못한 지표를 볼륨에 두고 다시 보내는데, Prometheus가 멈춘 채 Alloy를 다시 만들면 그동안의 지표가 들어오지 않는 경우가 있다.
@@ -157,7 +159,7 @@ launchctl bootout gui/$(id -u)/yakmeogeotgae-metrics
 확인: "지표 스크립트 설치하기"의 `launchctl print`가 `Could not find service`를 낸다.
 
 ## 처음 띄우기
-운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기"와 [alerts.md](alerts.md)의 "알림 켜기"의 1, 2, 4도 먼저 한다. 웹훅 주소의 파일이 없으면 수집기가 뜨지 않는다("설정을 바꿨을 때").
+운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기", [access-log.md](access-log.md)의 "기록 켜기"의 1과 2, [alerts.md](alerts.md)의 "알림 켜기"의 1, 2, 4도 먼저 한다. 웹훅 주소의 파일이 없으면 수집기가 뜨지 않는다("설정을 바꿨을 때").
 
 Grafana의 비밀번호와 Loki의 인증서를 만들고, 지표 파일의 폴더를 환경 변수 파일에 적은 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다.
 ```bash

@@ -149,13 +149,10 @@ for file in ~/yakmeogeotgae/dev/secrets/*; do cmp -s $file ~/yakmeogeotgae/secre
 `db_app_password`의 예다. 다른 값은 파일과 계정의 이름을 [secrets.md](secrets.md)의 "DB 비밀번호 셋"에 있는 표대로 바꾼다. 경로와 `yakdev`는 바꾸지 않는다.
 ```bash
 openssl rand -hex 32 > ~/yakmeogeotgae/dev/secrets/db_app_password
-yakdev exec -T db psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
-\set password `cat /run/secrets/db_app_password`
-ALTER ROLE yakmeogeotgae_app PASSWORD :'password';
-SQL
+yakdev exec -T db sh -c 'p=$(cat /run/secrets/db_app_password); printf "%s\n%s\n" "$p" "$p" | psql -U postgres -c "\password yakmeogeotgae_app"' < /dev/null
 yakdev up -d --no-deps --force-recreate server
 ```
-기대 결과: `ALTER ROLE`이 나온다. 서버를 다시 만들었으면 위의 확인을 한다.
+기대 결과: `Enter new password`와 `Enter it again`이 나오고 오류가 없다. 서버를 다시 만들었으면 위의 확인을 한다.
 
 ### 카카오와 Apple의 ID
 카카오 앱 ID와 Apple의 앱 ID, Team ID는 운영과 같은 값이라, 바꿀 때 두 파일을 함께 고치고 두 서버를 다시 만든다. 운영은 [secrets.md](secrets.md)의 "카카오와 Apple의 ID"로 한다. 개발 서버는 `~/yakmeogeotgae/dev/env`를 고친 뒤 아래를 실행한다.

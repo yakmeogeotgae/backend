@@ -29,4 +29,7 @@ GRANT CONNECT ON DATABASE yakmeogeotgae TO yakmeogeotgae_app;
 GRANT USAGE ON SCHEMA public TO yakmeogeotgae_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE yakmeogeotgae_migrator IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO yakmeogeotgae_app;
+
+-- 관리자 계정이 실행한 명령을 다음 접속부터 모두 로그에 남긴다. 위의 비밀번호가 남지 않게 맨 끝에 둔다.
+ALTER ROLE postgres SET log_statement = 'all';
 SQL

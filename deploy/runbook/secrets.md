@@ -42,16 +42,13 @@ curl -s http://127.0.0.1:8080/actuator/health
 | `db_migration_password` | `yakmeogeotgae_migrator` | 예 |
 | `postgres_password` | `postgres` | 아니오 |
 
-`db_app_password`의 예다. 다른 값은 파일과 계정의 이름을 표대로 바꾼다.
+`db_app_password`의 예다. 다른 값은 파일과 계정의 이름을 표대로 바꾼다. `ALTER ROLE … PASSWORD`로 바꾸지 않는다. 실행한 명령이 접속 기록([access-log.md](access-log.md))에 남아 새 비밀번호가 1년 넘게 보인다. `\password`는 비밀번호의 해시만 DB에 보낸다.
 ```bash
 openssl rand -hex 32 > ~/yakmeogeotgae/secrets/db_app_password
-yak exec -T db psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
-\set password `cat /run/secrets/db_app_password`
-ALTER ROLE yakmeogeotgae_app PASSWORD :'password';
-SQL
+yak exec -T db sh -c 'p=$(cat /run/secrets/db_app_password); printf "%s\n%s\n" "$p" "$p" | psql -U postgres -c "\password yakmeogeotgae_app"' < /dev/null
 yak up -d --no-deps --force-recreate server
 ```
-기대 결과: `ALTER ROLE`이 나온다. 서버를 다시 만들었으면 위의 확인을 한다.
+기대 결과: `Enter new password`와 `Enter it again`이 나오고 오류가 없다. 서버를 다시 만들었으면 위의 확인을 한다.
 
 ## 카카오와 Apple의 ID
 비밀 값은 아니지만 같은 방법으로 바꾼다. `~/yakmeogeotgae/env`에서 아래 값을 고친다.

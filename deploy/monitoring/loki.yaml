@@ -45,10 +45,16 @@ limits_config:
     - selector: '{service="nginx"}'
       priority: 1
       period: 92d
+    # 운영자가 운영 DB와 맥미니에 접속한 기록. 1년 이상 보관해야 해서 여유를 둔다.
+    - selector: '{service=~"db|ssh"}'
+      priority: 1
+      period: 400d
+  # 로그를 지우는 API를 끈다. 보관 기간이 지난 로그는 그대로 지워진다.
+  deletion_mode: disabled
   # 기본값(1주)이면 수집기가 1주 넘게 멈췄다 켜졌을 때, Docker 로그에 남아 있던 로그를 거절한다.
   reject_old_samples_max_age: 92d
-  # 기본값은 30일이라 nginx의 로그를 한 번에 조회하지 못한다.
-  max_query_length: 93d
+  # 기본값은 30일이라 접속 기록을 한 번에 조회하지 못한다.
+  max_query_length: 401d
   # IP마다 요청 수를 세는 조회는 IP의 수만큼 나뉜다. 기본값(500)이면 IP가 많을 때 실패한다.
   max_query_series: 10000
 
