@@ -8,8 +8,7 @@ import com.yakmeogeotgae.medication.dto.result.PrescriptionDetail;
 import com.yakmeogeotgae.medication.implement.MedicineReader;
 import com.yakmeogeotgae.medication.implement.PrescriptionManager;
 import com.yakmeogeotgae.medication.implement.PrescriptionReader;
-import com.yakmeogeotgae.pet.domain.Pet;
-import com.yakmeogeotgae.pet.implement.PetReader;
+import com.yakmeogeotgae.pet.implement.PetValidator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +20,7 @@ import org.springframework.stereotype.Service;
 public class PrescriptionService {
 
     private final FamilyValidator familyValidator;
-    private final PetReader petReader;
+    private final PetValidator petValidator;
     private final MedicineReader medicineReader;
     private final PrescriptionManager prescriptionManager;
     private final PrescriptionReader prescriptionReader;
@@ -33,15 +32,15 @@ public class PrescriptionService {
         NewPrescription newPrescription
     ) {
         familyValidator.validateMember(familyId, memberId);
+        petValidator.validateWithFamily(familyId, petId);
 
-        Pet pet = petReader.findInFamily(familyId, petId);
         Medicine medicine = medicineReader.findInFamily(familyId, newPrescription.medicineId());
-        PrescriptionDetail prescribed = prescriptionManager.prescribe(pet.getId(), medicine, newPrescription);
+        PrescriptionDetail prescribed = prescriptionManager.prescribe(petId, medicine, newPrescription);
 
         log.info(
             "[PrescriptionService] 처방 걸기 - prescriptionId={}, petId={}, medicineId={}, memberId={}",
             prescribed.prescription().getId(),
-            pet.getId(),
+            petId,
             medicine.getId(),
             memberId
         );
@@ -56,14 +55,14 @@ public class PrescriptionService {
         UpdatePrescription updatePrescription
     ) {
         familyValidator.validateMember(familyId, memberId);
+        petValidator.validateWithFamily(familyId, petId);
 
-        Pet pet = petReader.findInFamily(familyId, petId);
-        PrescriptionDetail updated = prescriptionManager.update(pet.getId(), updatePrescription);
+        PrescriptionDetail updated = prescriptionManager.update(petId, updatePrescription);
 
         log.info(
             "[PrescriptionService] 처방 수정 - prescriptionId={}, petId={}, memberId={}",
             updated.prescription().getId(),
-            pet.getId(),
+            petId,
             memberId
         );
 
@@ -72,52 +71,49 @@ public class PrescriptionService {
 
     public List<PrescriptionDetail> findPrescriptions(Long memberId, Long familyId, Long petId) {
         familyValidator.validateMember(familyId, memberId);
+        petValidator.validateWithFamily(familyId, petId);
 
-        Pet pet = petReader.findInFamily(familyId, petId);
-
-        return prescriptionReader.findDetailsByPet(pet.getId());
+        return prescriptionReader.findDetailsByPet(petId);
     }
 
     public void deletePrescription(Long memberId, Long familyId, Long petId, Long prescriptionId) {
         familyValidator.validateMember(familyId, memberId);
+        petValidator.validateWithFamily(familyId, petId);
 
-        Pet pet = petReader.findInFamily(familyId, petId);
-        prescriptionManager.delete(pet.getId(), prescriptionId);
+        prescriptionManager.delete(petId, prescriptionId);
 
         log.info(
             "[PrescriptionService] 처방 삭제 - prescriptionId={}, petId={}, memberId={}",
             prescriptionId,
-            pet.getId(),
+            petId,
             memberId
         );
     }
 
     public void endPrescription(Long memberId, Long familyId, Long petId, Long prescriptionId) {
         familyValidator.validateMember(familyId, memberId);
+        petValidator.validateWithFamily(familyId, petId);
 
-        Pet pet = petReader.findInFamily(familyId, petId);
-
-        prescriptionManager.end(pet.getId(), prescriptionId);
+        prescriptionManager.end(petId, prescriptionId);
 
         log.info(
             "[PrescriptionService] 처방 종료 - prescriptionId={}, petId={}, memberId={}",
             prescriptionId,
-            pet.getId(),
+            petId,
             memberId
         );
     }
 
     public void reactivatePrescription(Long memberId, Long familyId, Long petId, Long prescriptionId) {
         familyValidator.validateMember(familyId, memberId);
+        petValidator.validateWithFamily(familyId, petId);
 
-        Pet pet = petReader.findInFamily(familyId, petId);
-
-        prescriptionManager.reactivate(pet.getId(), prescriptionId);
+        prescriptionManager.reactivate(petId, prescriptionId);
 
         log.info(
             "[PrescriptionService] 처방 다시 활성화 - prescriptionId={}, petId={}, memberId={}",
             prescriptionId,
-            pet.getId(),
+            petId,
             memberId
         );
     }

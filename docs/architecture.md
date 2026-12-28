@@ -81,6 +81,7 @@ DTO는 `{도메인}/dto`의 하위 패키지에 쓰임대로 둔다(ADR-0024). D
 | `medication` | `family`, `pet`, `member` | ADR-0018, ADR-0019, ADR-0023 |
 | `notification` | `auth`, `medication`, `family`, `member` | ADR-0025, ADR-0026 |
 
+- 다른 도메인을 참조하는 경우에는 그 도메인의 구현 계층, 도메인 계층, 결과 DTO만 참조한다.
 - 표에 없는 참조가 필요한 경우에는 담당자에게 묻고, ADR을 쓴 뒤 표와 `ArchitectureTest`를 함께 고친다.
 - `member`의 참조가 만드는 순환은 예외로 허용한다(ADR-0015).
 - 도메인 사이에 값 객체를 공유하지 않는다. 다른 도메인의 값은 값으로 받아 자기 도메인의 것으로 가진다.
