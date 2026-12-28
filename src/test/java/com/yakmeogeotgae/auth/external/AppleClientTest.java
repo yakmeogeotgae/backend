@@ -55,6 +55,51 @@ class AppleClientTest {
             .isEqualTo("001234.abcdef0123456789abcdef0123456789.0001");
     }
 
+    @Test
+    void 받아_둔_공개_키로_서명한_ID_토큰은_Apple에_다시_묻지_않고_확인한다() {
+        AppleClient client = client(Duration.ofSeconds(3));
+        client.verify(apple.idToken("001234.apple-member.0001"), FakeAppleServer.NONCE);
+
+        String socialId = client.verify(apple.idToken("001234.apple-member.0002"), FakeAppleServer.NONCE);
+
+        assertThat(socialId).isEqualTo("001234.apple-member.0002");
+        assertThat(apple.requests(FakeAppleServer.PATH)).hasSize(1);
+    }
+
+    @Test
+    void 받아_둔_목록에_없는_키로_서명한_ID_토큰이_오면_목록을_다시_받아_확인한다() {
+        AppleClient client = client(Duration.ofSeconds(3));
+        client.verify(apple.idToken("001234.apple-member.0001"), FakeAppleServer.NONCE);
+        KeyPair newKey = otherKey();
+        apple.respond(200, FakeAppleServer.keySet(newKey, "apple-key-2"));
+        String idToken = FakeAppleServer.defaults()
+            .header()
+            .keyId("apple-key-2")
+            .and()
+            .subject("001234.apple-member.0002")
+            .signWith(newKey.getPrivate())
+            .compact();
+
+        assertThat(client.verify(idToken, FakeAppleServer.NONCE)).isEqualTo("001234.apple-member.0002");
+    }
+
+    @Test
+    void 목록을_다시_받지_못하면_모르는_키는_소셜_로그인을_쓸_수_없다고_거절하고_받아_둔_키는_계속_받는다() {
+        AppleClient client = client(Duration.ofSeconds(3));
+        client.verify(apple.idToken("001234.apple-member.0001"), FakeAppleServer.NONCE);
+        apple.respond(500, "{}");
+        String unknownKeyToken = apple.idToken(builder -> builder.header().keyId("unknown").and());
+
+        assertThatThrownBy(() -> client.verify(unknownKeyToken, FakeAppleServer.NONCE))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.AUTH_PROVIDER_UNAVAILABLE)
+            );
+
+        assertThat(client.verify(apple.idToken("001234.apple-member.0002"), FakeAppleServer.NONCE))
+            .isEqualTo("001234.apple-member.0002");
+    }
+
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = " ")

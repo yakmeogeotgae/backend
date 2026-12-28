@@ -26,6 +26,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -47,6 +48,7 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
     private final String teamId;
     private final String keyId;
     private final PrivateKey signingKey;
+    private volatile Set<Jwk<?>> publicKeys = Set.of();
 
     public AppleClient(AppleProperties properties) {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
@@ -179,12 +181,25 @@ public class AppleClient implements SocialTokenClient, AppleAuthorizationClient 
             throw new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED);
         }
 
-        return fetchKeys().getKeys()
-            .stream()
-            .filter(jwk -> protectedHeader.getKeyId().equals(jwk.getId()))
-            .findFirst()
-            .map(Jwk::toKey)
+        String publicKeyId = protectedHeader.getKeyId();
+        Optional<Key> keptKey = findIn(publicKeys, publicKeyId);
+
+        if (keptKey.isPresent()) {
+            return keptKey.get();
+        }
+
+        Set<Jwk<?>> fetchedKeys = fetchKeys().getKeys();
+        publicKeys = fetchedKeys;
+
+        return findIn(fetchedKeys, publicKeyId)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_UNAUTHENTICATED));
+    }
+
+    private static Optional<Key> findIn(Set<Jwk<?>> keys, String publicKeyId) {
+        return keys.stream()
+            .filter(jwk -> publicKeyId.equals(jwk.getId()))
+            .findFirst()
+            .map(Jwk::toKey);
     }
 
     private JwkSet fetchKeys() {
