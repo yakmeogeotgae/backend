@@ -2,6 +2,13 @@
   "permissions": {
     "deny": [
       "Bash(gh pr merge:*)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *mergePullRequest*)",
+      "Bash(gh api *PullRequestAutoMerge*)",
+      "Bash(gh api *branches/*/protection*)",
+      "Bash(gh api *BranchProtectionRule*)",
+      "Bash(gh api *rulesets*)",
+      "Bash(gh api *RepositoryRuleset*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
