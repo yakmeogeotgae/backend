@@ -1,4 +1,4 @@
-// Alloy의 설정. Docker의 로그 파일에서 이 서비스의 서버와 nginx의 로그, 운영 DB의 관리자 계정의 로그만 골라
+// Alloy의 설정. Docker의 로그 파일에서 이 서비스의 서버와 nginx의 로그, DB의 관리자 계정의 로그만 골라
 // 맥미니의 SSH 접속 기록과 함께 Loki로 보내고, 서버, 컨테이너, 맥미니의 지표를 Prometheus에 넣는다.
 
 // 파일을 어디까지 읽었는지 둔다. 다시 켜면 멈춘 곳부터 읽는다.
@@ -63,12 +63,6 @@ loki.process "yakmeogeotgae" {
 
   stage.match {
     selector = "{service=\"\"}"
-    action   = "drop"
-  }
-
-  // 개발 서버의 DB에는 운영의 회원이 없다.
-  stage.match {
-    selector = "{env=\"dev\", service=\"db\"}"
     action   = "drop"
   }
 
