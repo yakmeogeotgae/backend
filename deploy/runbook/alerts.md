@@ -1,6 +1,6 @@
 # 장애 알림
 
-Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 운영 장애 채널로 알린다. 맥미니의 전기나 인터넷이 끊긴 것은 밖의 UptimeRobot이 5분마다 `https://api.<도메인>/actuator/health`를 불러 찾는다. 개발 서버의 장애는 알리지 않는다. 개발 서버의 배포 결과와 IP의 자동 차단은 배포·개발 채널로 온다([dev-server.md](dev-server.md)의 "알림을 받았을 때").
+Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 운영 장애 채널로 알린다. 맥미니의 전기나 인터넷이 끊긴 것은 밖의 UptimeRobot이 5분마다 `https://api.<도메인>/actuator/health`를 불러 찾는다. 운영의 배포가 실패한 것도 이 채널로 온다([prod-deploy.md](prod-deploy.md)의 "알림을 받았을 때"). 개발 서버의 장애는 알리지 않는다. 개발 서버의 배포 결과, 운영의 배포 성공, IP의 자동 차단은 배포·개발 채널로 온다([dev-server.md](dev-server.md)의 "알림을 받았을 때").
 
 - 끝나지 않은 장애는 4시간마다 다시 온다. 끝나면 "✅ 해결"이 온다. "서버가 다시 시작함", "서버의 오류", "푸시 실패", "소셜 로그인이 실패함", "알림 규칙을 확인하지 못함"은 해결을 알리지 않는다.
 - 알림에는 제목, 무슨 일인지, 시작한 시각(한국 시간), 할 일이 있다. "서버의 오류"에는 오류가 난 클래스의 이름과 건수가, "소셜 로그인이 실패함"에는 카카오인지 Apple인지와 건수가 있다. 로그의 메시지는 없다.
@@ -19,7 +19,7 @@ Grafana가 1분마다 알림 규칙으로 운영의 장애를 찾아 Discord의 
 | 알림 | 뜻 | 할 일 |
 |---|---|---|
 | 서버가 답하지 않음 | 수집기가 운영 서버의 지표를 2분 동안 읽지 못했다 | `yak ps -a`와 `curl -s http://127.0.0.1:8080/actuator/health`를 본다. 서버가 `Up`이 아니면 `yak logs --tail 50 server db`로 원인을 보고 `yak up -d`로 켠다. `{"status":"UP"}`이 나오면 수집기가 멈춘 것이다([monitoring.md](monitoring.md)의 "지표가 들어오지 않을 때"). 수집을 되살린 뒤 멈춘 동안의 `ERROR`를 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 본다. 5분 넘게 늦게 들어온 `ERROR`는 알리지 않는다 |
-| 서버가 다시 시작함 | 운영 서버가 켜졌다. 배포로 켜진 것과 스스로 죽었다가 켜진 것을 가르지 않는다. 켜진 뒤 5분 안에 다시 켜지면 따로 알리지 않는 경우가 있다 | 서버를 다시 만들거나 켠 때면 없다. 아니면 `docker inspect yakmeogeotgae-server-1 --format '{{.RestartCount}} {{.State.StartedAt}}'`로 스스로 다시 켜진 횟수와 마지막으로 켜진 시각(UTC)을 본다. Grafana에서 `{env="prod", service="server"}`를 조회해 켜지기 바로 전의 로그를 보고, 화면 `서버`에서 그때의 메모리를 본다 |
+| 서버가 다시 시작함 | 운영 서버가 켜졌다. 배포로 켜진 것과 스스로 죽었다가 켜진 것을 가르지 않는다. 켜진 뒤 5분 안에 다시 켜지면 따로 알리지 않는 경우가 있다 | 배포했거나 서버를 다시 만든 때면 없다. 아니면 `docker inspect yakmeogeotgae-server-1 --format '{{.RestartCount}} {{.State.StartedAt}}'`로 스스로 다시 켜진 횟수와 마지막으로 켜진 시각(UTC)을 본다. Grafana에서 `{env="prod", service="server"}`를 조회해 켜지기 바로 전의 로그를 보고, 화면 `서버`에서 그때의 메모리를 본다 |
 | 서버의 오류 | 운영 서버가 `ERROR` 로그를 남겼다. API의 500, DB를 기다리다 실패한 503, 스케줄 작업의 예외가 여기에 든다. 알림에 오류가 난 클래스와 그때까지 5분 동안의 건수가 있다 | Grafana에서 [monitoring.md](monitoring.md)의 "추적 id로 찾기"의 첫 조회로 오류를 본다. 같은 클래스의 오류는 5분 안에 다시 나면 따로 알리지 않고, 다른 클래스에서 나면 다시 온다 |
 | 푸시 실패 | 푸시를 보내지 못했거나, 대기가 가득 차 알림 작업을 버렸다. 등록이 해제된 기기뿐인 실패는 알리지 않는다 | Grafana에서 `{env="prod", service="server"} \|~ "알림 발송 실패\|알림 작업 버림"`을 조회한다. `failures`에 오류 코드와 건수가 있다. 코드마다 할 일은 "푸시의 오류 코드"에 있다 |
 | 소셜 로그인이 실패함 | 카카오나 Apple 한 곳에서 로그인과 가입이 10분 안에 3건 실패했다. 그곳이 3초 안에 답하지 않거나, 연결하지 못하거나, 오류로 답했다. 토큰이 틀린 로그인은 세지 않는다 | Grafana에서 `{env="prod", service="server"} \|= "code=AUTH_PROVIDER_UNAVAILABLE"`을 조회한다. 스택 트레이스의 `Caused by`에 원인이 있다. 카카오와 Apple이 함께 실패하면 맥미니의 인터넷을 본다. 한 곳만 실패하면 그 회사가 알린 장애가 있는지 본다. 그곳이 되살아나면 할 일은 없다 |
@@ -68,7 +68,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/yakmeogeotgae-metrics.pl
 기대 결과: 10분 안에 "✅ 해결: 지표 스크립트가 멈춤"이 온다. 해결은 묶음을 다시 보는 5분마다 보낸다.
 
 ## 웹훅 주소 바꾸기
-주소를 아는 사람은 운영 장애 채널에 글을 쓴다. 유출되면 Discord에서 옛 웹훅을 먼저 지운다. 새 웹훅의 주소를 비밀번호 관리자에 넣고, "알림 켜기"의 2를 한 뒤 Grafana를 다시 만든다. UptimeRobot에 넣은 주소도 바꾼다.
+주소를 아는 사람은 운영 장애 채널에 글을 쓴다. 유출되면 Discord에서 옛 웹훅을 먼저 지운다. 새 웹훅의 주소를 비밀번호 관리자에 넣고, "알림 켜기"의 2를 한 뒤 Grafana를 다시 만든다. UptimeRobot과 GitHub의 `DISCORD_ALERT_WEBHOOK_URL`([prod-deploy.md](prod-deploy.md)의 "자동 배포 켜기"의 1)에 넣은 주소도 바꾼다. 운영의 배포는 맥미니의 파일을 읽어 따로 바꿀 것이 없다.
 ```bash
 yakmon up -d --no-deps --force-recreate grafana
 ```
@@ -96,7 +96,7 @@ yakmon up -d --no-deps --force-recreate grafana
    ```
    기대 결과: `yak_backup_last_success_timestamp_seconds`와 방금의 시각(초)이 한 줄 나온다.
 4. "UptimeRobot"을 한다. 부르는 것이 없는 채로 규칙을 켜면 "로그 수집이 멈춤"이 온다.
-5. 2부터 4까지 마친 뒤에 저장소를 받고 수집기를 다시 만든다([monitoring.md](monitoring.md)의 "설정을 바꿨을 때").
+5. 2부터 4까지 마친 뒤에 수집기를 다시 만든다([monitoring.md](monitoring.md)의 "설정을 바꿨을 때").
 
    확인 (1분 뒤):
    ```bash

@@ -17,7 +17,8 @@
 ### 알림을 받았을 때
 | 알림 | 할 일 |
 |---|---|
-| 배포했습니다 | 없다 |
+| 개발 서버에 배포했습니다 | 없다 |
+| 운영 서버에 배포했습니다 | [prod-deploy.md](prod-deploy.md)의 "알림을 받았을 때"를 본다 |
 | 되돌렸습니다 | 개발 서버는 이전 버전으로 돈다. 기록의 `뜨지 않았다` 아래에 그 버전의 서버와, 설정이 바뀐 nginx나 DB의 마지막 로그가 50줄씩 있다. 원인을 고친 PR을 병합한다. 코드가 아니라 맥미니의 문제였으면 "손으로 배포하기"로 같은 SHA를 다시 배포한다 |
 | 개발 서버가 멈춰 있습니다 | `yakdev ps -a`와 `yakdev logs --tail 50 server db`를 본다. 마이그레이션이 원인이면 고친 PR을 병합하거나 "DB 비우기"를 한다. 서버가 `Created`면 자동 배포가 쉬므로, 고친 버전을 "손으로 배포하기"로 배포한다 |
 | 이미지를 받지 못했습니다 | 같은 SHA로는 한 번만 온다. 자동 배포가 5분마다 다시 받는다. 기록의 오류와 패키지가 공개인지("자동 배포 켜기"의 3) 본다 |
@@ -70,13 +71,13 @@ ls ~/yakmeogeotgae/dev/deploy
 | 볼 것 | 뜻 |
 |---|---|
 | 저장소의 Actions > CD (dev) | 그 커밋의 실행이 없으면 서버나 설정을 바꾸지 않은 PR이다 |
-| 기록의 `GitHub에 마지막 빌드를 묻지 못했다` | 5분마다 다시 묻는다. 계속 나오면 맥미니의 인터넷과 GitHub의 상태를 본다 |
+| 기록의 `GitHub에서 마지막 버전을 읽지 못했다` | 5분마다 다시 읽는다. 계속 나오면 맥미니의 인터넷과 GitHub의 상태를 본다 |
 | `pinned` | 고정 중이다 |
 | `yakdev ps -a` | 서버가 `Exited`나 `Created`면 자동 배포가 쉰다 |
 | "자동 배포 켜기"의 6에 있는 `launchctl print` | 출력이 없으면 등록되지 않았다 |
 
 ### 웹훅 주소 바꾸기
-주소를 아는 사람은 채널에 글을 쓴다. 유출되면 Discord에서 옛 웹훅을 먼저 지운다. 새 웹훅으로 "자동 배포 켜기"의 1과 2를 다시 한다. IP 차단도 같은 파일을 읽어 따로 바꿀 것이 없다.
+주소를 아는 사람은 채널에 글을 쓴다. 유출되면 Discord에서 옛 웹훅을 먼저 지운다. 새 웹훅으로 "자동 배포 켜기"의 1과 2를 다시 한다. IP 차단과 운영의 배포도 같은 파일을 읽어 따로 바꿀 것이 없다.
 
 확인: 2의 확인과 같다.
 
@@ -393,16 +394,16 @@ dev=api-dev.<도메인>
 4. 배포 스크립트와 launchd 설정을 설치한다. 스크립트가 바뀌었을 때도 이 명령으로 다시 설치한다. 자동 배포는 스크립트를 바꾸지 않는다.
    ```bash
    mkdir -p ~/.local/bin ~/Library/LaunchAgents
-   git -C ~/yakmeogeotgae/dev/repo fetch -q origin develop
-   git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/dev/deploy.sh > ~/.local/bin/yakdev-deploy.new
-   chmod 700 ~/.local/bin/yakdev-deploy.new
-   mv ~/.local/bin/yakdev-deploy.new ~/.local/bin/yakdev-deploy
-   git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/dev/yakmeogeotgae-dev-deploy.plist > ~/Library/LaunchAgents/yakmeogeotgae-dev-deploy.plist
+   git -C ~/yakmeogeotgae/dev/repo fetch -q origin develop &&
+     git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/deploy.sh > ~/.local/bin/yakdev-deploy.new &&
+     chmod 700 ~/.local/bin/yakdev-deploy.new &&
+     mv ~/.local/bin/yakdev-deploy.new ~/.local/bin/yakdev-deploy &&
+     git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/dev/yakmeogeotgae-dev-deploy.plist > ~/Library/LaunchAgents/yakmeogeotgae-dev-deploy.plist
    ```
    확인:
    ```bash
    command -v yakdev-deploy
-   git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/dev/deploy.sh | cmp - ~/.local/bin/yakdev-deploy && echo same
+   git -C ~/yakmeogeotgae/dev/repo show origin/develop:deploy/deploy.sh | cmp - ~/.local/bin/yakdev-deploy && echo same
    plutil -lint ~/Library/LaunchAgents/yakmeogeotgae-dev-deploy.plist
    ```
    기대 결과: `/.local/bin/yakdev-deploy`로 끝나는 경로, `same`, `OK`가 나온다. 경로가 나오지 않으면 `~/.zprofile`에 `export PATH="$HOME/.local/bin:$PATH"`를 더하고 셸을 새로 연다.

@@ -38,11 +38,21 @@
    grep -hE '^ +id\(.+version|^val .+Version' build.gradle.kts
    grep -o 'gradle-[0-9.]*[0-9]' gradle/wrapper/gradle-wrapper.properties
    ```
-3. 맥미니에서 도는 버전을 본다.
+3. 맥미니에서 도는 버전을 본다. 운영과 수집기는 `main`의 버전, 개발 서버는 `develop`의 버전으로 돈다.
    ```bash
+   git -C ~/yakmeogeotgae/repo fetch -q --tags origin main
+   git -C ~/yakmeogeotgae/repo tag --merged origin/main --sort=-version:refname | head -1
+   for file in deploy/compose.yaml deploy/monitoring/compose.yaml; do git -C ~/yakmeogeotgae/repo show origin/main:$file; done | grep -E '^ +image: .+:v?[0-9]'
    docker ps --format '{{.Names}} {{.Image}}' | grep '^yakmeogeotgae'
    ```
-   기대 결과: 2에 나온 이미지가 모두 있고 버전이 같다. 서버의 이미지는 커밋 SHA라 비교하지 않는다. 없거나 다르면 바뀐 설정을 맥미니에 반영하지 않은 것이다. 수집기(`yakmeogeotgae-monitoring-…`)는 [monitoring.md](monitoring.md)의 "설정을 바꿨을 때"를, 운영은 "지표 켜기"의 3을 한다. 개발 서버(`yakmeogeotgae-dev-…`)는 [dev-server.md](dev-server.md)의 "기록 보기"로 배포를 확인한다.
+   기대 결과: 아래 표와 같다. 없거나 다르면 바뀐 버전이나 설정을 맥미니에 반영하지 않은 것이다.
+
+   | 컨테이너 | 같아야 하는 것 | 다르면 |
+   |---|---|---|
+   | `yakmeogeotgae-server-1` | 둘째 명령의 버전. 되돌린 뒤에는 그 앞의 버전이다 | [prod-deploy.md](prod-deploy.md)의 "기록 보기" |
+   | 운영의 나머지 | 셋째 명령의 이미지 | [prod-deploy.md](prod-deploy.md)의 "기록 보기" |
+   | 수집기(`yakmeogeotgae-monitoring-…`) | 셋째 명령의 이미지 | [monitoring.md](monitoring.md)의 "설정을 바꿨을 때" |
+   | 개발 서버(`yakmeogeotgae-dev-…`) | 2의 이미지. 서버의 이미지는 커밋 SHA라 비교하지 않는다 | [dev-server.md](dev-server.md)의 "기록 보기" |
 4. 최근에 나온 버전을 본다.
    ```bash
    for repo in spring-projects/spring-boot springdoc/springdoc-openapi jwtk/jjwt firebase/firebase-admin-java google/guava \

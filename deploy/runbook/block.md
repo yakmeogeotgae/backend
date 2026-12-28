@@ -136,18 +136,18 @@ launchctl bootout gui/$(id -u)/yakmeogeotgae-block
    ```
    ip.src in $blocked_ips
    ```
-7. 스크립트와 launchd 설정을 설치한다. 스크립트가 바뀌었을 때도 이 명령으로 다시 설치한다. 배포는 스크립트를 바꾸지 않는다.
+7. 스크립트와 launchd 설정을 설치한다. 스크립트가 바뀌었을 때도 이 명령으로 다시 설치한다. 배포는 스크립트를 바꾸지 않는다. 개발 서버에 `/api/` 밖의 새 경로를 연 경우에는 `develop`에 병합하자마자 아래 명령의 `main`을 모두 `develop`으로 바꿔 설치한다. 설치하지 않으면 개발 서버에서 그 경로를 부른 IP가 운영에서도 차단된다.
    ```bash
    mkdir -p ~/.local/bin ~/Library/LaunchAgents
-   git -C ~/yakmeogeotgae/repo fetch -q origin develop
-   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/block/block.sh > ~/.local/bin/yak-block.new
-   chmod 700 ~/.local/bin/yak-block.new
-   mv ~/.local/bin/yak-block.new ~/.local/bin/yak-block
-   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/block/yakmeogeotgae-block.plist > ~/Library/LaunchAgents/yakmeogeotgae-block.plist
+   git -C ~/yakmeogeotgae/repo fetch -q origin main &&
+     git -C ~/yakmeogeotgae/repo show origin/main:deploy/block/block.sh > ~/.local/bin/yak-block.new &&
+     chmod 700 ~/.local/bin/yak-block.new &&
+     mv ~/.local/bin/yak-block.new ~/.local/bin/yak-block &&
+     git -C ~/yakmeogeotgae/repo show origin/main:deploy/block/yakmeogeotgae-block.plist > ~/Library/LaunchAgents/yakmeogeotgae-block.plist
    ```
    확인:
    ```bash
-   git -C ~/yakmeogeotgae/repo show origin/develop:deploy/block/block.sh | cmp - ~/.local/bin/yak-block && echo same
+   git -C ~/yakmeogeotgae/repo show origin/main:deploy/block/block.sh | cmp - ~/.local/bin/yak-block && echo same
    plutil -lint ~/Library/LaunchAgents/yakmeogeotgae-block.plist
    ```
    기대 결과: `same`과 `OK`가 나온다.
