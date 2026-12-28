@@ -21,6 +21,8 @@
 | 차단하면 안 되는 IP가 403을 받는다 | [block.md](runbook/block.md) | "풀기" |
 | 공격하는 IP를 막는다 | [block.md](runbook/block.md) | "손으로 차단하기" |
 | 서버의 오류나 요청을 찾는다 | [monitoring.md](runbook/monitoring.md) | "노트북에서 접속하기", "추적 id로 찾기" |
+| 운영 DB에서 누가 무엇을 봤는지 찾는다 | [access-log.md](runbook/access-log.md) | "기록 보기" |
+| 모르는 IP나 프로그램이 접속했다 | [access-log.md](runbook/access-log.md) | "모르는 접속을 찾았을 때" |
 | 알림이 안 왔다는 문의를 받았다 | [monitoring.md](runbook/monitoring.md) | "알림이 안 왔다는 문의를 받았을 때" |
 | Grafana에 로그나 지표가 없다 | [monitoring.md](runbook/monitoring.md) | "로그가 들어오지 않을 때", "지표가 들어오지 않을 때" |
 | 운영의 비밀 값을 바꾼다 | [secrets.md](runbook/secrets.md) | "DB 비밀번호 셋", "카카오와 Apple의 ID", "jwt_secret", "kakao_admin_key", "apple_private_key", "firebase_credentials", "tunnel_token" |
@@ -33,7 +35,7 @@
 | 개발 서버의 최소 버전이나 약관이 바뀌는 날을 바꾼다 | [dev-server.md](runbook/dev-server.md) | "앱 안내" |
 | 개발 서버에 배포하거나 되돌린다 | [dev-server.md](runbook/dev-server.md) | "손으로 배포하기", "버전을 지정해 되돌리기" |
 | 개발 서버의 DB를 비운다 | [dev-server.md](runbook/dev-server.md) | "DB 비우기" |
-| 매달 1일의 정기 점검을 한다 | [checkup.md](runbook/checkup.md) | 처음부터 끝까지 |
+| 매달 1일의 정기 점검을 한다 | [checkup.md](runbook/checkup.md) | 처음부터 끝까지. 접속 기록은 [access-log.md](runbook/access-log.md)의 "매달 점검하기" |
 
 저장소의 아래 파일은 배포가 맥미니에 반영하지 않는다. 바뀌면 손으로 한다.
 
@@ -42,6 +44,7 @@
 | `deploy/monitoring/`의 설정 | [monitoring.md](runbook/monitoring.md) | "설정을 바꿨을 때" |
 | `deploy/monitoring/host-metrics.sh`, `yakmeogeotgae-metrics.plist` | [monitoring.md](runbook/monitoring.md) | "지표 스크립트 설치하기" |
 | `deploy/dev/deploy.sh`, `yakmeogeotgae-dev-deploy.plist` | [dev-server.md](runbook/dev-server.md) | "자동 배포 켜기"의 4 |
+| `deploy/access-log/` | [access-log.md](runbook/access-log.md) | "기록 켜기"의 1 |
 | `deploy/block/` | [block.md](runbook/block.md) | "차단 켜기"의 7 |
 | `deploy/backup/` | [backup.md](runbook/backup.md) | "백업 켜기"의 7 |
 
@@ -51,6 +54,7 @@
 |---|---|---|
 | 운영 환경 | [setup.md](runbook/setup.md) | 1부터 8까지 |
 | 개발 서버 | [dev-server.md](runbook/dev-server.md) | "처음 구축", "자동 배포 켜기" |
+| 운영자의 접속 기록 | [access-log.md](runbook/access-log.md) | "기록 켜기" |
 | 로그와 지표의 수집기 | [monitoring.md](runbook/monitoring.md) | "처음 띄우기" |
 | DB 백업 | [backup.md](runbook/backup.md) | "백업 켜기" |
 | 장애 알림 | [alerts.md](runbook/alerts.md) | "알림 켜기" |
@@ -64,6 +68,7 @@
 ├── secrets/         비밀 값 파일 열둘. 넷(grafana_admin_password, loki_tls_cert, loki_tls_key, discord_alert_webhook)은 수집기의 것이다. 700, 파일은 600
 ├── block/           IP 차단의 API 키, Cloudflare의 ID, 예외 IP, 방금 알린 IP. 700, 파일은 600
 ├── backup/          DB 백업의 R2 키, Cloudflare의 ID, 공개 키. 700, 파일은 600
+├── access-log/      맥미니의 SSH 접속 기록. SSH로 접속할 때마다 쓰고 Alloy가 읽는다. 700, 파일은 644
 ├── metrics/         컨테이너와 맥미니의 지표. yak-metrics가 1분마다 쓰고 Alloy가 읽는다. 700
 └── dev/             개발 서버. 700
     ├── repo/        개발 서버의 체크아웃. Compose는 repo/deploy/dev/compose.yaml을 읽는다

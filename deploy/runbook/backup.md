@@ -121,7 +121,7 @@
 4. "되살리기"의 8로 빈 `yakmeogeotgae_old`를 지운다.
 5. [setup.md](setup.md)의 7로 접속을 확인한다.
 6. "백업 켜기"의 6부터 한다. R2 키는 비밀번호 관리자의 것을 넣는다.
-7. 개발 서버([dev-server.md](dev-server.md)), 수집기([monitoring.md](monitoring.md)), IP 차단([block.md](block.md))을 다시 만든다.
+7. 개발 서버([dev-server.md](dev-server.md)), 수집기([monitoring.md](monitoring.md)), IP 차단([block.md](block.md))을 다시 만든다. 수집기보다 [access-log.md](access-log.md)의 "기록 켜기"의 1과 2를 먼저 한다.
 
 ## 되살아난 탈퇴 회원 찾기
 백업의 시각 뒤에 탈퇴한 회원은 되살린 DB에 다시 있다. Grafana의 Explore에서 기간을 백업 이름의 시각부터 서버를 멈춘 시각까지로 고르고 아래를 조회한다([monitoring.md](monitoring.md)의 "노트북에서 접속하기").
