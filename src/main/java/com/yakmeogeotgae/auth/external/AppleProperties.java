@@ -12,7 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * {@code clientIds}는 ID 토큰의 대상으로 받을 앱 ID(iOS의 번들 ID, Android의 Services ID)다. {@code teamId}, {@code keyId},
+ * {@code clientIds}는 ID 토큰의 대상으로 받을 앱 ID(iOS의 번들 ID)다. {@code teamId}, {@code keyId},
  * {@code privateKey}({@code .p8} 파일의 내용)는 Apple 토큰을 해지할 때 쓰는 클라이언트 시크릿의 서명 정보다.
  */
 @ConfigurationProperties("apple")
