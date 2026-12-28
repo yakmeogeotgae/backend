@@ -8,7 +8,7 @@ PATH="$HOME/.orbstack/bin:$PATH"
 
 base="$HOME/yakmeogeotgae/block"
 api=https://api.cloudflare.com/client/v4
-# 개발 서버의 배포(../dev/deploy.sh)와 같은 채널이라 웹훅도 같이 쓴다.
+# 개발 서버의 배포(../deploy.sh)와 같은 채널이라 웹훅도 같이 쓴다.
 webhook_file="$HOME/yakmeogeotgae/dev/deploy/discord_webhook"
 # 알린 IP 가운데 아직 접속 로그에서 걸리는 것
 notified_file="$base/notified"
