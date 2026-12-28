@@ -105,7 +105,7 @@ tail -20 ~/Library/Logs/yakmeogeotgae-metrics.log
 ```
 기대 결과:
 - `prometheus`와 `alloy`가 `Up`이다.
-- 셋째 명령의 두 줄에 `yakmeogeotgae_metrics`와 `yakmeogeotgae-dev_metrics`가 하나씩 있다. 없으면 그 서버를 "지표 켜기"의 2나 3으로 다시 만든다.
+- 셋째 명령의 두 줄에 `yakmeogeotgae_metrics`와 `yakmeogeotgae-dev_metrics`가 하나씩 있다. 없으면 그 서버의 배포를 "지표 켜기"의 2나 3으로 확인한다.
 - `last exit code = 0`이고, 파일을 고친 시각이 1분 안이다. 아니면 기록의 마지막 줄에 원인이 있다. `컨테이너의 지표를 읽지 못했다`는 Docker가 멈춘 것이다.
 
 서버의 지표만 없으면 Grafana의 Explore에서 데이터 소스를 `Prometheus`로 바꾸고 아래를 조회한다.
@@ -115,12 +115,12 @@ up{job="server"}
 기대 결과: `env`마다 1이다. 0이면 Alloy가 그 서버의 `/actuator/prometheus`를 읽지 못한 것이다. 서버가 떠 있고 네트워크가 맞으면 서버의 이미지가 지표를 연 버전보다 앞이다.
 
 ## 설정을 바꿨을 때
-`deploy/monitoring/`의 파일이 바뀌면 받아서 컨테이너를 다시 만든다. 다시 만드는 동안의 로그와 지표는 다시 켠 뒤에 들어온다. Grafana는 끝나지 않은 장애를 다시 알린다([alerts.md](alerts.md)). `host-metrics.sh`나 `yakmeogeotgae-metrics.plist`가 바뀌었으면 "지표 스크립트 설치하기"도 한다. 폴더를 받은 뒤 운영 서버를 다시 만들 때는 먼저 "지표 켜기"의 3으로 이미지를 폴더와 같은 커밋으로 바꾼다.
+`deploy/monitoring/`의 파일이 바뀐 버전을 운영에 배포하면 폴더의 파일만 바뀐다. 배포한 뒤 컨테이너를 다시 만든다. 다시 만드는 동안의 로그와 지표는 다시 켠 뒤에 들어온다. Grafana는 끝나지 않은 장애를 다시 알린다([alerts.md](alerts.md)). `host-metrics.sh`나 `yakmeogeotgae-metrics.plist`가 바뀌었으면 "지표 스크립트 설치하기"도 한다.
 ```bash
-(umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
+git -C ~/yakmeogeotgae/repo describe --tags
 stat -f '%Lp %z %N' ~/yakmeogeotgae/secrets/{grafana_admin_password,loki_tls_cert,loki_tls_key,discord_alert_webhook}
 ```
-기대 결과: 수집기가 읽는 비밀 값 파일 넷이 모두 나온다. 없는 파일이 있으면 만든 뒤에 아래를 실행한다. 파일이 없이 다시 만들면 Grafana가 만들어지지 않고 Loki와 Prometheus가 멈춘 채 남는다. 그렇게 됐으면 파일을 만들고 아래를 다시 실행한다.
+기대 결과: 바뀐 파일이 든 버전과, 수집기가 읽는 비밀 값 파일 넷이 모두 나온다. 앞의 버전이 나오면 아직 배포하지 않은 것이다([prod-deploy.md](prod-deploy.md)의 "기록 보기"). 없는 파일이 있으면 만든 뒤에 아래를 실행한다. 파일이 없이 다시 만들면 Grafana가 만들어지지 않고 Loki와 Prometheus가 멈춘 채 남는다. 그렇게 됐으면 파일을 만들고 아래를 다시 실행한다.
 ```bash
 yakmon up -d --force-recreate
 ```
@@ -159,9 +159,8 @@ launchctl bootout gui/$(id -u)/yakmeogeotgae-metrics
 ## 처음 띄우기
 운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기"와 [alerts.md](alerts.md)의 "알림 켜기"의 1, 2, 4도 먼저 한다. 웹훅 주소의 파일이 없으면 수집기가 뜨지 않는다("설정을 바꿨을 때").
 
-저장소를 최신으로 받고, Grafana의 비밀번호와 Loki의 인증서를 만들고, 지표 파일의 폴더를 환경 변수 파일에 적은 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다. `umask 022`가 없으면 새로 받은 설정 파일이 600이 된다. 폴더를 받은 뒤 운영 서버를 다시 만들 때는 먼저 "지표 켜기"의 3으로 이미지를 폴더와 같은 커밋으로 바꾼다.
+Grafana의 비밀번호와 Loki의 인증서를 만들고, 지표 파일의 폴더를 환경 변수 파일에 적은 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다.
 ```bash
-(umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
 openssl rand -hex 32 > ~/yakmeogeotgae/secrets/grafana_admin_password
 openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=loki \
   -addext subjectAltName=DNS:loki -addext extendedKeyUsage=serverAuth,clientAuth \
@@ -192,15 +191,15 @@ docker ps --format '{{.Names}} {{.Status}}'
 ```bash
 mkdir -p -m 700 ~/yakmeogeotgae/metrics
 mkdir -p ~/.local/bin ~/Library/LaunchAgents
-git -C ~/yakmeogeotgae/repo fetch -q origin develop
-git -C ~/yakmeogeotgae/repo show origin/develop:deploy/monitoring/host-metrics.sh > ~/.local/bin/yak-metrics.new
-chmod 700 ~/.local/bin/yak-metrics.new
-mv ~/.local/bin/yak-metrics.new ~/.local/bin/yak-metrics
-git -C ~/yakmeogeotgae/repo show origin/develop:deploy/monitoring/yakmeogeotgae-metrics.plist > ~/Library/LaunchAgents/yakmeogeotgae-metrics.plist
+git -C ~/yakmeogeotgae/repo fetch -q origin main &&
+  git -C ~/yakmeogeotgae/repo show origin/main:deploy/monitoring/host-metrics.sh > ~/.local/bin/yak-metrics.new &&
+  chmod 700 ~/.local/bin/yak-metrics.new &&
+  mv ~/.local/bin/yak-metrics.new ~/.local/bin/yak-metrics &&
+  git -C ~/yakmeogeotgae/repo show origin/main:deploy/monitoring/yakmeogeotgae-metrics.plist > ~/Library/LaunchAgents/yakmeogeotgae-metrics.plist
 ```
 확인:
 ```bash
-git -C ~/yakmeogeotgae/repo show origin/develop:deploy/monitoring/host-metrics.sh | cmp - ~/.local/bin/yak-metrics && echo same
+git -C ~/yakmeogeotgae/repo show origin/main:deploy/monitoring/host-metrics.sh | cmp - ~/.local/bin/yak-metrics && echo same
 plutil -lint ~/Library/LaunchAgents/yakmeogeotgae-metrics.plist
 ```
 기대 결과: `same`과 `OK`가 나온다.
@@ -217,7 +216,7 @@ cat ~/yakmeogeotgae/metrics/host.prom
 기대 결과: `runs`가 1 이상이고 `last exit code = 0`이다. `yak_host_`로 시작하는 줄이 다섯이고, 떠 있는 운영과 개발 서버의 `server`, `nginx`, `db`, `tunnel`마다 `yak_container_`로 시작하는 줄이 셋이다. 다른 서비스의 컨테이너는 없다.
 
 ## 지표 켜기
-지표가 없던 때에 수집기를 띄운 맥미니에서 한 번 한다. `develop`에 지표를 더한 뒤에 한다. 운영 서버는 3에서 이미지를 바꿔 지표를 연 버전으로 다시 만든다. 개발 서버는 자동 배포가 지표를 연 버전으로 다시 만든다.
+지표가 없던 때에 수집기를 띄운 맥미니에서 한 번 한다. 두 서버는 자동 배포가 지표를 연 버전으로 다시 만든다.
 
 1. "지표 스크립트 설치하기"를 한다.
 2. 개발 서버가 지표의 네트워크에 있는지 본다.
@@ -225,24 +224,11 @@ cat ~/yakmeogeotgae/metrics/host.prom
    docker inspect yakmeogeotgae-dev-server-1 --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}'
    ```
    기대 결과: `yakmeogeotgae-dev_metrics`가 있다. 없으면 자동 배포가 아직 돌지 않은 것이다. [dev-server.md](dev-server.md)의 "기록 보기"로 배포를 확인하고, 5분 뒤에 다시 본다.
-3. 운영의 이미지를 바꾸고 서버를 다시 만든다. 이미지와 저장소의 폴더는 같은 커밋으로 맞춘다. DB의 주소가 이미지 안에 있어, 폴더만 최신이고 이미지가 그보다 앞이면 서버가 시작하지 못하는 경우가 있다.
-
-   먼저 [setup.md](setup.md)의 "4. 서버 이미지"로 최신 `develop`의 이미지를 맥미니에 보낸다. 그다음 맥미니에서 폴더를 받고 이미지가 있는지 본다.
+3. 운영 서버가 지표의 네트워크에 있는지 본다.
    ```bash
-   (umask 022 && git -C ~/yakmeogeotgae/repo pull --ff-only)
-   image=yakmeogeotgae-server:$(git -C ~/yakmeogeotgae/repo rev-parse HEAD)
-   docker image inspect $image --format ok
-   ```
-   기대 결과: `ok`가 나온다. 나오지 않으면 이미지를 만든 뒤에 `develop`이 바뀐 것이다. 이미지를 다시 보내고 여기부터 다시 한다.
-
-   서버를 다시 만든다. 다시 만드는 동안 요청이 실패한다. [secrets.md](secrets.md)의 "모든 값에 같은 것"의 시각을 피한다.
-   ```bash
-   sed -i '' "s|^SERVER_IMAGE=.*|SERVER_IMAGE=$image|" ~/yakmeogeotgae/env
-   yak up -d
    docker inspect yakmeogeotgae-server-1 --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}'
-   curl -s http://127.0.0.1:8080/actuator/health
    ```
-   기대 결과: `yakmeogeotgae_metrics`가 있고 `{"status":"UP"}`이 나온다.
+   기대 결과: `yakmeogeotgae_metrics`가 있다. 없으면 지표를 연 버전을 아직 배포하지 않은 것이다. [prod-deploy.md](prod-deploy.md)의 "기록 보기"로 배포를 확인한다.
 4. 지표 파일의 폴더를 환경 변수 파일에 적고 수집기를 다시 만든다. 다시 만드는 동안의 로그는 다시 켠 뒤에 들어온다. 먼저 "설정을 바꿨을 때"의 `stat`으로 수집기가 읽는 비밀 값 파일 넷이 있는지 본다. `discord_alert_webhook`이 없으면 [alerts.md](alerts.md)의 "알림 켜기"의 1과 2를 먼저 한다.
    ```bash
    echo "HOST_METRICS_DIR=$HOME/yakmeogeotgae/metrics" >> ~/yakmeogeotgae/env
