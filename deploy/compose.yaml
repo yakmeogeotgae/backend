@@ -6,7 +6,7 @@
 # 실행하는 폴더가 달라도 같은 볼륨을 쓰게 이름을 정한다.
 name: yakmeogeotgae
 
-# DB와 터널의 Docker 로그. 10MB 파일 3개까지 두고, 넘으면 오래된 것부터 지운다.
+# 터널의 Docker 로그. 10MB 파일 3개까지 두고, 넘으면 오래된 것부터 지운다.
 x-logging: &logging
   driver: json-file
   options:
@@ -86,11 +86,26 @@ services:
   db:
     image: postgres:18.7
     restart: unless-stopped
-    logging: *logging
+    # Alloy가 관리자 계정의 줄만 읽어 접속 기록으로 보관한다(deploy/monitoring). 다른 계정의 줄은 여기에만 있다.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+        tag: "{{.Name}}"
     security_opt: ["no-new-privileges:true"]
     networks: [db]
-    # 접속 규칙을 저장소의 파일로 바꾼다.
-    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    command:
+      - postgres
+      # 접속 규칙을 저장소의 파일로 바꾼다.
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      # 접속할 때마다 계정과 프로그램을 남긴다. 실행한 명령은 관리자 계정만 남긴다(deploy/db/accounts.sh).
+      - -c
+      - log_connections=authorization
+      # 줄마다 시각 [프로세스] 계정@DB 접속한 곳 프로그램을 적는다. Alloy가 이 모양으로 줄을 고른다.
+      - -c
+      - "log_line_prefix=%m [%p] %q%u@%d %h %a "
     environment:
       # 관리자 계정은 postgres다. 서버는 이 계정을 쓰지 않는다.
       POSTGRES_DB: yakmeogeotgae
@@ -108,7 +123,8 @@ services:
     healthcheck:
       # 처음 만들 때의 임시 서버는 TCP를 열지 않는다. TCP가 열렸는지 먼저 봐야 초기화 중에 통과하지 않는다.
       # TCP로 접속을 시도하면 접속 규칙이 거절해 확인할 때마다 로그가 남아, 상태는 소켓으로 묻는다.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5432 && pg_isready -q -U postgres -d yakmeogeotgae"]
+      # healthcheck는 DB에 없는 계정이다. 비밀번호를 묻는 답까지만 받고 끊어 로그가 남지 않는다. postgres로 물으면 접속 기록이 남는다.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5432 && pg_isready -q -U healthcheck -d yakmeogeotgae"]
       interval: 5s
       timeout: 5s
       retries: 12
