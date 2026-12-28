@@ -1,6 +1,6 @@
 # 수집기의 Docker Compose 설정. 운영과 개발 서버의 로그를 Loki에, 지표를 Prometheus에 모으고 Grafana로 본다.
 # Grafana가 운영의 장애를 찾아 Discord로 알린다.
-# 로그는 Docker의 로그 파일 → Alloy → Loki, 지표는 서버와 맥미니의 스크립트 → Alloy → Prometheus 순서로 간다.
+# 로그는 Docker의 로그 파일 → Alloy → Loki, SSH의 접속 기록은 맥미니의 파일 → Alloy → Loki, 지표는 서버와 맥미니의 스크립트 → Alloy → Prometheus 순서로 간다.
 # 서버와 nginx는 수집기가 없어도 돈다. 수집기는 운영과 개발 서버를 먼저 띄운 뒤에 띄운다. 두 서버가 지표의 네트워크를 만든다.
 # 실행: docker compose --env-file <저장소 밖 파일> -f deploy/monitoring/compose.yaml up -d
 # 환경 변수와 비밀 값 파일은 운영의 것을 같이 쓴다. 이름은 deploy/.env.example에 있다.
@@ -74,6 +74,8 @@ services:
       - alloy-data:/data
       # 맥미니의 스크립트(host-metrics.sh)가 컨테이너와 맥미니의 지표를 적는 폴더
       - ${HOST_METRICS_DIR:?}:/host-metrics:ro
+      # 맥미니의 SSH 접속 기록이 있는 폴더(../access-log/ssh-rc.sh)
+      - ${ACCESS_LOG_DIR:?}:/access-log:ro
     secrets:
       - loki_tls_cert
       - loki_tls_key

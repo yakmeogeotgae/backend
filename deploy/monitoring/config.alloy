@@ -1,5 +1,5 @@
-// Alloy의 설정. Docker의 로그 파일에서 이 서비스의 서버와 nginx의 로그만 골라 Loki로 보내고,
-// 서버, 컨테이너, 맥미니의 지표를 Prometheus에 넣는다.
+// Alloy의 설정. Docker의 로그 파일에서 이 서비스의 서버와 nginx의 로그, 운영 DB의 관리자 계정의 로그만 골라
+// 맥미니의 SSH 접속 기록과 함께 Loki로 보내고, 서버, 컨테이너, 맥미니의 지표를 Prometheus에 넣는다.
 
 // 파일을 어디까지 읽었는지 둔다. 다시 켜면 멈춘 곳부터 읽는다.
 otelcol.storage.file "positions" {
@@ -49,7 +49,7 @@ loki.process "yakmeogeotgae" {
 
   stage.regex {
     source     = "tag"
-    expression = "^yakmeogeotgae(?P<dev>-dev)?-(?P<service>server|nginx)-1$"
+    expression = "^yakmeogeotgae(?P<dev>-dev)?-(?P<service>server|nginx|db)-1$"
   }
 
   stage.template {
@@ -63,6 +63,12 @@ loki.process "yakmeogeotgae" {
 
   stage.match {
     selector = "{service=\"\"}"
+    action   = "drop"
+  }
+
+  // 개발 서버의 DB에는 운영의 회원이 없다.
+  stage.match {
+    selector = "{env=\"dev\", service=\"db\"}"
     action   = "drop"
   }
 
@@ -80,9 +86,55 @@ loki.process "yakmeogeotgae" {
     }
   }
 
+  // 운영자의 접속 기록. 여러 줄로 된 명령을 한 건으로 묶은 뒤, 관리자 계정의 것만 남긴다.
+  // 줄의 모양은 deploy/compose.yaml의 log_line_prefix에 있다. 명령의 둘째 줄부터는 탭으로 시작한다.
+  stage.match {
+    selector = "{service=\"db\"}"
+
+    stage.multiline {
+      firstline = "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3} "
+      // 넘으면 나머지가 다른 건이 되어 아래에서 버려진다. Loki가 받는 256KB보다 많은 줄로 둔다.
+      max_lines = 300000
+    }
+
+    stage.match {
+      selector = `{service="db"} !~ "^\\S+ \\S+ \\S+ \\[\\d+\\] postgres@"`
+      action   = "drop"
+    }
+  }
+
   // 로그를 고르는 데 쓰지 않는 라벨
   stage.label_drop {
     values = ["exporter", "stream"]
+  }
+}
+
+// 맥미니의 SSH 접속 기록. ~/.ssh/rc(deploy/access-log/ssh-rc.sh)가 한 줄씩 적는다.
+loki.source.file "ssh" {
+  targets    = [{"__path__" = "/access-log/ssh.log", "service" = "ssh"}]
+  forward_to = [loki.process.ssh.receiver]
+
+  // 없으면 Alloy가 켜진 뒤에 생긴 파일을 읽지 않는다.
+  file_match {
+    enabled = true
+  }
+}
+
+loki.process "ssh" {
+  forward_to = [loki.write.loki.receiver]
+
+  // 시각을 줄에 적힌 접속한 때로 바꾼다.
+  stage.regex {
+    expression = "^(?P<time>\\S+) "
+  }
+
+  stage.timestamp {
+    source = "time"
+    format = "2006-01-02T15:04:05-0700"
+  }
+
+  stage.label_drop {
+    values = ["filename"]
   }
 }
 
