@@ -1,0 +1,105 @@
+name: CD (prod)
+
+# main에 병합한 버전의 이미지를 새로 만들지 않고, 개발 서버에서 확인한 이미지에 버전을 붙인다. 운영에 배포하는 것은 맥미니다.
+# 맥미니의 배포 스크립트(deploy/deploy.sh)가 여기에서 만든 git 태그를 보고 배포한다.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+      pull-requests: read
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGE: ghcr.io/yakmeogeotgae/server
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 버전의 태그와 develop의 앞 커밋까지 본다.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 커밋 메시지에는 병합할 때의 제목이 남는다. 제목을 고치고 다시 실행하면 새 제목을 읽게 PR에 묻는다.
+      - name: Read version from PR title
+        run: |
+          title=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '.[] | select(.merge_commit_sha == env.GITHUB_SHA and .base.ref == "main" and .head.label == env.GITHUB_REPOSITORY_OWNER + ":develop") | .title')
+          number='(0|[1-9][0-9]*)'
+          if ! [[ "$title" =~ ^chore:\ (v$number\.$number\.$number)\ 운영\ 배포$ ]]; then
+            echo "::error::develop에서 온 PR의 제목이 'chore: v1.0.0 운영 배포'의 모양이 아니다: $title"
+            exit 1
+          fi
+          version=${BASH_REMATCH[1]}
+
+          # 도중에 실패한 실행을 다시 실행하면 이 커밋에 이미 태그가 있는 경우가 있다.
+          tagged=$(git rev-parse -q --verify "refs/tags/$version^{commit}" || :)
+          last=$(git tag --merged origin/main --sort=-version:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || :)
+          highest=$(printf '%s\n' "$last" "$version" | sort -V | tail -n 1)
+          if [ "$tagged" != "$GITHUB_SHA" ] && { [ "$version" = "$last" ] || [ "$version" != "$highest" ]; }; then
+            echo "::error::${version}은 main의 마지막 버전 ${last}보다 높지 않다"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # 서버를 바꾸지 않은 커밋에는 cd-dev.yml의 실행이 없다. 처음 나온 실행이 실패했으면 그 앞의 이미지에는 병합한 변경이 빠져 있다.
+      - name: Find image checked on dev server
+        run: |
+          commit=$(git rev-parse "$GITHUB_SHA^2")
+          while :; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cd-dev.yml/runs?head_sha=$commit&branch=develop&event=push" \
+              --jq '.workflow_runs[0] // empty | .conclusion // .status')
+            [ -z "$result" ] || break
+            commit=$(git rev-parse "$commit^")
+          done
+          if [ "$result" != success ]; then
+            echo "::error::${commit}의 이미지를 만드는 실행이 성공하지 않았다: $result"
+            exit 1
+          fi
+          echo "이미지의 커밋: $commit"
+          echo "IMAGE_COMMIT=$commit" >> "$GITHUB_ENV"
+
+      # --prefer-index=false가 없으면 이미지를 목록으로 감싸 digest가 달라지는 경우가 있다.
+      - name: Tag image
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create --prefer-index=false -t "$IMAGE:$VERSION" "$IMAGE:$IMAGE_COMMIT"
+          digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -r .digest; }
+          expected=$(digest "$IMAGE:$IMAGE_COMMIT")
+          actual=$(digest "$IMAGE:$VERSION")
+          echo "$IMAGE_COMMIT $expected"
+          echo "$VERSION $actual"
+          [ -n "$expected" ] && [ "$actual" = "$expected" ]
+
+      # 맥미니는 git 태그가 보이면 배포한다. 이미지에 버전을 붙인 뒤에 만든다.
+      - name: Create git tag
+        run: |
+          if ! git rev-parse -q --verify "refs/tags/$VERSION"; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA" --jq .ref
+          fi
+
+  notify-failure:
+    needs: version
+    # failure()는 시간 초과와 취소를 놓친다.
+    if: always() && needs.version.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+
+    steps:
+      - name: Notify Discord
+        env:
+          DISCORD_ALERT_WEBHOOK_URL: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg content "⚠️ 운영에 내보낼 버전을 만들지 못했습니다: $GITHUB_SHA. 운영 서버는 지금 버전으로 돌고 있습니다. $RUN_URL" '{content: $content}' |
+            curl -sSf -m 10 -H 'Content-Type: application/json' -d @- "$DISCORD_ALERT_WEBHOOK_URL"
