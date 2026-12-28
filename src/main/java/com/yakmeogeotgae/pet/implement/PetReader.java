@@ -16,7 +16,7 @@ public class PetReader {
 
     private final PetRepository petRepository;
 
-    public Pet findInFamily(Long familyId, Long petId) {
+    public Pet findWithFamily(Long familyId, Long petId) {
         return petRepository
             .findByIdAndFamilyIdAndStatusAndLifeStatus(
                 petId,
