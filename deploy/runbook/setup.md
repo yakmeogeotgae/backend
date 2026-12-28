@@ -161,12 +161,14 @@ api=api.<도메인>
 
 노트북의 공인 IP는 `curl -4 -s https://1.1.1.1/cdn-cgi/trace | grep '^ip='`로, 접속 로그는 맥미니에서 `yak logs --no-log-prefix --since 5m nginx`로 본다.
 
-로그인의 횟수 제한:
+로그인과 가입의 횟수 제한:
 ```bash
-for i in {1..6}; do curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/json' -d '{}' https://$api/api/v1/auth/login; done
-curl -s -X POST -H 'Content-Type: application/json' -d '{}' https://$api/api/v1/auth/login
+for api_path in auth/login members; do
+  for i in {1..6}; do curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/json' -d '{}' https://$api/api/v1/$api_path; done
+  curl -s -w '\n' -X POST -H 'Content-Type: application/json' -d '{}' https://$api/api/v1/$api_path
+done
 ```
-기대 결과: 400이 다섯 번, 429가 한 번 나온다. 마지막 응답의 코드는 `DEFAULT_TOO_MANY_REQUESTS`다.
+기대 결과: 400이 다섯 번, 429가 한 번 나오고, 이어지는 응답의 코드는 `DEFAULT_TOO_MANY_REQUESTS`다. 이것이 로그인과 가입에서 한 번씩, 두 번 나온다.
 
 Cloudflare의 횟수 제한:
 ```bash
