@@ -44,7 +44,7 @@ public class PetManager {
 
     @Transactional
     public Pet update(Long familyId, UpdatePet updatePet) {
-        Pet pet = petReader.findInFamily(familyId, updatePet.petId());
+        Pet pet = petReader.findWithFamily(familyId, updatePet.petId());
         PetName petName = new PetName(updatePet.name());
 
         if (petRepository.existsOtherByFamilyIdAndNameIgnoreCase(
@@ -63,7 +63,7 @@ public class PetManager {
 
     @Transactional
     public void delete(Long familyId, Long petId) {
-        Pet pet = petReader.findInFamily(familyId, petId);
+        Pet pet = petReader.findWithFamily(familyId, petId);
 
         pet.delete(LocalDateTime.now());
         eventPublisher.publishEvent(new PetDeleted(petId));
@@ -71,7 +71,7 @@ public class PetManager {
 
     @Transactional
     public Pet sendToStar(Long familyId, Long petId) {
-        Pet pet = petReader.findInFamily(familyId, petId);
+        Pet pet = petReader.findWithFamily(familyId, petId);
 
         pet.sendToStar(LocalDateTime.now());
         eventPublisher.publishEvent(new PetSentToStar(petId, pet.getSentToStarAt()));
