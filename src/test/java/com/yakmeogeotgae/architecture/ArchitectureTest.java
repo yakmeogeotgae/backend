@@ -7,6 +7,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.PackageMatcher;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -15,6 +16,8 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.ElementCollection;
+import java.util.Optional;
+import java.util.function.BiPredicate;
 
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -156,6 +159,12 @@ class ArchitectureTest {
         .mayOnlyAccessLayers("auth", "medication", "family", "member")
         .ensureAllClassesAreContainedInArchitectureIgnoring(ROOT, ROOT + ".shared..");
 
+    /** 쿼리 문자열로만 조인한 다른 도메인의 테이블은 보지 못한다. */
+    @ArchTest
+    static final ArchRule 다른_도메인을_참조하면_그_도메인의_구현_계층과_도메인_계층과_결과_DTO만_참조한다 = noClasses().that()
+        .resideInAPackage(ROOT + "..")
+        .should(dependOnInternalsOfAnotherDomain());
+
     @ArchTest
     static final ArchRule 도메인_안의_패키지_사이에_순환이_없다 = slices().matching(ROOT + ".(*).(*)..")
         .should()
@@ -165,17 +174,35 @@ class ArchitectureTest {
     private static ArchCondition<JavaClass> callAnotherApplicationClass() {
         DescribedPredicate<JavaClass> application = JavaClass.Predicates.resideInAPackage(ROOT + "..application..");
 
-        return new ArchCondition<>("call another application class") {
+        return dependOn(
+            "call another application class",
+            (origin, target) -> application.test(target) && !outermost(target).equals(outermost(origin))
+        );
+    }
+
+    private static ArchCondition<JavaClass> dependOnInternalsOfAnotherDomain() {
+        DescribedPredicate<JavaClass> open = JavaClass.Predicates.resideInAnyPackage(
+            ROOT + ".shared..",
+            ROOT + ".*.implement..",
+            ROOT + ".*.domain..",
+            ROOT + ".*.dto.result.."
+        );
+
+        return dependOn("depend on internals of another domain", (origin, target) -> {
+            Optional<String> targetDomain = domainOf(target);
+
+            return targetDomain.isPresent() && !targetDomain.equals(domainOf(origin)) && !open.test(target);
+        });
+    }
+
+    private static ArchCondition<JavaClass> dependOn(String description, BiPredicate<JavaClass, JavaClass> matches) {
+        return new ArchCondition<>(description) {
 
             @Override
             public void check(JavaClass origin, ConditionEvents events) {
                 origin.getDirectDependenciesFromSelf()
                     .stream()
-                    .filter(dependency -> {
-                        JavaClass target = dependency.getTargetClass().getBaseComponentType();
-
-                        return application.test(target) && !outermost(target).equals(outermost(origin));
-                    })
+                    .filter(dependency -> matches.test(origin, dependency.getTargetClass().getBaseComponentType()))
                     .forEach(
                         dependency -> events
                             .add(SimpleConditionEvent.satisfied(dependency, dependency.getDescription()))
@@ -183,6 +210,12 @@ class ArchitectureTest {
             }
 
         };
+    }
+
+    private static Optional<String> domainOf(JavaClass javaClass) {
+        return PackageMatcher.of(ROOT + ".(*)..")
+            .match(javaClass.getPackageName())
+            .map(result -> result.getGroup(1));
     }
 
     private static JavaClass outermost(JavaClass javaClass) {
