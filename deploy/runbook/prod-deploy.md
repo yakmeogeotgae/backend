@@ -1,6 +1,6 @@
 # 운영의 배포
 
-`develop`에서 `main`으로 보낸 PR을 병합하면 GitHub Actions(`.github/workflows/cd-prod.yml`)가 개발 서버에서 확인한 이미지에 PR의 제목에 있는 버전을 붙인다. 맥미니의 launchd가 1분마다 `yak-deploy --auto`로 새 버전을 찾아, DB를 백업하고 배포한다. 새 버전이 90초 안에 `UP`이 되지 않으면 이전 버전으로 되돌린다. 성공은 Discord의 배포·개발 채널로, 실패는 운영 장애 채널로 온다.
+`develop`에서 `main`으로 보낸 PR을 병합하면 GitHub Actions(`.github/workflows/cd-prod.yml`)가 개발 서버에서 확인한 이미지에 PR의 제목에 있는 버전을 붙인다. 맥미니의 launchd가 1분마다 `yak-deploy --auto`로 새 버전을 찾아, DB를 백업하고 배포한다. 새 버전이 90초 안에 `UP`이 되지 않으면 이전 버전으로 되돌린다. 성공은 Discord의 운영 알림 채널로, 실패는 운영 장애 채널로 온다.
 
 자동 배포는 밤 11시 50분부터 0시 10분까지, 서버 컨테이너를 멈췄을 때는 배포하지 않는다. 배포했거나 되돌린 적이 있는 버전도 다시 배포하지 않는다.
 
@@ -29,7 +29,7 @@
    curl -s http://127.0.0.1:8080/actuator/health
    docker ps --format '{{.Names}} {{.Status}}'
    ```
-   기대 결과: 배포·개발 채널에 "✅ 운영 서버에 배포했습니다"가 온다. 두 이미지의 태그와 셋째 명령의 값이 그 버전이고 `{"status":"UP"}`이 나온다. 개발 서버와 다른 서비스의 컨테이너는 `Up` 시간이 배포 전부터다. 운영 장애 채널에는 "서버가 다시 시작함"이 온다.
+   기대 결과: 운영 알림 채널에 "✅ 운영 서버에 배포했습니다"가 온다. 두 이미지의 태그와 셋째 명령의 값이 그 버전이고 `{"status":"UP"}`이 나온다. 개발 서버와 다른 서비스의 컨테이너는 `Up` 시간이 배포 전부터다. 운영 장애 채널에는 "서버가 다시 시작함"이 온다.
 5. 배포가 반영하지 않는 파일이 바뀌었는지 본다.
    ```bash
    git -C ~/yakmeogeotgae/repo diff --stat <이전 버전> <버전> -- deploy/monitoring deploy/access-log deploy/block deploy/backup deploy/deploy.sh deploy/yakmeogeotgae-deploy.plist
@@ -105,17 +105,24 @@ cat ~/yakmeogeotgae/deploy/started
 ```
 기대 결과: 배포마다 `백업한다`, `배포한다`, `배포했다` 또는 `되돌렸다`가 있다. 이전 버전을 손으로 배포한 때에는 `백업한다`가 없다. 할 일이 없는 확인은 기록하지 않는다. `started`는 배포를 시작했거나 떠 있던 버전의 목록이고, 자동 배포는 그 버전을 다시 배포하지 않는다.
 
-병합했는데 10분이 지나도 배포되지 않고 알림도 없으면 아래를 차례로 본다.
+병합했는데 10분이 지나도 알림이 없으면 아래를 차례로 본다.
 
 | 볼 것 | 뜻 |
 |---|---|
 | 저장소의 Actions > CD (prod) | 실패했으면 "알림을 받았을 때"의 둘째 표를 따른다. 알림이 오지 않은 것은 GitHub의 `DISCORD_ALERT_WEBHOOK_URL`이 없거나 틀린 것이다 |
 | 기록의 `GitHub에서 마지막 버전을 읽지 못했다` | 1분마다 다시 읽는다. 계속 나오면 맥미니의 인터넷과 GitHub의 상태를 본다 |
 | 기록의 `다른 백업이 돌고 있어 배포하지 않았다` | 1분 뒤에 다시 한다. 계속 나오면 [backup.md](backup.md)의 "기록 보기"에서 `다른 백업이 돌고 있다`를 본다 |
-| 기록의 `Discord에 알리지 못했다` | 배포하지 못한 이유가 바로 윗줄에 있다. 웹훅 주소는 [alerts.md](alerts.md)의 "알림 켜기"의 2로 본다 |
+| 기록의 `Discord에 알리지 못했다` | 알리지 못한 결과가 바로 윗줄에 있다. `배포했다`이면 운영 알림 채널의 웹훅 주소를 "자동 배포 켜기"의 1로, 그 밖이면 운영 장애 채널의 것을 [alerts.md](alerts.md)의 "알림 켜기"의 2로 본다 |
 | `started` | 그 버전이 있으면 이미 배포를 시작했거나 떠 있던 버전이다 |
 | `yak ps -a` | 서버가 `Exited`나 `Created`면 자동 배포가 쉰다 |
 | "자동 배포 켜기"의 4에 있는 `launchctl print` | 출력이 없으면 등록되지 않았다 |
+
+## 웹훅 주소 바꾸기
+운영 알림 채널의 것이다. 운영 장애 채널의 것은 [alerts.md](alerts.md)의 "웹훅 주소 바꾸기"로 한다.
+
+주소를 아는 사람은 운영 알림 채널에 글을 쓴다. 유출되면 Discord에서 옛 웹훅을 먼저 지운다. 새 웹훅으로 "자동 배포 켜기"의 1에서 운영 알림 채널의 것을 다시 한다. 배포 스크립트는 알릴 때마다 파일을 읽어 다시 시작할 것이 없다.
+
+확인: "자동 배포 켜기"의 1에 있는 맥미니의 확인과 같다.
 
 ## 자동 배포 멈추기
 도는 배포가 있으면 끝날 때까지 기다린 뒤 끈다. 다시 켜는 명령은 "자동 배포 켜기"의 4다.
@@ -127,13 +134,24 @@ lockf -k ~/yakmeogeotgae/deploy/lock launchctl bootout gui/$(id -u)/yakmeogeotga
 ## 자동 배포 켜기
 처음 한 번 한다. `main`에 버전이 이미 있으면 2를 건너뛴다.
 
-1. 웹훅 주소를 넣는다. 맥미니에는 [alerts.md](alerts.md)의 "알림 켜기"의 1과 2, [dev-server.md](dev-server.md)의 "자동 배포 켜기"의 1과 2로 넣는다. GitHub에는 운영 장애 채널의 주소를 저장소의 Settings > Secrets and variables > Actions의 `DISCORD_ALERT_WEBHOOK_URL`에 넣는다.
+1. 웹훅 주소를 넣는다. 운영 장애 채널의 주소는 [alerts.md](alerts.md)의 "알림 켜기"의 1과 2로 맥미니에 넣고, GitHub 저장소의 Settings > Secrets and variables > Actions의 `DISCORD_ALERT_WEBHOOK_URL`에도 넣는다.
+
+   운영 알림 채널의 주소는 맥미니에만 넣는다. Discord의 운영 알림 채널에서 웹훅을 만들고, 주소를 비밀번호 관리자에 넣는다. 아래 명령에 주소를 붙여 넣고 Enter와 Ctrl-D를 누른다.
+   ```bash
+   cat > ~/yakmeogeotgae/secrets/discord_prod_deploy_webhook
+   ```
+   확인:
+   ```bash
+   stat -f '%Lp %N' ~/yakmeogeotgae/secrets/discord_prod_deploy_webhook
+   sed 's/.*/url = "&"/' ~/yakmeogeotgae/secrets/discord_prod_deploy_webhook | curl -s -o /dev/null -w '%{http_code}\n' -K - -H 'Content-Type: application/json' -d '{"content":"운영 배포 알림 시험"}'
+   ```
+   기대 결과: 파일은 600이다. `204`가 나오고 채널에 "운영 배포 알림 시험"이 온다.
 
    확인 (노트북에서):
    ```bash
    gh secret list -R yakmeogeotgae/backend
    ```
-   기대 결과: `DISCORD_ALERT_WEBHOOK_URL`과 `DISCORD_DEPLOY_WEBHOOK_URL`이 있다.
+   기대 결과: `DISCORD_ALERT_WEBHOOK_URL`이 있다.
 2. `main`에 첫 버전을 병합한다("내보내기"의 1부터 3까지). 자동 배포를 켜기 전이라 운영은 바뀌지 않는다.
 
    확인 (노트북에서):
