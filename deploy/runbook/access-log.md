@@ -1,8 +1,8 @@
 # 운영자의 접속 기록
 
-운영 DB의 관리자 계정(`postgres`)이 접속하고 실행한 명령과 맥미니의 SSH 접속을 Loki에 400일 보관한다. 이유는 ADR-0029에 있다. 기록에는 회원의 정보와 IP가 있어, 티켓과 대화에 옮기지 않는다.
+운영과 개발 서버의 DB의 관리자 계정(`postgres`)이 접속하고 실행한 명령과 맥미니의 SSH 접속을 Loki에 400일 보관한다. 이유는 ADR-0029에 있다. 기록에는 회원의 정보와 IP가 있어, 티켓과 대화에 옮기지 않는다.
 
-이 파일의 `yak`는 운영, `yakmon`은 수집기다([README](../README.md)의 "셸을 열 때마다").
+이 파일의 `yak`는 운영, `yakdev`는 개발 서버, `yakmon`은 수집기다([README](../README.md)의 "셸을 열 때마다").
 
 ## 기록 보기
 [monitoring.md](monitoring.md)의 "노트북에서 접속하기"로 Grafana를 열고 기간을 고른 뒤 조회한다.
@@ -11,6 +11,7 @@
 |---|---|
 | 운영 DB에서 실행한 명령. 매시간의 백업은 뺀다 | `{env="prod", service="db"} != "pg_dump"` |
 | 회원 하나를 다룬 명령 | `{env="prod", service="db"} \|~ "\\b<회원 id>\\b"` |
+| 개발 서버의 DB에서 실행한 명령 | `{env="dev", service="db"}` |
 | 맥미니에 접속한 IP | `{service="ssh"}` |
 
 기대 결과: DB의 기록은 아래처럼 `계정@DB [local] 프로그램`과 명령이 나온다. 줄 안의 시각은 UTC라 한국 시각보다 9시간 앞이고, Grafana가 줄 앞에 붙인 시각은 브라우저의 시각이다. SSH의 기록은 접속한 시각과 IP다.
@@ -29,6 +30,8 @@ DB의 기록만 있고 SSH의 기록이 없으면 아래 가운데 하나다.
 DB의 볼륨을 다른 컨테이너에 붙여 읽은 것과 256KB가 넘는 명령은 DB의 기록에도 남지 않는다.
 
 ## 매달 점검하기
+운영의 DB와 맥미니의 기록만 점검한다. 개발 서버의 DB에는 운영의 회원이 없다.
+
 Grafana의 Explore에서 Options의 Type을 Instant로 바꾸고 1과 2를 조회한다. 기록을 켠 지 31일이 지나지 않았으면 켠 때부터의 수가 나온다.
 
 1. 맥미니에 접속한 수를 IP마다 센다.
@@ -79,7 +82,7 @@ Grafana의 Explore에서 Options의 Type을 Instant로 바꾸고 1과 2를 조�
 7. 원격 로그인을 다시 켠다.
 
 ## 기록 켜기
-이미 있는 운영에 한 번 한다. 새 맥미니에서는 1과 2를 수집기보다 먼저 하고, 3은 DB를 처음 만들 때 켜져 있어 하지 않는다. `ssh-rc.sh`가 바뀌었을 때는 1만 한다.
+이미 있는 운영에 한 번 한다. 개발 서버의 DB는 아래의 "개발 서버의 DB의 기록 켜기"로 한다. 새 맥미니에서는 1과 2를 수집기보다 먼저 하고, 3은 DB를 처음 만들 때 켜져 있어 하지 않는다. `ssh-rc.sh`가 바뀌었을 때는 1만 한다.
 
 1. SSH의 기록을 켠다. 먼저 다른 것이 쓰는 파일이 없는지 본다.
    ```bash
@@ -119,3 +122,22 @@ Grafana의 Explore에서 Options의 Type을 Instant로 바꾸고 1과 2를 조�
    기대 결과: `all`이 나오고, 앱 계정은 `no pg_hba.conf entry`로 거절된다.
 4. [monitoring.md](monitoring.md)의 "설정을 바꿨을 때"로 수집기를 다시 만든다.
 5. "기록 보기"의 조회로 3에서 실행한 `show log_statement`와 1에서 접속한 IP가 있는지 본다. 다음 매시 10분에 `{env="prod", service="db"} |= "application_name=pg_dump"`가 한 줄 나오고, 백업이 성공했는지 본다([backup.md](backup.md)의 "기록 보기").
+
+## 개발 서버의 DB의 기록 켜기
+이미 있는 개발 서버의 DB에 한 번 한다. "DB 비우기"([dev-server.md](dev-server.md))로 새로 만든 DB에는 켜져 있어 1과 2를 하지 않는다.
+
+1. 접속의 기록이 켜져 있는지 본다.
+   ```bash
+   docker inspect yakmeogeotgae-dev-db-1 --format '{{.Config.Cmd}}'
+   ```
+   기대 결과: `log_connections=authorization`이 있다. 없으면 아직 배포하지 않은 것이다([dev-server.md](dev-server.md)의 "기록 보기").
+2. 명령의 기록을 켠다.
+   ```bash
+   yakdev exec -T db psql -U postgres -c "ALTER ROLE postgres SET log_statement = 'all'" < /dev/null
+   ```
+3. [monitoring.md](monitoring.md)의 "설정을 바꿨을 때"로 수집기를 다시 만든다. 개발 서버의 DB의 기록을 모으는 설정이 든 버전을 운영에 배포한 뒤에 한다.
+4. 확인:
+   ```bash
+   yakdev exec -T db psql -U postgres -Atc 'show log_statement' < /dev/null
+   ```
+   기대 결과: `all`이 나온다. 1분 뒤에 Grafana의 `{env="dev", service="db"}`에 이 명령이 있고, `{env="prod", service="db"}`에는 이 시각의 것이 없다.

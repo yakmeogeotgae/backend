@@ -45,7 +45,7 @@ limits_config:
     - selector: '{service="nginx"}'
       priority: 1
       period: 92d
-    # 운영자가 운영 DB와 맥미니에 접속한 기록. 1년 이상 보관해야 해서 여유를 둔다.
+    # 운영자가 운영과 개발 서버의 DB, 맥미니에 접속한 기록. 운영의 것은 1년 이상 보관해야 해서 여유를 둔다.
     - selector: '{service=~"db|ssh"}'
       priority: 1
       period: 400d

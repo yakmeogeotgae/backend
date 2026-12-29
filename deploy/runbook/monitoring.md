@@ -16,7 +16,7 @@ ssh -L 8082:127.0.0.1:8082 <맥미니>
 | 라벨 | 값 |
 |---|---|
 | `env` | `prod`(운영), `dev`(개발 서버). `ssh`에는 없다 |
-| `service` | `server`, `nginx`, `db`(운영 DB의 관리자 계정), `ssh`(맥미니의 SSH 접속) |
+| `service` | `server`, `nginx`, `db`(DB의 관리자 계정), `ssh`(맥미니의 SSH 접속) |
 
 확인: 아래의 조회에 방금 부른 `/actuator/health`가 나온다.
 ```
@@ -83,9 +83,9 @@ yakmon up -d --no-deps loki
 ```bash
 yakmon ps -a --format '{{.Service}} {{.Status}}'
 yakmon logs --since 1h alloy loki | grep -E 'level=(warn|error)' | tail -20
-docker inspect yakmeogeotgae-{server,nginx,db}-1 yakmeogeotgae-dev-{server,nginx}-1 --format '{{.Name}} {{.HostConfig.LogConfig.Config}}'
+docker inspect yakmeogeotgae-{server,nginx,db}-1 yakmeogeotgae-dev-{server,nginx,db}-1 --format '{{.Name}} {{.HostConfig.LogConfig.Config}}'
 ```
-기대 결과: `loki`와 `alloy`가 `Up`이고, 셋째 명령의 다섯 줄에 모두 `tag:{{.Name}}`이 있다. 없으면 이름표를 붙이기 전에 만든 컨테이너라 [secrets.md](secrets.md)의 "모든 값에 같은 것"의 시각을 피해 운영은 `yak up -d`, 개발 서버는 `yakdev up -d`로 다시 만든다. 그동안의 로그는 `yak logs`와 `yakdev logs`로 본다. 서버와 nginx는 3MB, DB는 30MB까지만 남는다.
+기대 결과: `loki`와 `alloy`가 `Up`이고, 셋째 명령의 여섯 줄에 모두 `tag:{{.Name}}`이 있다. 없으면 이름표를 붙이기 전에 만든 컨테이너라 [secrets.md](secrets.md)의 "모든 값에 같은 것"의 시각을 피해 운영은 `yak up -d`, 개발 서버는 `yakdev up -d`로 다시 만든다. 그동안의 로그는 `yak logs`와 `yakdev logs`로 본다. 서버와 nginx는 3MB, DB는 30MB까지만 남는다.
 
 SSH의 접속 기록만 없으면 맥미니에서 `tail -1 ~/yakmeogeotgae/access-log/ssh.log`를 본다. 방금 접속한 줄이 없으면 [access-log.md](access-log.md)의 "기록 켜기"의 1을 한다.
 
@@ -120,9 +120,9 @@ up{job="server"}
 `deploy/monitoring/`의 파일이 바뀐 버전을 운영에 배포하면 폴더의 파일만 바뀐다. 배포한 뒤 컨테이너를 다시 만든다. 다시 만드는 동안의 로그와 지표는 다시 켠 뒤에 들어온다. Grafana는 끝나지 않은 장애를 다시 알린다([alerts.md](alerts.md)). `host-metrics.sh`나 `yakmeogeotgae-metrics.plist`가 바뀌었으면 "지표 스크립트 설치하기"도 한다.
 ```bash
 git -C ~/yakmeogeotgae/repo describe --tags
-stat -f '%Lp %z %N' ~/yakmeogeotgae/secrets/{grafana_admin_password,loki_tls_cert,loki_tls_key,discord_alert_webhook}
+stat -f '%Lp %z %N' ~/yakmeogeotgae/secrets/{grafana_admin_password,loki_tls_cert,loki_tls_key,discord_alert_webhook,discord_dev_alert_webhook}
 ```
-기대 결과: 바뀐 파일이 든 버전과, 수집기가 읽는 비밀 값 파일 넷이 모두 나온다. 앞의 버전이 나오면 아직 배포하지 않은 것이다([prod-deploy.md](prod-deploy.md)의 "기록 보기"). 없는 파일이 있으면 만든 뒤에 아래를 실행한다. 파일이 없이 다시 만들면 Grafana가 만들어지지 않고 Loki와 Prometheus가 멈춘 채 남는다. 그렇게 됐으면 파일을 만들고 아래를 다시 실행한다.
+기대 결과: 바뀐 파일이 든 버전과, 수집기가 읽는 비밀 값 파일 다섯이 모두 나온다. 앞의 버전이 나오면 아직 배포하지 않은 것이다([prod-deploy.md](prod-deploy.md)의 "기록 보기"). 없는 파일이 있으면 만든 뒤에 아래를 실행한다. 파일이 없이 다시 만들면 Grafana가 만들어지지 않고 Loki와 Prometheus가 멈춘 채 남는다. 그렇게 됐으면 파일을 만들고 아래를 다시 실행한다.
 ```bash
 yakmon up -d --force-recreate
 ```
@@ -141,7 +141,7 @@ yakmon up -d --no-deps --force-recreate grafana
 ```bash
 openssl x509 -noout -enddate -in ~/yakmeogeotgae/secrets/loki_tls_cert
 ```
-Loki, Prometheus, Alloy, Grafana가 이 인증서를 함께 쓴다. Alloy를 먼저 멈추고 바꾼다. 멈추지 않으면 바꾸는 몇 초의 로그를 잃는 경우가 있다. 먼저 "설정을 바꿨을 때"의 `stat`으로 `discord_alert_webhook`이 있는지 본다. 없으면 수집기가 멈춘 채 남는다.
+Loki, Prometheus, Alloy, Grafana가 이 인증서를 함께 쓴다. Alloy를 먼저 멈추고 바꾼다. 멈추지 않으면 바꾸는 몇 초의 로그를 잃는 경우가 있다. 먼저 "설정을 바꿨을 때"의 `stat`으로 수집기가 읽는 비밀 값 파일 다섯이 있는지 본다. 없는 것이 있으면 수집기가 멈춘 채 남는다.
 ```bash
 yakmon stop alloy
 openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=loki \
@@ -159,7 +159,7 @@ launchctl bootout gui/$(id -u)/yakmeogeotgae-metrics
 확인: "지표 스크립트 설치하기"의 `launchctl print`가 `Could not find service`를 낸다.
 
 ## 처음 띄우기
-운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기", [access-log.md](access-log.md)의 "기록 켜기"의 1과 2, [alerts.md](alerts.md)의 "알림 켜기"의 1, 2, 4도 먼저 한다. 웹훅 주소의 파일이 없으면 수집기가 뜨지 않는다("설정을 바꿨을 때").
+운영과 개발 서버를 먼저 띄운다. 두 서버의 Compose가 수집기가 쓰는 지표의 네트워크를 만든다. "지표 스크립트 설치하기", [access-log.md](access-log.md)의 "기록 켜기"의 1과 2, [alerts.md](alerts.md)의 "알림 켜기"의 1, 2, 4도 먼저 한다. 웹훅 주소의 파일이 하나라도 없으면 수집기가 뜨지 않는다("설정을 바꿨을 때").
 
 Grafana의 비밀번호와 Loki의 인증서를 만들고, 지표 파일의 폴더를 환경 변수 파일에 적은 뒤 띄운다. 비밀번호는 비밀번호 관리자에 넣는다. 인증서는 잃으면 새로 만들면 되어 넣지 않는다.
 ```bash
@@ -231,7 +231,7 @@ cat ~/yakmeogeotgae/metrics/host.prom
    docker inspect yakmeogeotgae-server-1 --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}'
    ```
    기대 결과: `yakmeogeotgae_metrics`가 있다. 없으면 지표를 연 버전을 아직 배포하지 않은 것이다. [prod-deploy.md](prod-deploy.md)의 "기록 보기"로 배포를 확인한다.
-4. 지표 파일의 폴더를 환경 변수 파일에 적고 수집기를 다시 만든다. 다시 만드는 동안의 로그는 다시 켠 뒤에 들어온다. 먼저 "설정을 바꿨을 때"의 `stat`으로 수집기가 읽는 비밀 값 파일 넷이 있는지 본다. `discord_alert_webhook`이 없으면 [alerts.md](alerts.md)의 "알림 켜기"의 1과 2를 먼저 한다.
+4. 지표 파일의 폴더를 환경 변수 파일에 적고 수집기를 다시 만든다. 다시 만드는 동안의 로그는 다시 켠 뒤에 들어온다. 먼저 "설정을 바꿨을 때"의 `stat`으로 수집기가 읽는 비밀 값 파일 다섯이 있는지 본다. 웹훅 주소의 파일이 없으면 [alerts.md](alerts.md)의 "알림 켜기"의 1과 2를 먼저 한다.
    ```bash
    echo "HOST_METRICS_DIR=$HOME/yakmeogeotgae/metrics" >> ~/yakmeogeotgae/env
    yakmon up -d --force-recreate
