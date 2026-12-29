@@ -4,7 +4,7 @@
 
 - 이 저장소는 공개다. 비밀 값과 맥미니의 이름, 주소, 계정 이름을 런북에 적지 않는다. `<…>`는 실행할 때 바꿔 적는다.
 - "노트북에서"라고 적지 않은 명령은 맥미니에서 서버 전용 사용자의 로그인 셸(zsh)로 실행한다. SSH로 명령 하나만 실행하면 `docker`를 찾지 못한다.
-- [dev-server.md](runbook/dev-server.md)와 [monitoring.md](runbook/monitoring.md)를 뺀 파일의 명령은 운영의 것이다.
+- [alerts.md](runbook/alerts.md), [access-log.md](runbook/access-log.md), [dev-server.md](runbook/dev-server.md), [monitoring.md](runbook/monitoring.md)를 뺀 파일의 명령은 운영의 것이다.
 - 맥미니의 기기 설정은 이 런북의 범위가 아니다.
 
 ## 상황마다 볼 파일
@@ -12,7 +12,7 @@
 
 | 상황 | 파일 | 절 |
 |---|---|---|
-| 운영 장애 채널에 알림이 왔다 | [alerts.md](runbook/alerts.md) | "알림마다 할 일" |
+| 운영 장애 채널이나 개발 장애 채널에 알림이 왔다 | [alerts.md](runbook/alerts.md) | "알림마다 할 일" |
 | 운영 장애 채널에 운영의 배포나 버전에 관한 알림이 왔다 | [prod-deploy.md](runbook/prod-deploy.md) | "알림을 받았을 때" |
 | 운영 알림 채널에 알림이 왔다 | [prod-deploy.md](runbook/prod-deploy.md) | "알림을 받았을 때" |
 | 배포·개발 채널에 알림이 왔다 | [dev-server.md](runbook/dev-server.md) | "알림을 받았을 때" |
@@ -23,14 +23,14 @@
 | 차단하면 안 되는 IP가 403을 받는다 | [block.md](runbook/block.md) | "풀기" |
 | 공격하는 IP를 막는다 | [block.md](runbook/block.md) | "손으로 차단하기" |
 | 서버의 오류나 요청을 찾는다 | [monitoring.md](runbook/monitoring.md) | "노트북에서 접속하기", "추적 id로 찾기" |
-| 운영 DB에서 누가 무엇을 봤는지 찾는다 | [access-log.md](runbook/access-log.md) | "기록 보기" |
+| 운영이나 개발 서버의 DB에서 누가 무엇을 봤는지 찾는다 | [access-log.md](runbook/access-log.md) | "기록 보기" |
 | 모르는 IP나 프로그램이 접속했다 | [access-log.md](runbook/access-log.md) | "모르는 접속을 찾았을 때" |
 | 알림이 안 왔다는 문의를 받았다 | [monitoring.md](runbook/monitoring.md) | "알림이 안 왔다는 문의를 받았을 때" |
 | Grafana에 로그나 지표가 없다 | [monitoring.md](runbook/monitoring.md) | "로그가 들어오지 않을 때", "지표가 들어오지 않을 때" |
 | 운영의 비밀 값을 바꾼다 | [secrets.md](runbook/secrets.md) | "DB 비밀번호 셋", "카카오와 Apple의 ID", "jwt_secret", "kakao_admin_key", "apple_private_key", "firebase_credentials", "tunnel_token" |
 | 오래된 앱에 업데이트를 요구하거나 약관 변경을 알린다 | [secrets.md](runbook/secrets.md) | "앱 안내" |
 | Grafana의 비밀번호나 수집기의 인증서를 바꾼다 | [monitoring.md](runbook/monitoring.md) | "비밀번호 바꾸기", "인증서 바꾸기" |
-| 운영 장애 채널의 웹훅 주소를 바꾼다 | [alerts.md](runbook/alerts.md) | "웹훅 주소 바꾸기" |
+| 운영 장애 채널이나 개발 장애 채널의 웹훅 주소를 바꾼다 | [alerts.md](runbook/alerts.md) | "웹훅 주소 바꾸기" |
 | 운영 알림 채널의 웹훅 주소를 바꾼다 | [prod-deploy.md](runbook/prod-deploy.md) | "웹훅 주소 바꾸기" |
 | IP 차단의 API 키를 바꾼다 | [block.md](runbook/block.md) | "API 키 바꾸기" |
 | 백업의 R2 키나 암호화 키를 바꾼다 | [backup.md](runbook/backup.md) | "R2 키 바꾸기", "암호화 키 바꾸기" |
@@ -74,7 +74,7 @@
 ~/yakmeogeotgae/     700
 ├── repo/            이 저장소. 배포한 버전에 맞춰져 있다. Compose는 repo/deploy/compose.yaml과 repo/deploy/monitoring/compose.yaml을 읽는다
 ├── env              환경 변수 파일. 600
-├── secrets/         비밀 값 파일 열셋. 넷(grafana_admin_password, loki_tls_cert, loki_tls_key, discord_alert_webhook)은 수집기의 것이고, discord_prod_deploy_webhook은 배포 스크립트의 것이다. 700, 파일은 600
+├── secrets/         비밀 값 파일 열넷. 다섯(grafana_admin_password, loki_tls_cert, loki_tls_key, discord_alert_webhook, discord_dev_alert_webhook)은 수집기의 것이고, discord_prod_deploy_webhook은 배포 스크립트의 것이다. 700, 파일은 600
 ├── block/           IP 차단의 API 키, Cloudflare의 ID, 예외 IP, 방금 알린 IP. 700, 파일은 600
 ├── backup/          DB 백업의 R2 키, Cloudflare의 ID, 공개 키. 700, 파일은 600
 ├── deploy/          자동 배포의 상태. 700

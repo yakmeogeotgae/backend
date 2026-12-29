@@ -3,7 +3,7 @@
 개발 서버의 비밀 값은 [dev-server.md](dev-server.md)의 "비밀 값 바꾸기"로 바꾼다.
 
 ## 유출된 때
-깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 모두 바꾸고(운영은 열셋, 개발 서버는 여덟), IP 차단의 API 키와 백업의 R2 키도 바꾼다.
+깃에 올라간 값은 커밋을 지워도 유출된 것으로 본다. 유출된 값에 맞는 줄을 먼저 하고, 아래의 순서로 값을 바꾼다. 맥미니의 계정이 뚫렸으면 운영과 개발 서버의 비밀 값을 모두 바꾸고(운영은 열넷, 개발 서버는 여덟), IP 차단의 API 키와 백업의 R2 키도 바꾼다.
 
 | 유출된 값 | 먼저 할 일 |
 |---|---|
@@ -14,7 +14,7 @@
 | `jwt_secret` | 바로 바꾼다. 가진 사람은 어느 회원의 토큰이든 만든다 |
 | `grafana_admin_password` | 바로 바꾼다([monitoring.md](monitoring.md)의 "비밀번호 바꾸기"). Grafana는 맥미니 안에서만 열려 있다 |
 | `loki_tls_key` | 바로 바꾼다([monitoring.md](monitoring.md)의 "인증서 바꾸기"). 맥미니의 컨테이너에서만 Loki와 Prometheus에 닿는다 |
-| `discord_alert_webhook` | Discord에서 옛 웹훅을 지운다([alerts.md](alerts.md)의 "웹훅 주소 바꾸기"). 가진 사람은 운영 장애 채널에 글을 쓴다 |
+| `discord_alert_webhook`, `discord_dev_alert_webhook` | Discord에서 옛 웹훅을 지운다([alerts.md](alerts.md)의 "웹훅 주소 바꾸기"). 가진 사람은 그 채널(운영 장애, 개발 장애)에 글을 쓴다 |
 | `discord_prod_deploy_webhook` | Discord에서 옛 웹훅을 지운다([prod-deploy.md](prod-deploy.md)의 "웹훅 주소 바꾸기"). 가진 사람은 운영 알림 채널에 글을 쓴다 |
 | DB 비밀번호 셋 | 바로 바꾼다. DB는 서버 컨테이너의 주소에서 온 접속만 받는다 |
 | IP 차단의 API 키 | 바로 바꾼다([block.md](block.md)의 "API 키 바꾸기"). 가진 사람은 차단 목록을 지우거나 회원의 IP를 차단한다 |
