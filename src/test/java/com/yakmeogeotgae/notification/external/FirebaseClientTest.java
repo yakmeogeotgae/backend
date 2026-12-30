@@ -44,7 +44,7 @@ class FirebaseClientTest {
     }
 
     @Test
-    void 알림을_보내면_FCM이_제목과_본문과_종류와_가족_id를_받는다() {
+    void 알림을_보내면_FCM이_제목과_본문과_종류와_가족_id와_Android의_높은_우선순위를_받는다() {
         var result = client(Duration.ofSeconds(3)).send(NOTIFICATION, List.of("mother-phone"));
 
         assertThat(result).isEqualTo(PushResult.of(1, List.of()));
@@ -58,7 +58,9 @@ class FirebaseClientTest {
                         "notification",
                         Map.of("title", "우리 가족", "body", "누나님께서 콩이의 약을 먹였어요 (넥스가드)"),
                         "data",
-                        Map.of("type", "DOSE_GIVEN", "familyId", "3")
+                        Map.of("type", "DOSE_GIVEN", "familyId", "3"),
+                        "android",
+                        Map.of("priority", "high")
                     )
                 );
         });

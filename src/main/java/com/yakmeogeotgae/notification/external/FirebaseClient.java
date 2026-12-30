@@ -2,6 +2,7 @@ package com.yakmeogeotgae.notification.external;
 
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
+import com.google.firebase.messaging.AndroidConfig;
 import com.google.firebase.messaging.BatchResponse;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
@@ -56,6 +57,12 @@ public class FirebaseClient implements PushClient {
                 com.google.firebase.messaging.Notification.builder()
                     .setTitle(notification.title())
                     .setBody(notification.body())
+                    .build()
+            )
+            .setAndroidConfig(
+                // 보통 우선순위의 알림은 잠든 휴대폰에 늦게 간다. 적지 않았을 때의 기본값은 Firebase의 문서마다 다르다.
+                AndroidConfig.builder()
+                    .setPriority(AndroidConfig.Priority.HIGH)
                     .build()
             )
             .putAllData(dataOf(notification))
