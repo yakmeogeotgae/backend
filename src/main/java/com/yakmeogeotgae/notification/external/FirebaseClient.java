@@ -3,6 +3,8 @@ package com.yakmeogeotgae.notification.external;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.AndroidConfig;
+import com.google.firebase.messaging.ApnsConfig;
+import com.google.firebase.messaging.Aps;
 import com.google.firebase.messaging.BatchResponse;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
@@ -63,6 +65,16 @@ public class FirebaseClient implements PushClient {
                 // 보통 우선순위의 알림은 잠든 휴대폰에 늦게 간다. 적지 않았을 때의 기본값은 Firebase의 문서마다 다르다.
                 AndroidConfig.builder()
                     .setPriority(AndroidConfig.Priority.HIGH)
+                    .build()
+            )
+            .setApnsConfig(
+                // iPhone은 소리를 적지 않은 알림을 소리 없이 띄운다. Android의 소리는 앱의 알림 채널이 정한다.
+                ApnsConfig.builder()
+                    .setAps(
+                        Aps.builder()
+                            .setSound("default")
+                            .build()
+                    )
                     .build()
             )
             .putAllData(dataOf(notification))
