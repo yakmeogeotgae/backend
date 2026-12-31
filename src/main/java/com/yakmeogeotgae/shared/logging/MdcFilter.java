@@ -1,0 +1,36 @@
+package com.yakmeogeotgae.shared.logging;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.MDC;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/** 인증을 거절한 로그에도 추적 id가 보이도록 가장 먼저 실행한다. */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+class MdcFilter extends OncePerRequestFilter {
+
+    @Override
+    protected void doFilterInternal(
+        @NonNull HttpServletRequest request,
+        @NonNull HttpServletResponse response,
+        @NonNull FilterChain filterChain
+    ) throws ServletException, IOException {
+        // application.yml과 logback 설정 파일의 로그 형식이 같은 이름으로 읽는다.
+        MDC.put("traceId", TraceId.generate());
+        try {
+            filterChain.doFilter(request, response);
+        } finally {
+            // 요청을 처리하며 넣은 다른 값도 남지 않게 모두 비운다.
+            MDC.clear();
+        }
+    }
+
+}

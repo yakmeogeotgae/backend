@@ -1,0 +1,67 @@
+package com.yakmeogeotgae.notification.presentation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+
+import com.yakmeogeotgae.notification.application.DeviceTokenService;
+import com.yakmeogeotgae.notification.dto.command.RegisterDeviceToken;
+import com.yakmeogeotgae.notification.dto.request.DeviceTokenRegisterRequest;
+import com.yakmeogeotgae.shared.ControllerSliceSecurity;
+import com.yakmeogeotgae.shared.ControllerSliceTest;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import tools.jackson.databind.ObjectMapper;
+
+@ControllerSliceTest(DeviceTokenController.class)
+@Import(ControllerSliceSecurity.class)
+@RequiredArgsConstructor
+class DeviceTokenControllerTest {
+
+    private final MockMvcTester mvcTester;
+    private final ObjectMapper objectMapper;
+
+    @MockitoBean
+    private DeviceTokenService deviceTokenService;
+
+    @Test
+    void 액세스_토큰_없이_리프레시_토큰과_기기_토큰을_보내면_등록하고_데이터_없이_성공한다() {
+        var request = new DeviceTokenRegisterRequest("refresh-1", "phone-token");
+
+        assertThat(
+            mvcTester.put()
+                .uri("/api/v1/device-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+        verify(deviceTokenService).registerDeviceToken(RegisterDeviceToken.of("refresh-1", "phone-token"));
+    }
+
+    @Test
+    void 등록은_유효하지_않은_액세스_토큰이_붙어_있어도_처리한다() {
+        var request = new DeviceTokenRegisterRequest("refresh-1", "phone-token");
+
+        assertThat(
+            mvcTester.put()
+                .uri("/api/v1/device-token")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK);
+    }
+
+}

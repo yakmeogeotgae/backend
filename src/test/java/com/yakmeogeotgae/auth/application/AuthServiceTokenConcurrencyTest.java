@@ -1,0 +1,163 @@
+package com.yakmeogeotgae.auth.application;
+
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.yakmeogeotgae.auth.domain.RefreshToken;
+import com.yakmeogeotgae.auth.dto.command.LogoutRefreshToken;
+import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
+import com.yakmeogeotgae.auth.implement.TokenManager;
+import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.error.ErrorCode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@IntegrationTest
+@RequiredArgsConstructor
+class AuthServiceTokenConcurrencyTest {
+
+    private static final int THREADS = 8;
+
+    private final AuthService authService;
+    private final TokenManager tokenManager;
+    private final MemberRepository memberRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final TransactionTemplate transactionTemplate;
+    private final ExecutorService executor = Executors.newFixedThreadPool(THREADS);
+
+    @AfterEach
+    void shutDown() {
+        executor.shutdownNow();
+    }
+
+    @Covers({"17:AC-12", "R-AUTH-5"})
+    @Test
+    void 재발급이_로그인을_읽고_저장하기_전에_온_로그아웃은_재발급이_끝난_뒤_로그인을_끝낸다() throws Exception {
+        TokenResponse login = login();
+        AtomicReference<TokenResponse> reissued = new AtomicReference<>();
+
+        Future<?> logout = sendBeforeCommit(
+            () -> reissued.set(tokenManager.reissue(login.refreshToken())),
+            () -> {
+                logout(login.refreshToken());
+                return null;
+            }
+        );
+
+        logout.get(10, TimeUnit.SECONDS);
+        assertLoggedOut(login.refreshToken(), reissued.get().refreshToken());
+    }
+
+    @Covers({"17:AC-12", "R-AUTH-5"})
+    @Test
+    void 로그아웃이_로그인을_읽고_저장하기_전에_온_재발급은_거절되고_로그인은_끝난다() {
+        TokenResponse login = login();
+
+        Future<?> reissue = sendBeforeCommit(
+            () -> tokenManager.logout(login.refreshToken()),
+            () -> reissue(login.refreshToken())
+        );
+
+        assertThatThrownBy(() -> reissue.get(10, TimeUnit.SECONDS))
+            .isInstanceOf(ExecutionException.class)
+            .satisfies(e -> assertRejected(e.getCause(), ErrorCode.DEFAULT_UNAUTHENTICATED));
+        assertLoggedOut(login.refreshToken());
+    }
+
+    @Covers({"17:AC-13", "R-AUTH-4"})
+    @Test
+    void 같은_리프레시_토큰의_재발급이_동시에_오면_하나만_성공하고_그_새_토큰으로_재발급한다() throws Exception {
+        TokenResponse login = login();
+        List<Callable<Object>> requests = new ArrayList<>();
+        for (int i = 0; i < THREADS; i++) {
+            requests.add(() -> reissue(login.refreshToken()));
+        }
+
+        List<Future<Object>> results = sendTogether(requests);
+
+        List<TokenResponse> succeeded = new ArrayList<>();
+        for (Future<Object> result : results) {
+            try {
+                succeeded.add((TokenResponse) result.get(30, TimeUnit.SECONDS));
+            } catch (ExecutionException e) {
+                assertRejected(e.getCause(), ErrorCode.DEFAULT_UNAUTHENTICATED);
+            }
+        }
+        assertThat(succeeded).hasSize(1);
+        assertThat(reissue(succeeded.getFirst().refreshToken()).refreshToken()).isNotBlank();
+    }
+
+    /**
+     * 앞의 요청이 로그인의 행을 읽고 저장하기 전에 뒤의 요청을 보낸다. 뒤의 요청은 앞의 저장을 기다려야 해서 대기 시간 안에 끝나지 않는다. 뒤의 요청이 늦게 시작해도 결과는
+     * 같다.
+     */
+    private Future<?> sendBeforeCommit(Runnable first, Callable<?> second) {
+        return transactionTemplate.execute(status -> {
+            first.run();
+            Future<?> later = executor.submit(second);
+            assertThatThrownBy(() -> later.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+
+            return later;
+        });
+    }
+
+    private List<Future<Object>> sendTogether(List<Callable<Object>> requests) throws InterruptedException {
+        CountDownLatch ready = new CountDownLatch(requests.size());
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Object>> results = new ArrayList<>();
+        for (Callable<Object> request : requests) {
+            results.add(executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return request.call();
+            }));
+        }
+        ready.await(10, TimeUnit.SECONDS);
+        start.countDown();
+
+        return results;
+    }
+
+    private TokenResponse login() {
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
+
+        return tokenManager.issue(memberId);
+    }
+
+    private TokenResponse reissue(String refreshToken) {
+        return authService.reissue(ReissueRefreshToken.from(refreshToken));
+    }
+
+    private void logout(String refreshToken) {
+        authService.logout(LogoutRefreshToken.from(refreshToken));
+    }
+
+    private void assertLoggedOut(String... refreshTokens) {
+        assertThat(refreshTokenRepository.findAll()).singleElement()
+            .extracting(RefreshToken::isDeleted)
+            .isEqualTo(true);
+        for (String refreshToken : refreshTokens) {
+            assertRejected(() -> reissue(refreshToken), ErrorCode.DEFAULT_UNAUTHENTICATED);
+        }
+    }
+
+}

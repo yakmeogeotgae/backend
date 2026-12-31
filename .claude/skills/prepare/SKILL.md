@@ -5,11 +5,11 @@ description: "개발을 시작하기 전에 문서 뼈대 만들기, 비밀 값 
 
 # 개발 준비
 
-`docs/guide/documents.md`와 `docs/guide/doc-style.md`를 읽고 시작한다.
+`docs/guide/documents.md`와 `.claude/rules/doc-style.md`를 Read 도구로 읽고 시작한다. 이미 이 대화에 들어와 있는 파일은 다시 읽지 않는다.
 
 ## Workflow
 1. 문서 뼈대를 확인한다. 없는 것만 만든다. **있는 파일은 덮어쓰지 않는다.** 이미 적어 둔 내용을 잃는다.
-   - `docs/project.md`, `docs/architecture.md`, `docs/conventions.md`, `docs/testing.md`, `docs/guide/`
+   - `docs/project.md`, `docs/architecture.md`, `.claude/rules/conventions.md`, `.claude/rules/api-design.md`, `.claude/rules/testing.md`, `.claude/rules/doc-style.md`, `docs/guide/`
    - `docs/domain/`, `docs/adr/`, `docs/spec/`, `docs/plan/`, `docs/journal/` (빈 폴더에는 `.gitkeep`)
 2. Git 저장소이면 비밀 값 훅을 켠다: `git config core.hooksPath .claude/hooks`. 이미 다른 값이 있으면 바꾸지 말고 알린다. 기존 훅이 꺼질 수 있다.
 3. `docs/project.md`를 채운다. 저장소에서 알 수 있는 값은 확인해 제안하고, 모르는 값은 묻는다. 아직 정할 수 없는 값은 비워 둔다. "완료 처리 방법"을 자동으로 정하면, PR의 대상이 기본 브랜치일 때도 자동으로 되는지 확인해 알린다. 도구에 따라 저장소에 설정한 특정 브랜치에서만 동작한다. 기본 브랜치가 `.claude/settings.json`의 push 차단 목록에 없으면 추가하자고 알린다.
@@ -20,11 +20,12 @@ description: "개발을 시작하기 전에 문서 뼈대 만들기, 비밀 값 
 8. 아래 "문서 PR"을 따른다.
 
 ## 문서 PR
-티켓 브랜치는 원격의 기본 브랜치에서 만든다. 개발 준비의 문서가 거기 없으면 티켓에서 쓸 수 없다.
+개발 준비의 문서가 원격의 기본 브랜치에 없으면 티켓에서 쓸 수 없다.
 - 기본 브랜치는 `docs/project.md`의 값이다. 이름을 짐작하지 않는다.
 - `git fetch` 뒤 원격의 기본 브랜치에서 `docs/prepare` 브랜치를 만든다. 같은 이름이 있으면 뒤에 구분하는 말을 붙인다.
 - 개발 준비에서 만들거나 고친 파일만 경로를 지정해 커밋한다. 제목은 `docs: 개발 준비`다. 티켓이 없어 번호를 적지 않는다.
-- 브랜치 이름을 적어 push하고, 기본 브랜치로 PR을 만든다. PR 템플릿에서 티켓 연결은 지우고, 체크리스트는 실제로 확인한 것만 체크한다.
+- 브랜치 이름을 적어 push하고, 기본 브랜치로 PR을 만든다. PR 템플릿에서 티켓 연결은 지운다.
+- 라벨, 담당자, 리뷰어는 `.claude/skills/work/references/pr.md`의 "PR"과 같이 PR을 만들 때 지정한다.
 - **병합은 사람이 한다.** PR을 만든 뒤의 push는 담당자의 확인을 받는다.
 
 | 상황 | 행동 |

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 비밀 값이 든 파일이나 줄이 커밋되는 것을 막는다.
 # 켜기: git config core.hooksPath .claude/hooks
-# 알려진 형식만 잡는다. CI의 비밀 값 검사를 대신하지 않는다.
+# 필요한 것: gitleaks. 규칙은 CI의 비밀 값 검사와 같은 .gitleaks.toml이다.
 set -u
 
 blocked=0
@@ -17,16 +17,19 @@ while IFS= read -r -d '' file; do
   esac
 done < <(git diff --cached --name-only -z --diff-filter=ACMR)
 
-pattern='-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-ant-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}'
-
-while IFS= read -r -d '' file; do
-  # 값은 출력하지 않고 파일 이름만 알린다.
-  if git diff --cached -U0 --no-color --no-ext-diff -- ":(top,literal)$file" \
-    | grep '^+' | grep -Eq -e "$pattern"; then
-    echo "비밀 값으로 보이는 줄이 있습니다: $file" >&2
+if ! command -v gitleaks >/dev/null; then
+  echo "gitleaks가 없어 비밀 값을 검사하지 못합니다. 설치: brew install gitleaks" >&2
+  blocked=1
+else
+  # --verbose는 걸린 값만 가리고 같은 줄의 다른 값을 보여 준다. 그래서 파일, 줄, 규칙만 출력한다.
+  template='{{range .}}비밀 값으로 보입니다: {{.File}}:{{.StartLine}} ({{.RuleID}}){{"\n"}}{{end}}'
+  # gitleaks는 색이 든 diff를 읽지 못하고 통과시킨다. 그래서 git의 색 설정을 끈다.
+  if ! GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=color.diff GIT_CONFIG_VALUE_0=false \
+    gitleaks git --pre-commit --staged --redact --no-banner --log-level error \
+    --report-format template --report-template <(printf '%s' "$template") --report-path - . >&2; then
     blocked=1
   fi
-done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+fi
 
 if [ "$blocked" -ne 0 ]; then
   echo "커밋을 막았습니다." >&2

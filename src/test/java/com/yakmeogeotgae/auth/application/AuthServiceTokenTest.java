@@ -1,0 +1,95 @@
+package com.yakmeogeotgae.auth.application;
+
+import static com.yakmeogeotgae.shared.Rejections.assertRejected;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.yakmeogeotgae.auth.domain.RefreshToken;
+import com.yakmeogeotgae.auth.dto.command.ReissueRefreshToken;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
+import com.yakmeogeotgae.auth.implement.JwtProperties;
+import com.yakmeogeotgae.auth.implement.TokenHasher;
+import com.yakmeogeotgae.auth.implement.TokenIssuer;
+import com.yakmeogeotgae.auth.implement.TokenManager;
+import com.yakmeogeotgae.auth.infrastructure.RefreshTokenRepository;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.member.infrastructure.MemberRepository;
+import com.yakmeogeotgae.shared.Covers;
+import com.yakmeogeotgae.shared.IntegrationTest;
+import com.yakmeogeotgae.shared.error.ErrorCode;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+
+@IntegrationTest
+@RequiredArgsConstructor
+class AuthServiceTokenTest {
+
+    private final AuthService authService;
+    private final TokenManager tokenManager;
+    private final MemberRepository memberRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final TokenIssuer tokenIssuer;
+    private final JwtProperties jwtProperties;
+
+    @Covers("17:AC-1")
+    @Test
+    void 지금의_리프레시_토큰으로_재발급하면_같은_로그인의_해시가_새_리프레시_토큰의_것으로_바뀐다() {
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
+        TokenResponse login = tokenManager.issue(memberId);
+        Long loginId = refreshTokenRepository.findAll().getFirst().getId();
+        Instant before = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+
+        TokenResponse reissued = reissue(login.refreshToken());
+
+        assertThat(reissued.refreshToken()).isNotEqualTo(login.refreshToken());
+        assertThat(refreshTokenRepository.findAll()).singleElement().satisfies(refreshToken -> {
+            assertThat(refreshToken.getId()).isEqualTo(loginId);
+            assertThat(refreshToken.getRefreshTokenHash()).isEqualTo(TokenHasher.hash(reissued.refreshToken()));
+            assertThat(refreshToken.getPreviousRefreshTokenHash()).isEqualTo(TokenHasher.hash(login.refreshToken()));
+        });
+        Claims access = parse(reissued.accessToken());
+        assertThat(access.getSubject()).isEqualTo(memberId.toString());
+        Claims refresh = parse(reissued.refreshToken());
+        assertThat(refresh.getIssuedAt().toInstant()).isBetween(before, Instant.now());
+        assertThat(refresh.getExpiration().toInstant())
+            .isEqualTo(refresh.getIssuedAt().toInstant().plus(Duration.ofDays(14)));
+    }
+
+    @Covers("212:AC-3")
+    @Test
+    void 만료된_지금의_리프레시_토큰으로는_재발급하지_못하고_로그인은_바뀌지_않는다() {
+        String expired = savedExpiredLogin();
+
+        assertRejected(() -> reissue(expired), ErrorCode.DEFAULT_UNAUTHENTICATED);
+
+        assertThat(refreshTokenRepository.findAll()).singleElement()
+            .extracting(RefreshToken::getRefreshTokenHash)
+            .isEqualTo(TokenHasher.hash(expired));
+    }
+
+    private String savedExpiredLogin() {
+        Long memberId = MemberFixture.saveMember(memberRepository).getId();
+        String expired = tokenIssuer.issueRefreshToken(memberId, LocalDateTime.now().minusDays(15));
+        refreshTokenRepository.saveAndFlush(RefreshToken.issue(memberId, TokenHasher.hash(expired)));
+
+        return expired;
+    }
+
+    private TokenResponse reissue(String refreshToken) {
+        return authService.reissue(ReissueRefreshToken.from(refreshToken));
+    }
+
+    private Claims parse(String token) {
+        return Jwts.parser()
+            .verifyWith(jwtProperties.signingKey())
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
+    }
+
+}

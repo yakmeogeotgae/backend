@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  # 대상 브랜치를 좁히지 않는다. 스택 PR은 대상이 develop이 아니라 앞 티켓의 작업 브랜치다.
+  pull_request:
+  # 병합한 뒤에는 cd-dev.yml이 이미지를 만들기 전에 부른다.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # job의 이름 build와 secret-scan이 develop과 main 브랜치 보호의 필수 검사다.
+  # 이름을 바꾸면 보호 설정도 바꾼다.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: yakmeogeotgae
+          POSTGRES_USER: yakmeogeotgae
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U yakmeogeotgae -d yakmeogeotgae"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      # CI에서만 쓰고 버리는 DB의 값이다.
+      PGPASSWORD: ci-only
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 이전 버전을 고를 때 main과 버전의 태그를 본다.
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          # 서버 이미지의 Java와 같은 배포판을 쓴다.
+          distribution: liberica
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      # 마이그레이션 확인은 빈 DB에서 시작해야 해서 테스트의 DB를 나눈다.
+      - name: Create test database
+        run: createdb -h localhost -U yakmeogeotgae yakmeogeotgae_test
+
+      # 컴파일, 테스트(구조 검사 포함), 포맷 검사, jar. TEST_DB_URL이 있으면 테스트는 H2 대신 이 DB에서 Flyway의 스키마를 검증한다.
+      - name: Build, test, format check (PostgreSQL)
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/yakmeogeotgae_test
+          TEST_DB_USERNAME: yakmeogeotgae
+          TEST_DB_PASSWORD: ci-only
+        run: ./gradlew build
+
+      # TEST_DB_URL이 빠지면 테스트가 H2로 통과해서, Flyway가 PostgreSQL에 적용됐는지 확인한다.
+      - name: Confirm tests ran on PostgreSQL
+        run: >-
+          psql -h localhost -U yakmeogeotgae -d yakmeogeotgae_test -Atc
+          "SELECT count(*) FROM flyway_schema_history WHERE success"
+          | grep -qx '[1-9][0-9]*'
+
+      # 빈 DB에 Flyway를 적용하고 스키마 검증을 켠 앱이 시작하는지 확인한다.
+      # spring.context.exit=onRefresh는 시작을 마치면 앱을 끝낸다. 시작에 실패하면 이 단계가 실패한다.
+      # 운영의 로그 설정을 읽지 못하는 것도 찾게 prod 프로필로 시작한다.
+      - name: Migration check (PostgreSQL)
+        env:
+          SPRING_PROFILES_ACTIVE: prod
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/yakmeogeotgae
+          SPRING_DATASOURCE_USERNAME: yakmeogeotgae
+          SPRING_DATASOURCE_PASSWORD: ci-only
+          # 없으면 application-prod.yml의 마이그레이션 계정으로 접속해 실패한다.
+          SPRING_FLYWAY_USER: yakmeogeotgae
+          SPRING_FLYWAY_PASSWORD: ci-only
+        run: |
+          source .github/scripts/ci-fake-env.sh
+          timeout 120 java -Dspring.context.exit=onRefresh -jar build/libs/backend-*.jar
+
+      # 운영에서 새 버전이 뜨지 않으면 서버만 이전 버전으로 되돌리고 DB는 그대로 둔다.
+      # 앞 단계가 마이그레이션을 적용한 DB에서 main의 마지막 버전도 시작하는지 확인한다.
+      - name: Previous version check (PostgreSQL)
+        env:
+          SPRING_PROFILES_ACTIVE: prod
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/yakmeogeotgae
+          SPRING_DATASOURCE_USERNAME: yakmeogeotgae
+          SPRING_DATASOURCE_PASSWORD: ci-only
+          SPRING_FLYWAY_USER: yakmeogeotgae
+          SPRING_FLYWAY_PASSWORD: ci-only
+        run: |
+          # grep과 한 줄로 이으면 main을 읽지 못한 것도 버전이 없는 것으로 보고 통과한다.
+          tags=$(git tag --merged origin/main --sort=-version:refname)
+          version=$(grep -Ex -m 1 'v[0-9]+\.[0-9]+\.[0-9]+' <<< "$tags" || :)
+          if [ -z "$version" ]; then
+            echo "::notice::main에 버전이 없어 이전 버전을 검사하지 않았다"
+            exit 0
+          fi
+          echo "검사하는 이전 버전: $version"
+
+          # 이미지는 arm64라 여기에서 실행하지 못한다. jar만 꺼내 이 작업의 Java로 켠다.
+          container=$(docker create --platform linux/arm64 "ghcr.io/yakmeogeotgae/server:$version")
+          docker cp "$container:/app/app.jar" "$RUNNER_TEMP/previous.jar"
+
+          # 지금의 파일을 쓰면, 이전 버전에만 필요한 설정 값을 지웠을 때 마이그레이션과 관계없이 실패한다.
+          git show "$version:.github/scripts/ci-fake-env.sh" > "$RUNNER_TEMP/previous-env.sh"
+          # shellcheck source=/dev/null
+          source "$RUNNER_TEMP/previous-env.sh"
+          if ! timeout 120 java -Dspring.context.exit=onRefresh -jar "$RUNNER_TEMP/previous.jar"; then
+            echo "::error::마이그레이션을 적용한 DB에서 이전 버전 ${version}이 뜨지 않는다. 이유는 위의 로그에 있다. .claude/rules/conventions.md의 '마이그레이션'을 본다"
+            exit 1
+          fi
+
+  # 공식 Action은 조직 저장소에 라이선스 키를 요구해서 CLI를 직접 실행한다.
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+    steps:
+      # 지운 비밀 값도 커밋에 남아 있어서 전체 이력을 받는다.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          curl -sSfLo gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP" gitleaks
+
+      # -m이 없으면 merge 커밋의 변경을 보지 않아, 충돌을 해결하며 넣은 비밀 값을 놓친다.
+      - name: Scan commits for secrets
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts="--all --full-history -m" .'

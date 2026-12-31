@@ -16,6 +16,11 @@ credentials.json
 .claude/settings.local.json
 .explain/
 .review/
+__pycache__/
+
+# 빌드
+build/
+.gradle/
 
 .DS_Store
 

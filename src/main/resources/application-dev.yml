@@ -1,0 +1,20 @@
+# 개발 서버의 설정. deploy/dev/compose.yaml이 켠다. 비밀번호는 비밀 값 파일로 받는다.
+spring:
+  datasource:
+    # logServerErrorDetail을 주소에 적는 이유는 application-prod.yml에 있다.
+    url: jdbc:postgresql://db:5432/yakmeogeotgae?logServerErrorDetail=false
+    # 연결 풀은 데이터만 다루는 계정을, Flyway는 테이블을 바꾸는 계정을 쓴다.
+    username: yakmeogeotgae_app
+  flyway:
+    user: yakmeogeotgae_migrator
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+server:
+  # API 문서에 적히는 서버 주소를 nginx가 넘긴 호스트와 https로 만든다.
+  forward-headers-strategy: framework
+logging:
+  # 운영과 같은 형식으로 남긴다. 수집기가 이 형식을 읽는다.
+  config: classpath:logback-prod.xml

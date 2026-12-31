@@ -1,0 +1,211 @@
+package com.yakmeogeotgae.member.presentation;
+
+import static com.yakmeogeotgae.member.fixture.MemberSignUpRequestFixture.signUpRequest;
+import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+
+import com.yakmeogeotgae.auth.domain.SocialProvider;
+import com.yakmeogeotgae.auth.dto.result.TokenResponse;
+import com.yakmeogeotgae.auth.implement.TokenIssuer;
+import com.yakmeogeotgae.member.application.MemberService;
+import com.yakmeogeotgae.member.domain.Member;
+import com.yakmeogeotgae.member.domain.ProfileIcon;
+import com.yakmeogeotgae.member.dto.command.ChooseNextLeaders;
+import com.yakmeogeotgae.member.dto.command.NewMemberProfile;
+import com.yakmeogeotgae.member.dto.command.NewSignUpConsent;
+import com.yakmeogeotgae.member.dto.command.NewSocialAccount;
+import com.yakmeogeotgae.member.dto.command.RevokeAppleToken;
+import com.yakmeogeotgae.member.dto.command.UpdateMemberProfile;
+import com.yakmeogeotgae.member.dto.request.MemberUpdateRequest;
+import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest;
+import com.yakmeogeotgae.member.dto.request.MemberWithdrawRequest.NextLeader;
+import com.yakmeogeotgae.member.dto.result.SignUpResult;
+import com.yakmeogeotgae.member.fixture.MemberFixture;
+import com.yakmeogeotgae.shared.ControllerSliceSecurity;
+import com.yakmeogeotgae.shared.ControllerSliceTest;
+import com.yakmeogeotgae.shared.Covers;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.ObjectMapper;
+
+@ControllerSliceTest(MemberController.class)
+@Import(ControllerSliceSecurity.class)
+@RequiredArgsConstructor
+class MemberControllerTest {
+
+    private static final NewSignUpConsent CONSENT = NewSignUpConsent.of(true, true, true);
+    private static final NewSocialAccount SOCIAL = NewSocialAccount
+        .of(SocialProvider.APPLE, "apple-id-token-1", "nonce-1");
+    private static final NewMemberProfile PROFILE = NewMemberProfile.of("콩이 누나", ProfileIcon.ICON_1);
+
+    private final MockMvcTester mvcTester;
+    private final ObjectMapper objectMapper;
+    private final TokenIssuer tokenIssuer;
+
+    @MockitoBean
+    private MemberService memberService;
+
+    @Test
+    void 가입하면_서버_토큰_두_개와_회원이_돌아온다() {
+        given(memberService.signUp(CONSENT, SOCIAL, PROFILE))
+            .willReturn(SignUpResult.of(member(7L), TokenResponse.of("access-1", "refresh-1")));
+
+        var request = signUpRequest()
+            .provider(SocialProvider.APPLE)
+            .providerToken("apple-id-token-1")
+            .nonce("nonce-1")
+            .nickname("콩이 누나")
+            .profileIcon(ProfileIcon.ICON_1)
+            .create();
+
+        assertThat(
+            mvcTester.post()
+                .uri("/api/v1/members")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.CREATED)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.accessToken", v -> v.assertThat().isEqualTo("access-1"))
+            .hasPathSatisfying("$.data.refreshToken", v -> v.assertThat().isEqualTo("refresh-1"))
+            .hasPathSatisfying("$.data.member.id", v -> v.assertThat().isEqualTo(7))
+            .hasPathSatisfying("$.data.member.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
+            .hasPathSatisfying("$.data.member.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Test
+    void 내_정보를_조회하면_토큰의_회원의_ID_닉네임_프로필_아이콘이_돌아온다() {
+        given(memberService.findMember(7L)).willReturn(member(7L));
+
+        assertThat(
+            mvcTester.get()
+                .uri("/api/v1/members/me")
+                .with(accessTokenOf(tokenIssuer, 7L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(7))
+            .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
+            .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Covers({"18:AC-1", "159:AC-1"})
+    @Test
+    void 내_정보를_바꾸면_보낸_두_값을_넘기고_바뀐_내_정보가_돌아온다() {
+        given(memberService.updateMember(7L, UpdateMemberProfile.of("콩이 누나", ProfileIcon.ICON_1)))
+            .willReturn(member(7L));
+
+        var request = new MemberUpdateRequest("콩이 누나", ProfileIcon.ICON_1);
+
+        MvcTestResult result = update(objectMapper.writeValueAsString(request));
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(7))
+            .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("콩이 누나"))
+            .hasPathSatisfying("$.data.profileIcon", v -> v.assertThat().isEqualTo("ICON_1"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Test
+    void 본문_없이_탈퇴하면_토큰의_회원을_해지할_값_없이_탈퇴시키고_빈_데이터가_돌아온다() {
+        MvcTestResult result = mvcTester.delete()
+            .uri("/api/v1/members/me")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .exchange();
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+        verify(memberService).withdraw(7L, ChooseNextLeaders.from(Map.of()), RevokeAppleToken.of(null, null));
+    }
+
+    @Test
+    void 인가_코드와_ID_토큰과_다음_가족장을_담아_탈퇴하면_두_값과_가족마다_먼저_담은_구성원을_넘기고_빈_데이터가_돌아온다() {
+        var request = new MemberWithdrawRequest(
+            "c1a2b3.0.abcd.code",
+            "eyJraWQi.payload.signature",
+            List.of(new NextLeader(1L, 5L), new NextLeader(2L, 6L), new NextLeader(1L, 9L))
+        );
+
+        MvcTestResult result = mvcTester.delete()
+            .uri("/api/v1/members/me")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(request))
+            .exchange();
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+        verify(memberService).withdraw(
+            7L,
+            ChooseNextLeaders.from(Map.of(1L, 5L, 2L, 6L)),
+            RevokeAppleToken.of("c1a2b3.0.abcd.code", "eyJraWQi.payload.signature")
+        );
+    }
+
+    private MvcTestResult update(String body) {
+        return mvcTester.patch()
+            .uri("/api/v1/members/me")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
+    }
+
+    /** 본문이 비어 요청 검증이 거절한다. 인증이 먼저 거절하지 않고 컨트롤러까지 온 것을 확인한다. */
+    @Test
+    void 가입은_유효하지_않은_토큰이_붙어_있어도_인증을_요구하지_않는다() {
+        MvcTestResult result = mvcTester.post()
+            .uri("/api/v1/members")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}")
+            .exchange();
+
+        assertThat(result)
+            .apply(print())
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"));
+    }
+
+    private Member member(Long id) {
+        return MemberFixture.member()
+            .id(id)
+            .nickname("콩이 누나")
+            .profileIcon(ProfileIcon.ICON_1)
+            .create();
+    }
+
+}

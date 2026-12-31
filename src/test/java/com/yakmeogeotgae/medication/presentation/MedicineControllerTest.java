@@ -1,0 +1,160 @@
+package com.yakmeogeotgae.medication.presentation;
+
+import static com.yakmeogeotgae.shared.BearerTokens.accessTokenOf;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+
+import com.yakmeogeotgae.auth.implement.TokenIssuer;
+import com.yakmeogeotgae.medication.application.MedicineService;
+import com.yakmeogeotgae.medication.domain.DoseUnit;
+import com.yakmeogeotgae.medication.domain.Medicine;
+import com.yakmeogeotgae.medication.dto.command.NewMedicine;
+import com.yakmeogeotgae.medication.dto.command.UpdateMedicine;
+import com.yakmeogeotgae.medication.dto.request.MedicineRegisterRequest;
+import com.yakmeogeotgae.medication.dto.request.MedicineUpdateRequest;
+import com.yakmeogeotgae.medication.fixture.MedicineFixture;
+import com.yakmeogeotgae.shared.ControllerSliceSecurity;
+import com.yakmeogeotgae.shared.ControllerSliceTest;
+import com.yakmeogeotgae.shared.Covers;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.ObjectMapper;
+
+@ControllerSliceTest(MedicineController.class)
+@Import(ControllerSliceSecurity.class)
+@RequiredArgsConstructor
+class MedicineControllerTest {
+
+    private final MockMvcTester mvcTester;
+    private final ObjectMapper objectMapper;
+    private final TokenIssuer tokenIssuer;
+
+    @MockitoBean
+    private MedicineService medicineService;
+
+    @Covers({"121:AC-1", "159:AC-4"})
+    @Test
+    void 약을_등록하면_경로의_가족과_보낸_값을_넘기고_등록한_약이_돌아온다() {
+        given(medicineService.registerMedicine(7L, 3L, NewMedicine.of("아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기")))
+            .willReturn(medicine(1L, "아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기"));
+
+        var request = new MedicineRegisterRequest("아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기");
+
+        assertThat(register(objectMapper.writeValueAsString(request)))
+            .apply(print())
+            .hasStatus(HttpStatus.CREATED)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
+            .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("아포퀠 5.4mg"))
+            .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("TABLET"))
+            .hasPathSatisfying("$.data.memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull());
+    }
+
+    @Covers({"122:AC-1", "159:AC-4"})
+    @Test
+    void 약_목록을_보면_경로의_가족의_약이_돌아오고_메모가_없는_약에는_메모가_없다() {
+        given(medicineService.findMedicines(7L, 3L)).willReturn(
+            List.of(
+                medicine(1L, "아포퀠 5.4mg", DoseUnit.TABLET, "밥 먹고 먹이기"),
+                medicine(2L, "심장약", DoseUnit.ML, null)
+            )
+        );
+
+        assertThat(findMedicines())
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.length()", v -> v.assertThat().isEqualTo(2))
+            .hasPathSatisfying("$.data[0].id", v -> v.assertThat().isEqualTo(1))
+            .hasPathSatisfying("$.data[0].name", v -> v.assertThat().isEqualTo("아포퀠 5.4mg"))
+            .hasPathSatisfying("$.data[0].unit", v -> v.assertThat().isEqualTo("TABLET"))
+            .hasPathSatisfying("$.data[0].memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"))
+            .hasPathSatisfying("$.data[1].id", v -> v.assertThat().isEqualTo(2))
+            .hasPathSatisfying("$.data[1].name", v -> v.assertThat().isEqualTo("심장약"))
+            .hasPathSatisfying("$.data[1].unit", v -> v.assertThat().isEqualTo("ML"))
+            .hasPathSatisfying("$.error", v -> v.assertThat().isNull())
+            .doesNotHavePath("$.data[1].memo");
+    }
+
+    private MvcTestResult findMedicines() {
+        return mvcTester.get()
+            .uri("/api/v1/families/3/medicines")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .exchange();
+    }
+
+    @Covers({"129:AC-1", "159:AC-4"})
+    @Test
+    void 약을_수정하면_경로의_가족과_약과_보낸_값을_넘기고_수정한_약이_돌아온다() {
+        given(medicineService.updateMedicine(7L, 3L, UpdateMedicine.of(1L, "심장약", DoseUnit.ML, "밥 먹고 먹이기")))
+            .willReturn(medicine(1L, "심장약", DoseUnit.ML, "밥 먹고 먹이기"));
+
+        var request = new MedicineUpdateRequest("심장약", DoseUnit.ML, "밥 먹고 먹이기");
+
+        assertThat(update(objectMapper.writeValueAsString(request)))
+            .apply(print())
+            .hasStatusOk()
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.id", v -> v.assertThat().isEqualTo(1))
+            .hasPathSatisfying("$.data.name", v -> v.assertThat().isEqualTo("심장약"))
+            .hasPathSatisfying("$.data.unit", v -> v.assertThat().isEqualTo("ML"))
+            .hasPathSatisfying("$.data.memo", v -> v.assertThat().isEqualTo("밥 먹고 먹이기"));
+    }
+
+    @Test
+    void 약을_삭제하면_경로의_가족과_약을_넘긴다() {
+        assertThat(
+            mvcTester.delete()
+                .uri("/api/v1/families/3/medicines/1")
+                .with(accessTokenOf(tokenIssuer, 7L))
+        )
+            .apply(print())
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
+        verify(medicineService).deleteMedicine(7L, 3L, 1L);
+    }
+
+    private MvcTestResult update(String body) {
+        return mvcTester.put()
+            .uri("/api/v1/families/3/medicines/1")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
+    }
+
+    private MvcTestResult register(String body) {
+        return mvcTester.post()
+            .uri("/api/v1/families/3/medicines")
+            .with(accessTokenOf(tokenIssuer, 7L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .exchange();
+    }
+
+    private Medicine medicine(Long id, String name, DoseUnit unit, String memo) {
+        return MedicineFixture.medicine()
+            .id(id)
+            .familyId(3L)
+            .name(name)
+            .unit(unit)
+            .memo(memo)
+            .create();
+    }
+
+}
